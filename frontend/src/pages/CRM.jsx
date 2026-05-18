@@ -1,0 +1,396 @@
+import { useEffect, useMemo, useState } from 'react'
+import { supabase } from '../lib/supabase'
+import { useAuth } from '../hooks/useAuth.jsx'
+import { marcarLeadComoPerdido } from '../lib/dealAutomation'
+import PipelineBoard from '../components/PipelineBoard.jsx'
+import LeadModal from '../components/LeadModal.jsx'
+import FecharDealModal from '../components/FecharDealModal.jsx'
+import GerenciarFunisModal from '../components/GerenciarFunisModal.jsx'
+import GerenciarProdutosModal from '../components/GerenciarProdutosModal.jsx'
+import MetricCard from '../components/MetricCard.jsx'
+import { IconPlus, IconSearch } from '../components/Icons.jsx'
+
+const fmtBRL = (v) =>
+  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(v || 0))
+
+const monthRange = () => {
+  const now = new Date()
+  const start = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10)
+  const end = new Date(now.getFullYear(), now.getMonth() + 1, 1).toISOString().slice(0, 10)
+  return { start, end }
+}
+
+export default function CRM() {
+  const { user, isAdmin, isSocio, isVendedor } = useAuth()
+
+  const [leads, setLeads]       = useState([])
+  const [deals, setDeals]       = useState([])
+  const [vendedores, setVendedores] = useState([])
+  const [funis, setFunis]       = useState([])
+  const [produtos, setProdutos] = useState([])
+  const [loading, setLoading]   = useState(true)
+  const [error, setError]       = useState('')
+
+  // Filtros
+  const [busca, setBusca]               = useState('')
+  const [filtroTemp, setFiltroTemp]     = useState('todos')
+  const [filtroProduto, setFiltroProduto] = useState('todos')
+  const [filtroVendedor, setFiltroVendedor] = useState('todos')
+
+  // Modais
+  const [leadModal, setLeadModal]     = useState({ open: false, lead: null })
+  const [fecharModal, setFecharModal] = useState({ open: false, lead: null })
+  const [funisModal, setFunisModal]   = useState(false)
+  const [produtosModal, setProdutosModal] = useState(false)
+
+  useEffect(() => {
+    load()
+  }, [user?.id])
+
+  async function load() {
+    if (!user) return
+    setLoading(true)
+    setError('')
+    try {
+      // Carregar leads — vendedor só vê os seus (RLS já filtra, mas garantimos via query)
+      let leadsQuery = supabase.from('leads').select('*').order('created_at', { ascending: false })
+      if (isVendedor) {
+        leadsQuery = leadsQuery.eq('owner_id', user.id)
+      }
+
+      const [leadsQ, dealsQ, vendQ, funisQ, prodQ] = await Promise.all([
+        leadsQuery,
+        supabase.from('deals').select('*').order('created_at', { ascending: false }),
+        (isAdmin || isSocio)
+          ? supabase.from('profiles').select('id,nome,role').eq('role', 'vendedor').eq('ativo', true)
+          : Promise.resolve({ data: [] }),
+        supabase.from('funis').select('*').eq('tipo','crm').eq('ativo', true).order('ordem'),
+        supabase.from('produtos').select('*').eq('ativo', true).order('created_at'),
+      ])
+      if (leadsQ.error) throw leadsQ.error
+      if (dealsQ.error) throw dealsQ.error
+      setLeads(leadsQ.data ?? [])
+      setDeals(dealsQ.data ?? [])
+      setVendedores(vendQ.data ?? [])
+      setFunis(funisQ.data ?? [])
+      setProdutos(prodQ.data ?? [])
+    } catch (e) {
+      console.error(e)
+      setError(e.message || 'Falha ao carregar dados.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // Mapa lead_id → deal mais recente (o primeiro da lista, já ordenada desc)
+  const dealsByLead = useMemo(() => {
+    const map = {}
+    for (const d of deals) {
+      if (!d.lead_id) continue
+      if (!map[d.lead_id]) map[d.lead_id] = d
+    }
+    return map
+  }, [deals])
+
+  // Leads filtrados
+  const leadsFiltrados = useMemo(() => {
+    const q = busca.trim().toLowerCase()
+    return leads.filter((l) => {
+      if (filtroTemp !== 'todos' && l.temperatura !== filtroTemp) return false
+      if (filtroProduto !== 'todos') {
+        const deal = dealsByLead[l.id]
+        if (!deal || deal.produto !== filtroProduto) return false
+      }
+      // Filtro de vendedor (admin/socio only)
+      if (isAdmin || isSocio) {
+        if (filtroVendedor === 'meus' && l.owner_id !== user?.id) return false
+        if (filtroVendedor !== 'todos' && filtroVendedor !== 'meus' && l.owner_id !== filtroVendedor) return false
+      }
+      if (q) {
+        const hit =
+          l.nome?.toLowerCase().includes(q) ||
+          l.empresa?.toLowerCase().includes(q) ||
+          l.email?.toLowerCase().includes(q)
+        if (!hit) return false
+      }
+      return true
+    })
+  }, [leads, busca, filtroTemp, filtroProduto, dealsByLead, filtroVendedor, isAdmin, isSocio, user?.id])
+
+  // KPIs do pipeline — calculados dos leads sem filtro (visão macro)
+  const kpis = useMemo(() => {
+    const pipelineStatuses = ['novo', 'contato', 'proposta', 'negociacao']
+    const totalPipeline = leads.filter((l) => pipelineStatuses.includes(l.status)).length
+
+    const valorEmAberto = leads
+      .filter((l) => pipelineStatuses.includes(l.status))
+      .reduce((s, l) => s + Number(dealsByLead[l.id]?.valor || 0), 0)
+
+    const { start, end } = monthRange()
+    const dealsGanhosMes = deals.filter(
+      (d) => d.status === 'ganho' && d.data_fechamento >= start && d.data_fechamento < end,
+    )
+    const fechadosMes = dealsGanhosMes.length
+    const receitaMes = dealsGanhosMes.reduce((s, d) => s + Number(d.valor || 0), 0)
+
+    const finalizados = leads.filter((l) => l.status === 'fechado' || l.status === 'perdido')
+    const ganhos = leads.filter((l) => l.status === 'fechado').length
+    const taxa = finalizados.length ? Math.round((ganhos / finalizados.length) * 100) : 0
+
+    return { totalPipeline, valorEmAberto, fechadosMes, receitaMes, taxa }
+  }, [leads, deals, dealsByLead])
+
+  // Move lead entre colunas (não-terminais) — update otimista
+  async function handleLeadMove(lead, novoStatus) {
+    setLeads((prev) =>
+      prev.map((l) => (l.id === lead.id ? { ...l, status: novoStatus } : l)),
+    )
+    const { error } = await supabase
+      .from('leads')
+      .update({ status: novoStatus, updated_at: new Date().toISOString() })
+      .eq('id', lead.id)
+    if (error) {
+      console.error(error)
+      load()
+    }
+  }
+
+  // Abre modal de fechamento
+  function handleCloseRequest(lead) {
+    setFecharModal({ open: true, lead })
+  }
+
+  // Marca como perdido com confirmação simples
+  async function handleLostRequest(lead) {
+    const motivo = prompt('Motivo da perda (opcional):') ?? ''
+    if (motivo === null) return
+    const deal = dealsByLead[lead.id]
+    try {
+      await marcarLeadComoPerdido({ leadId: lead.id, dealId: deal?.id, motivo })
+      load()
+    } catch (e) {
+      alert(`Falha ao marcar como perdido: ${e.message}`)
+    }
+  }
+
+  function handleLeadClick(lead) {
+    setLeadModal({ open: true, lead })
+  }
+
+  function handleLeadSaved({ lead, deal }) {
+    if (lead?._deleted) {
+      setLeads((prev) => prev.filter((l) => l.id !== lead.id))
+      setDeals((prev) => prev.filter((d) => d.lead_id !== lead.id))
+      return
+    }
+    // Atualiza/insere lead
+    setLeads((prev) => {
+      const idx = prev.findIndex((l) => l.id === lead.id)
+      return idx >= 0 ? prev.map((l) => (l.id === lead.id ? lead : l)) : [lead, ...prev]
+    })
+    // Atualiza/insere deal
+    if (deal) {
+      setDeals((prev) => {
+        const idx = prev.findIndex((d) => d.id === deal.id)
+        return idx >= 0 ? prev.map((d) => (d.id === deal.id ? deal : d)) : [deal, ...prev]
+      })
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="font-display font-bold text-xl">CRM / Vendas</h2>
+          <p className="text-sm text-gray">
+            Pipeline de vendas — arraste para mover entre etapas. Fechar dispara automação.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          {(isAdmin || isSocio) && (
+            <>
+              <button
+                className="btn-secondary text-[12px] px-3 py-1.5"
+                onClick={() => setFunisModal(true)}
+              >
+                ⚙️ Funis
+              </button>
+              <button
+                className="btn-secondary text-[12px] px-3 py-1.5"
+                onClick={() => setProdutosModal(true)}
+              >
+                📦 Produtos
+              </button>
+            </>
+          )}
+          <button className="btn-primary" onClick={() => setLeadModal({ open: true, lead: null, initialOwner: isVendedor ? user?.id : undefined })}>
+            <IconPlus width={14} height={14} /> Novo lead
+          </button>
+        </div>
+      </div>
+
+      {/* KPIs */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <MetricCard
+          label="Leads no pipeline"
+          value={kpis.totalPipeline}
+          accent="blue"
+          hint="Ativos (novo → negociação)"
+        />
+        <MetricCard
+          label="Valor em aberto"
+          value={fmtBRL(kpis.valorEmAberto)}
+          accent="yellow"
+          hint="Somatório de deals em aberto"
+        />
+        <MetricCard
+          label="Fechados no mês"
+          value={kpis.fechadosMes}
+          accent="green"
+          hint={fmtBRL(kpis.receitaMes)}
+        />
+        <MetricCard
+          label="Taxa de conversão"
+          value={`${kpis.taxa}%`}
+          accent={kpis.taxa >= 30 ? 'green' : 'red'}
+          hint="Fechados ÷ (fechados + perdidos)"
+        />
+      </div>
+
+      {/* Filtros */}
+      <div className="card p-4 flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-2 bg-surface-2 rounded-pill px-3.5 py-1.5 border border-border flex-1 min-w-[220px]">
+          <IconSearch width={14} height={14} />
+          <input
+            placeholder="Buscar nome, empresa, e-mail…"
+            className="bg-transparent outline-none text-[13px] placeholder:text-gray w-full"
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+          />
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <span className="label-uppercase mr-1">Temperatura</span>
+          {['todos', 'frio', 'morno', 'quente'].map((t) => (
+            <FilterPill
+              key={t}
+              label={t === 'todos' ? 'Todas' : t[0].toUpperCase() + t.slice(1)}
+              active={filtroTemp === t}
+              onClick={() => setFiltroTemp(t)}
+            />
+          ))}
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <span className="label-uppercase mr-1">Produto</span>
+          <FilterPill
+            label="Todos"
+            active={filtroProduto === 'todos'}
+            onClick={() => setFiltroProduto('todos')}
+          />
+          {produtos.map((p) => (
+            <FilterPill
+              key={p.id}
+              label={p.nome}
+              active={filtroProduto === p.nome}
+              onClick={() => setFiltroProduto(filtroProduto === p.nome ? 'todos' : p.nome)}
+            />
+          ))}
+        </div>
+
+        {/* Selector de vendedor — só admin/socio */}
+        {(isAdmin || isSocio) && vendedores.length > 0 && (
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="label-uppercase mr-1">Vendedor</span>
+            <FilterPill label="Todos" active={filtroVendedor === 'todos'} onClick={() => setFiltroVendedor('todos')} />
+            <FilterPill label="Meus" active={filtroVendedor === 'meus'} onClick={() => setFiltroVendedor('meus')} />
+            {vendedores.map((v) => (
+              <FilterPill
+                key={v.id}
+                label={v.nome?.split(' ')[0] ?? 'Vendedor'}
+                active={filtroVendedor === v.id}
+                onClick={() => setFiltroVendedor(v.id)}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {error && (
+        <div className="text-sm text-red border border-red/40 bg-red/10 rounded-input px-3 py-2">
+          {error}
+        </div>
+      )}
+
+      {/* Pipeline */}
+      {loading ? (
+        <div className="flex gap-4">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="card w-[280px] h-[400px] animate-pulse shrink-0" />
+          ))}
+        </div>
+      ) : (
+        <PipelineBoard
+          leads={leadsFiltrados}
+          dealsByLead={dealsByLead}
+          colunas={funis.length > 0 ? funis : undefined}
+          onLeadClick={handleLeadClick}
+          onAddLead={(status) => setLeadModal({ open: true, lead: null, initialStatus: status, initialOwner: isVendedor ? user?.id : undefined })}
+          onLeadMove={handleLeadMove}
+          onCloseRequest={handleCloseRequest}
+          onLostRequest={handleLostRequest}
+        />
+      )}
+
+      {/* Modais */}
+      <LeadModal
+        open={leadModal.open}
+        lead={leadModal.lead}
+        deal={leadModal.lead ? dealsByLead[leadModal.lead.id] : null}
+        initialOwner={leadModal.initialOwner}
+        onClose={() => setLeadModal({ open: false, lead: null })}
+        onSaved={handleLeadSaved}
+      />
+
+      <FecharDealModal
+        open={fecharModal.open}
+        lead={fecharModal.lead}
+        deal={fecharModal.lead ? dealsByLead[fecharModal.lead.id] : null}
+        onClose={() => setFecharModal({ open: false, lead: null })}
+        onSuccess={() => {
+          setFecharModal({ open: false, lead: null })
+          load()
+        }}
+      />
+
+      <GerenciarFunisModal
+        open={funisModal}
+        onClose={() => setFunisModal(false)}
+        onSaved={load}
+      />
+
+      <GerenciarProdutosModal
+        open={produtosModal}
+        onClose={() => setProdutosModal(false)}
+        onSaved={load}
+      />
+    </div>
+  )
+}
+
+function FilterPill({ label, active, onClick }) {
+  return (
+    <button
+      onClick={onClick}
+      className={[
+        'badge capitalize transition-colors border',
+        active
+          ? 'bg-blue text-white border-blue'
+          : 'bg-surface-2 text-gray border-border hover:text-white',
+      ].join(' ')}
+    >
+      {label}
+    </button>
+  )
+}

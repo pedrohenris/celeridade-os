@@ -1,0 +1,289 @@
+import { useEffect, useMemo, useState } from 'react'
+import Modal from './Modal.jsx'
+import { supabase } from '../lib/supabase'
+
+const CATEGORIAS = ['Ferramentas', 'Marketing', 'Infraestrutura', 'Pessoal', 'Impostos', 'Outros']
+
+const FORMAS_PAGAMENTO = [
+  { v: 'dinheiro_proprio', l: 'Dinheiro próprio' },
+  { v: 'cartao_pessoal', l: 'Cartão pessoal' },
+]
+
+const hoje = () => new Date().toISOString().slice(0, 10)
+
+// CRUD de movimentação financeira (entrada ou saída)
+// Props: open, onClose, onSaved, movimentacao (opcional), tipoInicial ('entrada'|'saida'), socios[]
+export default function MovimentacaoModal({
+  open,
+  onClose,
+  onSaved,
+  movimentacao,
+  tipoInicial = 'saida',
+  socios = [],
+}) {
+  const isEdit = Boolean(movimentacao?.id)
+
+  const [form, setForm] = useState({
+    tipo: 'saida',
+    descricao: '',
+    valor: '',
+    data: hoje(),
+    categoria: '',
+    forma_pagamento: 'dinheiro_proprio',
+    pago_por: '',
+  })
+  const [saving, setSaving] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!open) return
+    if (isEdit) {
+      setForm({
+        tipo: movimentacao.tipo ?? 'saida',
+        descricao: movimentacao.descricao ?? '',
+        valor: movimentacao.valor != null ? String(movimentacao.valor) : '',
+        data: movimentacao.data ?? hoje(),
+        categoria: movimentacao.categoria ?? '',
+        forma_pagamento: movimentacao.forma_pagamento ?? 'dinheiro_proprio',
+        pago_por: movimentacao.pago_por ?? '',
+      })
+    } else {
+      setForm({
+        tipo: tipoInicial,
+        descricao: '',
+        valor: '',
+        data: hoje(),
+        categoria: '',
+        forma_pagamento: 'dinheiro_proprio',
+        pago_por: socios[0]?.id ?? '',
+      })
+    }
+    setError('')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [movimentacao, open, tipoInicial])
+
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
+
+  const isSaida = form.tipo === 'saida'
+  const gerarReembolso =
+    isSaida &&
+    (form.forma_pagamento === 'dinheiro_proprio' || form.forma_pagamento === 'cartao_pessoal') &&
+    form.pago_por
+
+  const socioSelecionado = useMemo(
+    () => socios.find((s) => s.id === form.pago_por),
+    [socios, form.pago_por],
+  )
+
+  async function handleSubmit(e) {
+    e.preventDefault()
+    if (!form.descricao.trim()) {
+      setError('Descrição é obrigatória.')
+      return
+    }
+    if (!form.valor || Number(form.valor) <= 0) {
+      setError('Valor deve ser maior que zero.')
+      return
+    }
+
+    setSaving(true)
+    setError('')
+    try {
+      const payload = {
+        tipo: form.tipo,
+        descricao: form.descricao.trim(),
+        valor: Number(form.valor),
+        data: form.data,
+        categoria: form.categoria || null,
+        forma_pagamento: isSaida ? form.forma_pagamento || null : null,
+        pago_por: isSaida && form.pago_por ? form.pago_por : null,
+      }
+
+      const q = isEdit
+        ? supabase.from('movimentacoes').update(payload).eq('id', movimentacao.id).select().single()
+        : supabase.from('movimentacoes').insert(payload).select().single()
+
+      const { data, error: err } = await q
+      if (err) throw new Error(err.message)
+
+      onSaved?.(data)
+      onClose?.()
+    } catch (err) {
+      setError(err.message || 'Erro ao salvar.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function handleDelete() {
+    if (!isEdit) return
+    if (!confirm('Excluir esta movimentação?')) return
+    setDeleting(true)
+    try {
+      const { error: err } = await supabase
+        .from('movimentacoes')
+        .delete()
+        .eq('id', movimentacao.id)
+      if (err) throw new Error(err.message)
+      onSaved?.({ ...movimentacao, _deleted: true })
+      onClose?.()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={isEdit ? 'Editar movimentação' : 'Nova movimentação'}
+      size="lg"
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {/* Toggle tipo */}
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => setForm((f) => ({ ...f, tipo: 'entrada' }))}
+            className={[
+              'py-2.5 rounded-input border text-[13px] font-medium transition-colors',
+              form.tipo === 'entrada'
+                ? 'bg-green/15 border-green text-green'
+                : 'bg-surface-2 border-border text-gray hover:text-white',
+            ].join(' ')}
+          >
+            ↓ Entrada
+          </button>
+          <button
+            type="button"
+            onClick={() => setForm((f) => ({ ...f, tipo: 'saida' }))}
+            className={[
+              'py-2.5 rounded-input border text-[13px] font-medium transition-colors',
+              form.tipo === 'saida'
+                ? 'bg-red/15 border-red text-red'
+                : 'bg-surface-2 border-border text-gray hover:text-white',
+            ].join(' ')}
+          >
+            ↑ Saída
+          </button>
+        </div>
+
+        <div>
+          <label className="label-uppercase block mb-2">Descrição*</label>
+          <input
+            required
+            className="input"
+            value={form.descricao}
+            onChange={set('descricao')}
+            placeholder={isSaida ? 'Ex.: Assinatura ChatGPT Plus' : 'Ex.: Consultoria avulsa cliente X'}
+          />
+        </div>
+
+        <div className="grid grid-cols-3 gap-3">
+          <div>
+            <label className="label-uppercase block mb-2">Valor (R$)*</label>
+            <input
+              required
+              type="number"
+              step="0.01"
+              min="0"
+              className="input"
+              value={form.valor}
+              onChange={set('valor')}
+              placeholder="0,00"
+            />
+          </div>
+          <div>
+            <label className="label-uppercase block mb-2">Data</label>
+            <input type="date" className="input" value={form.data} onChange={set('data')} />
+          </div>
+          <div>
+            <label className="label-uppercase block mb-2">Categoria</label>
+            <select className="input" value={form.categoria} onChange={set('categoria')}>
+              <option value="">— selecione —</option>
+              {CATEGORIAS.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Bloco de saída */}
+        {isSaida && (
+          <div className="border-t border-border pt-4 space-y-4">
+            <div className="label-uppercase">Quem pagou</div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="label-uppercase block mb-2">Forma de pagamento</label>
+                <select
+                  className="input"
+                  value={form.forma_pagamento}
+                  onChange={set('forma_pagamento')}
+                >
+                  {FORMAS_PAGAMENTO.map((f) => (
+                    <option key={f.v} value={f.v}>
+                      {f.l}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="label-uppercase block mb-2">Sócio</label>
+                <select className="input" value={form.pago_por} onChange={set('pago_por')}>
+                  <option value="">— selecione —</option>
+                  {socios.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.nome}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {gerarReembolso && (
+              <div className="text-[12px] p-3 rounded-input bg-yellow/10 border border-yellow/30 text-yellow">
+                ⚠ Esta saída vai gerar reembolso pendente de{' '}
+                <strong>R$ {Number(form.valor || 0).toFixed(2).replace('.', ',')}</strong> para{' '}
+                <strong>{socioSelecionado?.nome ?? 'o sócio selecionado'}</strong>.
+              </div>
+            )}
+          </div>
+        )}
+
+        {error && (
+          <div className="text-sm text-red border border-red/40 bg-red/10 rounded-input px-3 py-2">
+            {error}
+          </div>
+        )}
+
+        <div className="flex items-center justify-between gap-2 pt-2">
+          <div>
+            {isEdit && (
+              <button
+                type="button"
+                className="text-sm text-red hover:underline"
+                onClick={handleDelete}
+                disabled={deleting}
+              >
+                {deleting ? 'Excluindo…' : 'Excluir'}
+              </button>
+            )}
+          </div>
+          <div className="flex gap-2">
+            <button type="button" className="btn-secondary" onClick={onClose}>
+              Cancelar
+            </button>
+            <button type="submit" className="btn-primary" disabled={saving}>
+              {saving ? 'Salvando…' : 'Salvar'}
+            </button>
+          </div>
+        </div>
+      </form>
+    </Modal>
+  )
+}

@@ -1,0 +1,458 @@
+import { useEffect, useMemo, useState } from 'react'
+import { supabase } from '../lib/supabase'
+import { useAuth } from '../hooks/useAuth.jsx'
+import MetricCard from '../components/MetricCard.jsx'
+import ProspectsTabela from '../components/ProspectsTabela.jsx'
+import FollowupsTabela from '../components/FollowupsTabela.jsx'
+import ProspectModal from '../components/ProspectModal.jsx'
+import Modal from '../components/Modal.jsx'
+import { IconPlus, IconSearch } from '../components/Icons.jsx'
+
+const STATUS_FILTROS = [
+  { v: 'todos', l: 'Todos' },
+  { v: 'ativos', l: 'Ativos' }, // não descartado, não convertido
+  { v: 'novo', l: 'Novo' },
+  { v: 'contatado', l: 'Contatado' },
+  { v: 'respondeu', l: 'Respondeu' },
+  { v: 'qualificado', l: 'Qualificado' },
+  { v: 'descartado', l: 'Descartado' },
+  { v: 'convertido', l: 'Convertido' },
+]
+
+const FOLLOWUP_FILTROS = [
+  { v: 'pendentes', l: 'Pendentes' },
+  { v: 'atrasados', l: 'Atrasados' },
+  { v: 'hoje', l: 'Hoje' },
+  { v: 'realizados', l: 'Realizados' },
+  { v: 'todos', l: 'Todos' },
+]
+
+export default function Prospeccao() {
+  const { user, isAdmin, isSocio, isVendedor } = useAuth()
+
+  const [prospects, setProspects] = useState([])
+  const [followups, setFollowups] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  const [tab, setTab] = useState('prospects') // 'prospects' | 'followups'
+  const [filtroStatus, setFiltroStatus] = useState('ativos')
+  const [filtroFollowup, setFiltroFollowup] = useState('pendentes')
+  const [busca, setBusca] = useState('')
+
+  const [modal, setModal] = useState({ open: false, prospect: null })
+  // Modal de confirmação de aquisição de lead (para vendedor)
+  const [adquirirModal, setAdquirirModal] = useState({ open: false, prospect: null })
+  const [adquirindo, setAdquirindo] = useState(false)
+
+  useEffect(() => {
+    if (user) load()
+  }, [user?.id])
+
+  async function load() {
+    setLoading(true)
+    setError('')
+    try {
+      // Vendedor: vê apenas prospects públicos (owner_id IS NULL)
+      // Admin/sócio: vê todos
+      let pQuery = supabase.from('prospects').select('*').order('created_at', { ascending: false })
+      if (isVendedor) {
+        pQuery = pQuery.is('owner_id', null)
+      }
+
+      const [pQ, fQ] = await Promise.all([
+        pQuery,
+        supabase.from('followups').select('*').order('data_agendada', { ascending: true }),
+      ])
+      if (pQ.error) throw pQ.error
+      if (fQ.error) throw fQ.error
+      setProspects(pQ.data ?? [])
+      setFollowups(fQ.data ?? [])
+    } catch (e) {
+      console.error(e)
+      setError(e.message || 'Falha ao carregar dados.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function handleAdquirir(prospect) {
+    setAdquirindo(true)
+    try {
+      // Filtro extra de segurança: só atualiza se owner_id ainda for null
+      const { error } = await supabase
+        .from('prospects')
+        .update({ owner_id: user.id, adquirido_em: new Date().toISOString() })
+        .eq('id', prospect.id)
+        .is('owner_id', null)
+      if (error) throw error
+      setAdquirirModal({ open: false, prospect: null })
+      load()
+    } catch (e) {
+      alert(`Falha ao adquirir: ${e.message}`)
+    } finally {
+      setAdquirindo(false)
+    }
+  }
+
+  const prospectsById = useMemo(() => {
+    const m = {}
+    for (const p of prospects) m[p.id] = p
+    return m
+  }, [prospects])
+
+  // KPIs
+  const kpis = useMemo(() => {
+    const ativos = prospects.filter(
+      (p) => p.status !== 'descartado' && p.status !== 'convertido',
+    ).length
+
+    const agora = Date.now()
+    const inicioHoje = new Date()
+    inicioHoje.setHours(0, 0, 0, 0)
+    const fimHoje = new Date()
+    fimHoje.setHours(23, 59, 59, 999)
+
+    const somenteProspect = followups.filter((f) => f.prospect_id)
+
+    const hoje = somenteProspect.filter((f) => {
+      if (f.realizado || !f.data_agendada) return false
+      const d = new Date(f.data_agendada).getTime()
+      return d >= inicioHoje.getTime() && d <= fimHoje.getTime()
+    }).length
+
+    const atrasados = somenteProspect.filter((f) => {
+      if (f.realizado || !f.data_agendada) return false
+      return new Date(f.data_agendada).getTime() < agora && new Date(f.data_agendada).getTime() < inicioHoje.getTime()
+    }).length
+
+    const convertidos = prospects.filter((p) => p.status === 'convertido').length
+    const total = prospects.length
+    const taxa = total ? Math.round((convertidos / total) * 100) : 0
+
+    return { ativos, hoje, atrasados, taxa }
+  }, [prospects, followups])
+
+  // Prospects filtrados
+  const prospectsFiltrados = useMemo(() => {
+    const q = busca.trim().toLowerCase()
+    return prospects.filter((p) => {
+      if (filtroStatus === 'ativos') {
+        if (p.status === 'descartado' || p.status === 'convertido') return false
+      } else if (filtroStatus !== 'todos' && p.status !== filtroStatus) {
+        return false
+      }
+      if (q) {
+        const hit =
+          p.nome?.toLowerCase().includes(q) ||
+          p.empresa?.toLowerCase().includes(q) ||
+          p.email?.toLowerCase().includes(q) ||
+          p.segmento?.toLowerCase().includes(q)
+        if (!hit) return false
+      }
+      return true
+    })
+  }, [prospects, filtroStatus, busca])
+
+  // Follow-ups filtrados (apenas os que têm prospect_id)
+  const followupsFiltrados = useMemo(() => {
+    const agora = Date.now()
+    const inicioHoje = new Date()
+    inicioHoje.setHours(0, 0, 0, 0)
+    const fimHoje = new Date()
+    fimHoje.setHours(23, 59, 59, 999)
+
+    const q = busca.trim().toLowerCase()
+
+    return followups.filter((f) => {
+      if (!f.prospect_id) return false
+      const d = f.data_agendada ? new Date(f.data_agendada).getTime() : 0
+
+      switch (filtroFollowup) {
+        case 'pendentes':
+          if (f.realizado) return false
+          break
+        case 'realizados':
+          if (!f.realizado) return false
+          break
+        case 'atrasados':
+          if (f.realizado || d >= inicioHoje.getTime()) return false
+          break
+        case 'hoje':
+          if (f.realizado || d < inicioHoje.getTime() || d > fimHoje.getTime()) return false
+          break
+        case 'todos':
+          break
+      }
+
+      if (q) {
+        const p = prospectsById[f.prospect_id]
+        const hit =
+          p?.nome?.toLowerCase().includes(q) ||
+          p?.empresa?.toLowerCase().includes(q) ||
+          f.anotacoes?.toLowerCase().includes(q)
+        if (!hit) return false
+      }
+      return true
+    })
+  }, [followups, filtroFollowup, busca, prospectsById])
+
+  function handleSaved() {
+    load()
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="font-display font-bold text-xl">Prospecção</h2>
+          <p className="text-sm text-gray">
+            {isVendedor
+              ? 'Prospects disponíveis — clique em "Adquirir" para trazer para o seu CRM.'
+              : 'Outbound — lista fria, cadência de contatos e conversão em leads do CRM.'}
+          </p>
+        </div>
+        {/* Só admin/socio podem criar novos prospects */}
+        {(isAdmin || isSocio) && (
+          <button
+            className="btn-primary"
+            onClick={() => setModal({ open: true, prospect: null })}
+          >
+            <IconPlus width={14} height={14} /> Novo prospect
+          </button>
+        )}
+      </div>
+
+      {/* KPIs */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <MetricCard
+          label="Prospects ativos"
+          value={kpis.ativos}
+          accent="blue"
+          hint="Não descartados nem convertidos"
+        />
+        <MetricCard
+          label="Follow-ups hoje"
+          value={kpis.hoje}
+          accent="yellow"
+          hint="Agendados para hoje"
+        />
+        <MetricCard
+          label="Atrasados"
+          value={kpis.atrasados}
+          accent={kpis.atrasados > 0 ? 'red' : 'green'}
+          hint="Vencidos sem realização"
+        />
+        <MetricCard
+          label="Taxa de conversão"
+          value={`${kpis.taxa}%`}
+          accent={kpis.taxa >= 10 ? 'green' : 'yellow'}
+          hint="Convertidos ÷ total"
+        />
+      </div>
+
+      {/* Tabs + busca + filtros */}
+      <div className="card p-4 flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-1.5">
+          <TabPill
+            label="Prospects"
+            active={tab === 'prospects'}
+            onClick={() => setTab('prospects')}
+          />
+          {/* Follow-ups só para admin/socio */}
+          {(isAdmin || isSocio) && (
+            <TabPill
+              label="Follow-ups"
+              active={tab === 'followups'}
+              onClick={() => setTab('followups')}
+            />
+          )}
+        </div>
+
+        <div className="flex items-center gap-2 bg-surface-2 rounded-pill px-3.5 py-1.5 border border-border flex-1 min-w-[220px]">
+          <IconSearch width={14} height={14} />
+          <input
+            placeholder={
+              tab === 'prospects' ? 'Buscar por nome, empresa, segmento…' : 'Buscar…'
+            }
+            className="bg-transparent outline-none text-[13px] placeholder:text-gray w-full"
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+          />
+        </div>
+
+        {tab === 'prospects' ? (
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="label-uppercase mr-1">Status</span>
+            {STATUS_FILTROS.map((s) => (
+              <TabPill
+                key={s.v}
+                label={s.l}
+                active={filtroStatus === s.v}
+                onClick={() => setFiltroStatus(s.v)}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {FOLLOWUP_FILTROS.map((s) => (
+              <TabPill
+                key={s.v}
+                label={s.l}
+                active={filtroFollowup === s.v}
+                onClick={() => setFiltroFollowup(s.v)}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {error && (
+        <div className="text-sm text-red border border-red/40 bg-red/10 rounded-input px-3 py-2">
+          {error}
+        </div>
+      )}
+
+      {loading ? (
+        <div className="card h-[300px] animate-pulse" />
+      ) : tab === 'prospects' ? (
+        isVendedor ? (
+          /* Vista do vendedor — tabela simplificada de prospects públicos com botão Adquirir */
+          <ProspectosPublicosTabela
+            prospects={prospectsFiltrados}
+            onAdquirir={(p) => setAdquirirModal({ open: true, prospect: p })}
+          />
+        ) : (
+          <ProspectsTabela
+            prospects={prospectsFiltrados}
+            onEdit={(p) => setModal({ open: true, prospect: p })}
+            onChange={load}
+          />
+        )
+      ) : (
+        <FollowupsTabela
+          followups={followupsFiltrados}
+          prospectsById={prospectsById}
+          onChange={load}
+        />
+      )}
+
+      {/* Modal de criação/edição (admin/socio) */}
+      {(isAdmin || isSocio) && (
+        <ProspectModal
+          open={modal.open}
+          prospect={modal.prospect}
+          onClose={() => setModal({ open: false, prospect: null })}
+          onSaved={handleSaved}
+        />
+      )}
+
+      {/* Modal de confirmação de aquisição (vendedor) */}
+      <Modal
+        open={adquirirModal.open}
+        onClose={() => setAdquirirModal({ open: false, prospect: null })}
+        title="Adquirir prospect"
+        size="sm"
+      >
+        <div className="space-y-4">
+          <p className="text-[13px] text-gray">
+            Você está prestes a adquirir o prospect{' '}
+            <span className="text-white font-medium">
+              {adquirirModal.prospect?.nome ?? ''}
+            </span>
+            {adquirirModal.prospect?.empresa ? ` (${adquirirModal.prospect.empresa})` : ''}.
+          </p>
+          <p className="text-[12px] text-gray">
+            Após adquirir, este prospect ficará vinculado ao seu perfil e não estará mais disponível na lista pública. Ele aparecerá no seu CRM como lead.
+          </p>
+          <div className="flex gap-2 justify-end">
+            <button
+              className="btn-secondary"
+              onClick={() => setAdquirirModal({ open: false, prospect: null })}
+              disabled={adquirindo}
+            >
+              Cancelar
+            </button>
+            <button
+              className="btn-primary"
+              onClick={() => handleAdquirir(adquirirModal.prospect)}
+              disabled={adquirindo}
+            >
+              {adquirindo ? 'Adquirindo…' : '✚ Adquirir'}
+            </button>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  )
+}
+
+// ── Tabela de prospects públicos para vendedor ──────────────────────────────
+function ProspectosPublicosTabela({ prospects, onAdquirir }) {
+  if (prospects.length === 0) {
+    return (
+      <div className="card p-8 text-center">
+        <p className="text-gray text-[13px]">Nenhum prospect disponível no momento.</p>
+        <p className="text-gray text-[11px] mt-1">Aguarde novos prospects serem adicionados pela equipe.</p>
+      </div>
+    )
+  }
+  return (
+    <div className="card overflow-hidden">
+      <table className="w-full text-[13px]">
+        <thead className="bg-surface-2 text-gray">
+          <tr>
+            <th className="text-left px-4 py-3 label-uppercase font-normal">Prospect</th>
+            <th className="text-left px-4 py-3 label-uppercase font-normal">Empresa</th>
+            <th className="text-left px-4 py-3 label-uppercase font-normal">Segmento</th>
+            <th className="text-left px-4 py-3 label-uppercase font-normal">Contato</th>
+            <th className="text-right px-4 py-3 label-uppercase font-normal">Ação</th>
+          </tr>
+        </thead>
+        <tbody>
+          {prospects.map((p) => (
+            <tr key={p.id} className="border-t border-border hover:bg-surface-2/40">
+              <td className="px-4 py-3">
+                <div className="font-medium text-white">{p.nome}</div>
+                {p.cargo && <div className="text-[11px] text-gray">{p.cargo}</div>}
+              </td>
+              <td className="px-4 py-3 text-gray">{p.empresa ?? '—'}</td>
+              <td className="px-4 py-3 text-gray">{p.segmento ?? '—'}</td>
+              <td className="px-4 py-3">
+                <div className="text-[11px] text-gray space-y-0.5">
+                  {p.email && <div>{p.email}</div>}
+                  {p.telefone && <div>{p.telefone}</div>}
+                </div>
+              </td>
+              <td className="px-4 py-3 text-right">
+                <button
+                  onClick={() => onAdquirir(p)}
+                  className="badge bg-blue/20 text-blue-light border border-blue/30 hover:bg-blue hover:text-white transition-colors text-[11px]"
+                >
+                  ✚ Adquirir
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function TabPill({ label, active, onClick }) {
+  return (
+    <button
+      onClick={onClick}
+      className={[
+        'badge capitalize transition-colors border',
+        active
+          ? 'bg-blue text-white border-blue'
+          : 'bg-surface-2 text-gray border-border hover:text-white',
+      ].join(' ')}
+    >
+      {label}
+    </button>
+  )
+}

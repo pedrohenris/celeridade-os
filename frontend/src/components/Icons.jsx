@@ -1,0 +1,154 @@
+// Ícones SVG inline — minimalistas, 1.5px stroke
+const base = {
+  width: 18,
+  height: 18,
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 1.5,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+}
+
+export const IconDashboard = (p) => (
+  <svg {...base} {...p}>
+    <rect x="3" y="3" width="7" height="9" rx="1.5" />
+    <rect x="14" y="3" width="7" height="5" rx="1.5" />
+    <rect x="14" y="12" width="7" height="9" rx="1.5" />
+    <rect x="3" y="16" width="7" height="5" rx="1.5" />
+  </svg>
+)
+
+export const IconCRM = (p) => (
+  <svg {...base} {...p}>
+    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+    <circle cx="9" cy="7" r="4" />
+    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+  </svg>
+)
+
+export const IconProjects = (p) => (
+  <svg {...base} {...p}>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="M3 9h18" />
+    <path d="M9 4v16" />
+  </svg>
+)
+
+export const IconOnboarding = (p) => (
+  <svg {...base} {...p}>
+    <path d="M9 11l3 3L22 4" />
+    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+  </svg>
+)
+
+export const IconFinance = (p) => (
+  <svg {...base} {...p}>
+    <line x1="12" y1="1" x2="12" y2="23" />
+    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+  </svg>
+)
+
+export const IconMarketing = (p) => (
+  <svg {...base} {...p}>
+    <path d="M3 11l18-8-8 18-2-8-8-2z" />
+  </svg>
+)
+
+export const IconProspect = (p) => (
+  <svg {...base} {...p}>
+    <circle cx="11" cy="11" r="8" />
+    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+  </svg>
+)
+
+export const IconSearch = (p) => (
+  <svg {...base} {...p}>
+    <circle cx="11" cy="11" r="8" />
+    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+  </svg>
+)
+
+export const IconBell = (p) => (
+  <svg {...base} {...p}>
+    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+  </svg>
+)
+
+export const IconLogout = (p) => (
+  <svg {...base} {...p}>
+    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+    <polyline points="16 17 21 12 16 7" />
+    <line x1="21" y1="12" x2="9" y2="12" />
+  </svg>
+)
+
+export const IconCheck = (p) => (
+  <svg {...base} {...p}>
+    <polyline points="20 6 9 17 4 12" />
+  </svg>
+)
+
+export const IconClock = (p) => (
+  <svg {...base} {...p}>
+    <circle cx="12" cy="12" r="10" />
+    <polyline points="12 6 12 12 16 14" />
+  </svg>
+)
+
+export const IconTrendUp = (p) => (
+  <svg {...base} {...p}>
+    <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
+    <polyline points="17 6 23 6 23 12" />
+  </svg>
+)
+
+export const IconContexto = (p) => (
+  <svg {...base} {...p}>
+    <path d="M9.5 2a4.5 4.5 0 0 0-4.5 4.5c0 .6.13 1.17.35 1.68A3.5 3.5 0 0 0 4 11.5a3.5 3.5 0 0 0 1.5 2.88A3.5 3.5 0 0 0 4 17a3.5 3.5 0 0 0 5.5 2.87V22" />
+    <path d="M14.5 2a4.5 4.5 0 0 1 4.5 4.5c0 .6-.13 1.17-.35 1.68A3.5 3.5 0 0 1 20 11.5a3.5 3.5 0 0 1-1.5 2.88A3.5 3.5 0 0 1 20 17a3.5 3.5 0 0 1-5.5 2.87V22" />
+    <path d="M12 6v16" />
+  </svg>
+)
+
+export const IconX = (p) => (
+  <svg {...base} {...p}>
+    <line x1="18" y1="6" x2="6" y2="18" />
+    <line x1="6" y1="6" x2="18" y2="18" />
+  </svg>
+)
+
+export const IconPlus = (p) => (
+  <svg {...base} {...p}>
+    <line x1="12" y1="5" x2="12" y2="19" />
+    <line x1="5" y1="12" x2="19" y2="12" />
+  </svg>
+)
+
+export const IconTarefas = (p) => (
+  <svg {...base} {...p}>
+    <rect x="3" y="4" width="18" height="18" rx="2" />
+    <path d="M8 10l2 2 4-4" />
+    <line x1="8" y1="15" x2="16" y2="15" />
+    <line x1="8" y1="18" x2="13" y2="18" />
+  </svg>
+)
+
+export const IconBoard = (p) => (
+  <svg {...base} {...p}>
+    <rect x="3" y="3" width="18" height="18" rx="2" />
+    <circle cx="8" cy="8" r="1.5" fill="currentColor" />
+    <rect x="12" y="6.5" width="6" height="3" rx="0.5" />
+    <path d="M6 13l3 3 7-7" />
+  </svg>
+)
+
+export const IconEstrategia = (p) => (
+  <svg {...base} {...p}>
+    <circle cx="12" cy="12" r="3" />
+    <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+    <path d="M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" />
+  </svg>
+)

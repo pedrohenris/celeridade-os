@@ -1,0 +1,221 @@
+import { NavLink, useNavigate } from 'react-router-dom'
+import {
+  IconDashboard,
+  IconCRM,
+  IconProjects,
+  IconOnboarding,
+  IconFinance,
+  IconMarketing,
+  IconProspect,
+  IconContexto,
+  IconEstrategia,
+  IconBoard,
+  IconTarefas,
+  IconLogout,
+} from './Icons.jsx'
+import { useAuth } from '../hooks/useAuth.jsx'
+import { MENU_PERMISSIONS } from './RoleRoute.jsx'
+
+// Logos Celeridade
+const LOGO_CELERIDADE_TEXTO = 'https://magenta-panther-881806.hostingersite.com/hcgi/platform/api/files/pbc_1380797434/6tfyuqbiia81hob/logotipo_celeridade_jhek0afvbq.png'
+const LOGO_AISTART = 'https://magenta-panther-881806.hostingersite.com/hcgi/platform/api/files/pbc_1380797434/zif407h0oz4u0tc/logo_i6vv2me98n.png'
+
+const ROLE_BADGE = {
+  admin:    { label: 'Admin',    bg: '#EFF6FF', color: '#3B82F6' },
+  socio:    { label: 'Sócio',   bg: '#F5F3FF', color: '#7C3AED' },
+  vendedor: { label: 'Vendedor', bg: '#F0FDFA', color: '#14B8A6' },
+}
+
+function IconSettings({ width = 16, height = 16 }) {
+  return (
+    <svg width={width} height={height} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" />
+    </svg>
+  )
+}
+
+const ALL_NAV = [
+  { to: '/dashboard',       label: 'Dashboard',    icon: IconDashboard  },
+  { to: '/tarefas',         label: 'Tarefas',      icon: IconTarefas    },
+  { to: '/crm',             label: 'CRM / Vendas', icon: IconCRM        },
+  { to: '/projetos',        label: 'Projetos',     icon: IconProjects   },
+  { to: '/onboarding',      label: 'Onboarding',   icon: IconOnboarding },
+  { to: '/financeiro',      label: 'Financeiro',   icon: IconFinance    },
+  { to: '/marketing',       label: 'Marketing',    icon: IconMarketing  },
+  { to: '/memoria',         label: 'Memória',      icon: IconContexto   },
+  { to: '/contexto',        label: 'Contexto',     icon: IconEstrategia },
+  { to: '/celeridade-boards', label: 'Boards',     icon: IconBoard      },
+  { to: '/prospeccao',      label: 'Prospecção',   icon: IconProspect   },
+  { to: '/config/usuarios', label: 'Usuários',     icon: IconSettings   },
+]
+
+export default function Sidebar() {
+  const { user, profile, role, signOut } = useAuth()
+  const navigate = useNavigate()
+
+  const allowed   = MENU_PERMISSIONS[role ?? 'vendedor'] ?? []
+  const nav       = ALL_NAV.filter(item => allowed.includes(item.to))
+  const roleBadge = ROLE_BADGE[role] ?? ROLE_BADGE.vendedor
+
+  const initials = profile?.nome
+    ? profile.nome.split(' ').map(p => p[0]).slice(0, 2).join('').toUpperCase()
+    : (user?.email ?? 'U').split('@')[0].slice(0, 2).toUpperCase()
+
+  return (
+    <aside style={{
+      width: 250, minWidth: 250, height: '100vh', position: 'sticky', top: 0,
+      display: 'flex', flexDirection: 'column',
+      backgroundColor: '#FFFFFF', borderRight: '1px solid #E2E8F0',
+      fontFamily: 'Inter, sans-serif',
+    }}>
+
+      {/* Logo */}
+      <div style={{ padding: '18px 20px 14px', borderBottom: '1px solid #F1F5F9' }}>
+        <img
+          src={LOGO_CELERIDADE_TEXTO}
+          alt="Celeridade OS"
+          style={{ height: 30, width: 'auto', objectFit: 'contain', objectPosition: 'left' }}
+          onError={e => {
+            e.target.style.display = 'none'
+            e.target.nextSibling.style.display = 'flex'
+          }}
+        />
+        <div style={{ display: 'none', alignItems: 'center', gap: 8 }}>
+          <div style={{ width: 28, height: 28, borderRadius: 8, background: 'linear-gradient(135deg,#3B82F6,#7C3AED)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <span style={{ color: 'white', fontWeight: 800, fontSize: 13 }}>C</span>
+          </div>
+          <span style={{ fontWeight: 700, fontSize: 15, color: '#0F172A' }}>Celeridade OS</span>
+        </div>
+        <div style={{ marginTop: 3, fontSize: 10, color: '#94A3B8', fontWeight: 500, letterSpacing: '0.04em' }}>
+          Executive OS by AI Start
+        </div>
+      </div>
+
+      {/* Nav */}
+      <nav style={{ flex: 1, padding: '10px 8px', overflowY: 'auto' }}>
+        <div style={{
+          fontSize: 10, fontWeight: 600, color: '#CBD5E1',
+          letterSpacing: '0.08em', textTransform: 'uppercase',
+          padding: '4px 12px 6px',
+        }}>
+          Módulos
+        </div>
+
+        {nav.map(({ to, label, icon: Icon }) => (
+          <NavLink
+            key={to}
+            to={to}
+            style={({ isActive }) => ({
+              display: 'flex', alignItems: 'center', gap: 9,
+              padding: '9px 12px', borderRadius: 8, marginBottom: 1,
+              fontSize: 13, fontWeight: isActive ? 600 : 500,
+              color: isActive ? '#3B82F6' : '#64748B',
+              backgroundColor: isActive ? '#EFF6FF' : 'transparent',
+              borderLeft: isActive ? '3px solid #3B82F6' : '3px solid transparent',
+              textDecoration: 'none', transition: 'all 0.12s ease',
+            })}
+            onMouseEnter={e => {
+              if (!e.currentTarget.style.backgroundColor.includes('247')) {
+                e.currentTarget.style.backgroundColor = '#F8FAFC'
+                e.currentTarget.style.color = '#0F172A'
+              }
+            }}
+            onMouseLeave={e => {
+              const active = e.currentTarget.getAttribute('aria-current') === 'page'
+              if (!active) {
+                e.currentTarget.style.backgroundColor = 'transparent'
+                e.currentTarget.style.color = '#64748B'
+              }
+            }}
+          >
+            {({ isActive }) => (
+              <>
+                <span style={{ color: isActive ? '#3B82F6' : '#94A3B8', display: 'flex', flexShrink: 0 }}>
+                  <Icon width={16} height={16} />
+                </span>
+                <span>{label}</span>
+              </>
+            )}
+          </NavLink>
+        ))}
+      </nav>
+
+      {/* Footer */}
+      <div style={{ borderTop: '1px solid #F1F5F9', padding: '10px 8px 6px' }}>
+
+        {/* Perfil */}
+        <button
+          onClick={() => navigate('/perfil')}
+          style={{
+            width: '100%', display: 'flex', alignItems: 'center', gap: 10,
+            padding: '8px 12px', borderRadius: 8, border: 'none',
+            background: 'transparent', cursor: 'pointer', textAlign: 'left',
+            transition: 'background 0.12s',
+          }}
+          onMouseEnter={e => e.currentTarget.style.backgroundColor = '#F8FAFC'}
+          onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
+        >
+          {profile?.avatar_url ? (
+            <img src={profile.avatar_url} alt={profile.nome} style={{
+              width: 34, height: 34, borderRadius: '50%', objectFit: 'cover',
+              border: '2px solid #E2E8F0', flexShrink: 0,
+            }} />
+          ) : (
+            <div style={{
+              width: 34, height: 34, borderRadius: '50%', flexShrink: 0,
+              background: 'linear-gradient(135deg, #3B82F6, #7C3AED)',
+              color: 'white', display: 'flex', alignItems: 'center',
+              justifyContent: 'center', fontSize: 13, fontWeight: 700,
+            }}>
+              {initials}
+            </div>
+          )}
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div style={{ fontSize: 12, fontWeight: 600, color: '#0F172A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {profile?.nome ?? user?.email ?? 'Usuário'}
+            </div>
+            <div style={{
+              display: 'inline-block', marginTop: 2,
+              fontSize: 10, fontWeight: 600, padding: '1px 7px', borderRadius: 100,
+              backgroundColor: roleBadge.bg, color: roleBadge.color,
+            }}>
+              {roleBadge.label}
+            </div>
+          </div>
+        </button>
+
+        {/* Sair */}
+        <button
+          onClick={() => signOut()}
+          style={{
+            width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center',
+            gap: 6, fontSize: 12, color: '#94A3B8', padding: '6px 12px', marginTop: 2,
+            borderRadius: 8, border: 'none', background: 'transparent', cursor: 'pointer',
+            transition: 'all 0.12s',
+          }}
+          onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#FEF2F2'; e.currentTarget.style.color = '#E2445C' }}
+          onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#94A3B8' }}
+        >
+          <IconLogout width={13} height={13} />
+          Sair
+        </button>
+
+        {/* Powered by AI Start */}
+        <div style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          gap: 5, padding: '8px 12px 2px', marginTop: 4,
+          borderTop: '1px solid #F1F5F9',
+        }}>
+          <span style={{ fontSize: 9, color: '#CBD5E1', fontWeight: 500, letterSpacing: '0.05em', textTransform: 'uppercase' }}>powered by</span>
+          <img
+            src={LOGO_AISTART}
+            alt="AI Start"
+            style={{ height: 12, width: 'auto', opacity: 0.4, objectFit: 'contain' }}
+            onError={e => { e.target.replaceWith(Object.assign(document.createElement('span'), { textContent: 'AI Start', style: 'font-size:9px;color:#CBD5E1;font-weight:600' })) }}
+          />
+        </div>
+      </div>
+    </aside>
+  )
+}

@@ -54,17 +54,19 @@ export function loadGIS() {
 const TOKEN_KEY   = 'google_access_token'
 const EXPIRES_KEY = 'google_token_expires'
 
+// F04: usar sessionStorage (escopo por aba, limpo ao fechar browser)
+// Protege tokens de curta duração (1h) contra acesso por scripts de terceiros
 export function getStoredToken() {
-  const token   = localStorage.getItem(TOKEN_KEY)
-  const expires = localStorage.getItem(EXPIRES_KEY)
+  const token   = sessionStorage.getItem(TOKEN_KEY)
+  const expires = sessionStorage.getItem(EXPIRES_KEY)
   if (!token || !expires) return null
   if (Date.now() > Number(expires)) return null  // expirado
   return token
 }
 
 export function getTokenStatus() {
-  const token   = localStorage.getItem(TOKEN_KEY)
-  const expires = localStorage.getItem(EXPIRES_KEY)
+  const token   = sessionStorage.getItem(TOKEN_KEY)
+  const expires = sessionStorage.getItem(EXPIRES_KEY)
   if (!token) return 'disconnected'
   if (!expires || Date.now() > Number(expires)) return 'expired'
   return 'connected'
@@ -72,14 +74,14 @@ export function getTokenStatus() {
 
 function saveToken(token, expiresIn = 3600) {
   const expiresAt = Date.now() + expiresIn * 1000 - 60_000 // 1 min de margem
-  localStorage.setItem(TOKEN_KEY, token)
-  localStorage.setItem(EXPIRES_KEY, String(expiresAt))
+  sessionStorage.setItem(TOKEN_KEY, token)
+  sessionStorage.setItem(EXPIRES_KEY, String(expiresAt))
   return { token, expiresAt: new Date(expiresAt) }
 }
 
 export function clearToken() {
-  localStorage.removeItem(TOKEN_KEY)
-  localStorage.removeItem(EXPIRES_KEY)
+  sessionStorage.removeItem(TOKEN_KEY)
+  sessionStorage.removeItem(EXPIRES_KEY)
   tokenClient = null
 }
 

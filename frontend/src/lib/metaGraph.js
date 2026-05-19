@@ -59,15 +59,18 @@ const LS_EXPIRES     = 'meta_token_expires'
 
 // ─── Helpers de localStorage ──────────────────────────────────────────────────
 
+// F03: usar sessionStorage para token Meta (reduz janela de risco de XSS)
+// Token de longa duração (55 dias) persiste também no Supabase (meta_accounts)
+// O token em memória (sessionStorage) é o de trabalho da sessão atual.
 export function getStoredMetaAccount() {
-  const expires = localStorage.getItem(LS_EXPIRES)
+  const expires = sessionStorage.getItem(LS_EXPIRES)
   if (!expires) return null
   return {
-    pageToken:  localStorage.getItem(LS_PAGE_TOKEN),
-    igUserId:   localStorage.getItem(LS_IG_USER_ID),
-    igUsername: localStorage.getItem(LS_IG_USERNAME),
-    pageId:     localStorage.getItem(LS_PAGE_ID),
-    pageName:   localStorage.getItem(LS_PAGE_NAME),
+    pageToken:  sessionStorage.getItem(LS_PAGE_TOKEN),
+    igUserId:   sessionStorage.getItem(LS_IG_USER_ID),
+    igUsername: sessionStorage.getItem(LS_IG_USERNAME),
+    pageId:     sessionStorage.getItem(LS_PAGE_ID),
+    pageName:   sessionStorage.getItem(LS_PAGE_NAME),
     expiresAt:  Number(expires),
   }
 }
@@ -81,17 +84,17 @@ export function getMetaTokenStatus() {
 
 export function saveMetaAccount({ pageToken, igUserId, igUsername, pageId, pageName, expiresInDays = 55 }) {
   const expiresAt = Date.now() + expiresInDays * 24 * 60 * 60 * 1000
-  localStorage.setItem(LS_PAGE_TOKEN,  pageToken  ?? '')
-  localStorage.setItem(LS_IG_USER_ID,  igUserId   ?? '')
-  localStorage.setItem(LS_IG_USERNAME, igUsername ?? '')
-  localStorage.setItem(LS_PAGE_ID,     pageId     ?? '')
-  localStorage.setItem(LS_PAGE_NAME,   pageName   ?? '')
-  localStorage.setItem(LS_EXPIRES,     String(expiresAt))
+  sessionStorage.setItem(LS_PAGE_TOKEN,  pageToken  ?? '')
+  sessionStorage.setItem(LS_IG_USER_ID,  igUserId   ?? '')
+  sessionStorage.setItem(LS_IG_USERNAME, igUsername ?? '')
+  sessionStorage.setItem(LS_PAGE_ID,     pageId     ?? '')
+  sessionStorage.setItem(LS_PAGE_NAME,   pageName   ?? '')
+  sessionStorage.setItem(LS_EXPIRES,     String(expiresAt))
 }
 
 export function clearMetaAccount() {
   ;[LS_PAGE_TOKEN, LS_IG_USER_ID, LS_IG_USERNAME, LS_PAGE_ID, LS_PAGE_NAME, LS_EXPIRES]
-    .forEach(k => localStorage.removeItem(k))
+    .forEach(k => sessionStorage.removeItem(k))
 }
 
 // ─── OAuth com PKCE ───────────────────────────────────────────────────────────

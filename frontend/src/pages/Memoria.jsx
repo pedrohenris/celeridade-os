@@ -12,6 +12,7 @@ import PessoaModal from '../components/memoria/PessoaModal.jsx'
 import PessoasGrid from '../components/memoria/PessoasGrid.jsx'
 import TimelineUnificada from '../components/memoria/TimelineUnificada.jsx'
 import SidebarFacetas from '../components/memoria/SidebarFacetas.jsx'
+import MemoriaAI from '../components/memoria/MemoriaAI.jsx'
 import { IconPlus, IconSearch } from '../components/Icons.jsx'
 
 // ─── KPI Card ─────────────────────────────────────────────────────────────────
@@ -406,6 +407,9 @@ export default function Memoria() {
         onClose={() => setPessoaModal({ open: false, pessoa: null })}
         onSaved={load}
       />
+
+      {/* Assistente de IA — chat flutuante sobre o banco de memória */}
+      <MemoriaAI />
     </div>
   )
 }

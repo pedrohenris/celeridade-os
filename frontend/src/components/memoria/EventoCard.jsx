@@ -5,13 +5,7 @@
  */
 
 import { tipoConfig, IMPACTOS } from '../../lib/eventoTipos'
-
-const fmtData = (iso) => {
-  if (!iso) return '—'
-  return new Date(`${iso}T00:00:00`).toLocaleDateString('pt-BR', {
-    day: '2-digit', month: 'short',
-  })
-}
+import { fmtData } from '../../lib/formatters'
 
 const initials = (nome) =>
   (nome ?? '?').split(' ').slice(0, 2).map(p => p[0]).join('').toUpperCase()

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { toast } from '../lib/toast'
 
 // Props: taskId
 export default function TaskLinks({ taskId }) {
@@ -31,7 +32,7 @@ export default function TaskLinks({ taskId }) {
       titulo: titulo.trim() || finalUrl,
       url: finalUrl,
     })
-    if (error) return alert(error.message)
+    if (error) return toast.error(error.message)
     setTitulo('')
     setUrl('')
     load()

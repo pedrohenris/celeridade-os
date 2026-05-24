@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { fmtData } from '../lib/formatters'
 import CanalIcon from './CanalIcon.jsx'
 import { IconPlus, IconSearch } from './Icons.jsx'
 
@@ -19,8 +20,6 @@ const TIPO_CLS = {
   reel:      'bg-green/15 text-green',
   artigo:    'bg-white/10 text-gray',
 }
-
-const fmtData = (iso) => iso ? new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: '2-digit' }) : '—'
 
 const CANAIS  = ['todos', 'instagram', 'linkedin', 'youtube', 'tiktok', 'blog']
 const STATUSES = ['todos', 'ideia', 'roteiro', 'producao', 'revisao', 'agendado', 'postado']

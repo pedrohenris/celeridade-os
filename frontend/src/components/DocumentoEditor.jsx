@@ -6,6 +6,7 @@ import TaskList from '@tiptap/extension-task-list'
 import TaskItem from '@tiptap/extension-task-item'
 import { supabase } from '../lib/supabase'
 import useAutoSave, { AutoSaveBadge } from '../lib/useAutoSave'
+import { toast } from '../lib/toast'
 
 // Editor TipTap persistindo em task_workspace.documento_json
 // Props: taskId, initialContent (JSON ou null)
@@ -57,7 +58,7 @@ export default function DocumentoEditor({ taskId, initialContent }) {
       })
       if (error) {
         console.error(error)
-        alert(`Falha ao subir imagem: ${error.message}`)
+        toast.error(`Falha ao subir imagem: ${error.message}`)
         return
       }
       const { data: urlData } = await supabase.storage

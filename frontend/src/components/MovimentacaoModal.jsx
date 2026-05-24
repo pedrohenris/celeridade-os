@@ -2,11 +2,20 @@ import { useEffect, useMemo, useState } from 'react'
 import Modal from './Modal.jsx'
 import { supabase } from '../lib/supabase'
 
-const CATEGORIAS = ['Ferramentas', 'Marketing', 'Infraestrutura', 'Pessoal', 'Impostos', 'Outros']
+const CATEGORIAS_ENTRADA = ['Receita', 'Pessoal', 'Impostos', 'Outros']
+
+const CATEGORIAS_SAIDA = [
+  'Ferramentas', 'Marketing', 'Infraestrutura', 'Pessoal',
+  'Impostos', 'Outros', 'Pró-labore', 'Distribuição de Lucros',
+]
+
+// Categorias que forçam AI Start + Caixa
+const CATS_AISTART = ['Pró-labore', 'Distribuição de Lucros']
 
 const FORMAS_PAGAMENTO = [
   { v: 'dinheiro_proprio', l: 'Dinheiro próprio' },
   { v: 'cartao_pessoal', l: 'Cartão pessoal' },
+  { v: 'caixa', l: 'Caixa' },
 ]
 
 const hoje = () => new Date().toISOString().slice(0, 10)
@@ -32,6 +41,26 @@ export default function MovimentacaoModal({
     forma_pagamento: 'dinheiro_proprio',
     pago_por: '',
   })
+
+  // Quando categoria muda para Pró-labore/Distribuição de Lucros, força AI Start + Caixa
+  function handleCategoriaChange(e) {
+    const cat = e.target.value
+    if (CATS_AISTART.includes(cat)) {
+      setForm(f => ({ ...f, categoria: cat, pago_por: 'aistart', forma_pagamento: 'caixa' }))
+    } else {
+      setForm(f => ({ ...f, categoria: cat }))
+    }
+  }
+
+  // Quando pago_por muda para AI Start, força Caixa
+  function handlePagoPorChange(e) {
+    const val = e.target.value
+    if (val === 'aistart') {
+      setForm(f => ({ ...f, pago_por: val, forma_pagamento: 'caixa' }))
+    } else {
+      setForm(f => ({ ...f, pago_por: val }))
+    }
+  }
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState('')
@@ -66,8 +95,11 @@ export default function MovimentacaoModal({
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
 
   const isSaida = form.tipo === 'saida'
+
+  // Reembolso só quando é socio (não AI Start) pagando com dinheiro/cartão próprio
   const gerarReembolso =
     isSaida &&
+    form.pago_por !== 'aistart' &&
     (form.forma_pagamento === 'dinheiro_proprio' || form.forma_pagamento === 'cartao_pessoal') &&
     form.pago_por
 
@@ -75,6 +107,11 @@ export default function MovimentacaoModal({
     () => socios.find((s) => s.id === form.pago_por),
     [socios, form.pago_por],
   )
+
+  // Campos bloqueados quando categoria é Pró-labore/Distribuição ou pago por AI Start
+  const pagoAiStart = form.pago_por === 'aistart'
+  const catBloqueada = CATS_AISTART.includes(form.categoria)
+  const categorias = isSaida ? CATEGORIAS_SAIDA : CATEGORIAS_ENTRADA
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -202,9 +239,9 @@ export default function MovimentacaoModal({
           </div>
           <div>
             <label className="label-uppercase block mb-2">Categoria</label>
-            <select className="input" value={form.categoria} onChange={set('categoria')}>
+            <select className="input" value={form.categoria} onChange={handleCategoriaChange}>
               <option value="">— selecione —</option>
-              {CATEGORIAS.map((c) => (
+              {categorias.map((c) => (
                 <option key={c} value={c}>
                   {c}
                 </option>
@@ -224,6 +261,8 @@ export default function MovimentacaoModal({
                   className="input"
                   value={form.forma_pagamento}
                   onChange={set('forma_pagamento')}
+                  disabled={pagoAiStart || catBloqueada}
+                  style={(pagoAiStart || catBloqueada) ? { opacity: 0.6, cursor: 'not-allowed' } : {}}
                 >
                   {FORMAS_PAGAMENTO.map((f) => (
                     <option key={f.v} value={f.v}>
@@ -233,9 +272,16 @@ export default function MovimentacaoModal({
                 </select>
               </div>
               <div>
-                <label className="label-uppercase block mb-2">Sócio</label>
-                <select className="input" value={form.pago_por} onChange={set('pago_por')}>
+                <label className="label-uppercase block mb-2">Pagante</label>
+                <select
+                  className="input"
+                  value={form.pago_por}
+                  onChange={handlePagoPorChange}
+                  disabled={catBloqueada}
+                  style={catBloqueada ? { opacity: 0.6, cursor: 'not-allowed' } : {}}
+                >
                   <option value="">— selecione —</option>
+                  <option value="aistart">AI Start</option>
                   {socios.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.nome}
@@ -245,11 +291,17 @@ export default function MovimentacaoModal({
               </div>
             </div>
 
+            {pagoAiStart && (
+              <div className="text-[12px] p-3 rounded-input bg-blue/10 border border-blue/30 text-blue-light">
+                ℹ Esta saída será registrada como despesa da AI Start (Caixa). Não gera reembolso.
+              </div>
+            )}
+
             {gerarReembolso && (
               <div className="text-[12px] p-3 rounded-input bg-yellow/10 border border-yellow/30 text-yellow">
                 ⚠ Esta saída vai gerar reembolso pendente de{' '}
                 <strong>R$ {Number(form.valor || 0).toFixed(2).replace('.', ',')}</strong> para{' '}
-                <strong>{socioSelecionado?.nome ?? 'o sócio selecionado'}</strong>.
+                <strong>{socioSelecionado?.nome ?? 'o pagante selecionado'}</strong>.
               </div>
             )}
           </div>

@@ -8,20 +8,14 @@ import FecharDealModal from '../components/FecharDealModal.jsx'
 import GerenciarFunisModal from '../components/GerenciarFunisModal.jsx'
 import GerenciarProdutosModal from '../components/GerenciarProdutosModal.jsx'
 import MetricCard from '../components/MetricCard.jsx'
+import ConfirmModal from '../components/ConfirmModal.jsx'
 import { IconPlus, IconSearch } from '../components/Icons.jsx'
 
-const fmtBRL = (v) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(v || 0))
-
-const monthRange = () => {
-  const now = new Date()
-  const start = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10)
-  const end = new Date(now.getFullYear(), now.getMonth() + 1, 1).toISOString().slice(0, 10)
-  return { start, end }
-}
+import { fmtBRL, monthRange } from '../lib/formatters'
+import { toast } from '../lib/toast'
 
 export default function CRM() {
-  const { user, isAdmin, isSocio, isVendedor } = useAuth()
+  const { user, isAdmin, isSocio, isVendedor, isDiretora, isPrivileged } = useAuth()
 
   const [leads, setLeads]       = useState([])
   const [deals, setDeals]       = useState([])
@@ -30,6 +24,9 @@ export default function CRM() {
   const [produtos, setProdutos] = useState([])
   const [loading, setLoading]   = useState(true)
   const [error, setError]       = useState('')
+
+  // Pipeline ativo
+  const [pipelineAtivo, setPipelineAtivo] = useState('Principal')
 
   // Filtros
   const [busca, setBusca]               = useState('')
@@ -42,6 +39,9 @@ export default function CRM() {
   const [fecharModal, setFecharModal] = useState({ open: false, lead: null })
   const [funisModal, setFunisModal]   = useState(false)
   const [produtosModal, setProdutosModal] = useState(false)
+
+  // Modal de perda de lead (substitui prompt() nativo)
+  const [lostModal, setLostModal] = useState({ open: false, lead: null, motivo: '', loading: false })
 
   useEffect(() => {
     load()
@@ -61,10 +61,10 @@ export default function CRM() {
       const [leadsQ, dealsQ, vendQ, funisQ, prodQ] = await Promise.all([
         leadsQuery,
         supabase.from('deals').select('*').order('created_at', { ascending: false }),
-        (isAdmin || isSocio)
-          ? supabase.from('profiles').select('id,nome,role').eq('role', 'vendedor').eq('ativo', true)
+        isPrivileged
+          ? supabase.from('profiles').select('id,nome,role').in('role', ['vendedor','diretora_comercial']).eq('ativo', true)
           : Promise.resolve({ data: [] }),
-        supabase.from('funis').select('*').eq('tipo','crm').eq('ativo', true).order('ordem'),
+        supabase.from('funis').select('*').eq('tipo','crm').eq('ativo', true).order('pipeline').order('ordem'),
         supabase.from('produtos').select('*').eq('ativo', true).order('created_at'),
       ])
       if (leadsQ.error) throw leadsQ.error
@@ -92,17 +92,31 @@ export default function CRM() {
     return map
   }, [deals])
 
+  // Pipelines únicos carregados dos funis
+  const pipelines = useMemo(() => {
+    const nomes = [...new Set(funis.map(f => f.pipeline).filter(Boolean))].sort()
+    return nomes.length > 0 ? nomes : ['Principal']
+  }, [funis])
+
+  // Funis do pipeline ativo
+  const funisAtivos = useMemo(
+    () => funis.filter(f => (f.pipeline ?? 'Principal') === pipelineAtivo),
+    [funis, pipelineAtivo]
+  )
+
   // Leads filtrados
   const leadsFiltrados = useMemo(() => {
     const q = busca.trim().toLowerCase()
     return leads.filter((l) => {
+      // Filtrar por pipeline ativo
+      if ((l.pipeline ?? 'Principal') !== pipelineAtivo) return false
       if (filtroTemp !== 'todos' && l.temperatura !== filtroTemp) return false
       if (filtroProduto !== 'todos') {
         const deal = dealsByLead[l.id]
         if (!deal || deal.produto !== filtroProduto) return false
       }
-      // Filtro de vendedor (admin/socio only)
-      if (isAdmin || isSocio) {
+      // Filtro de vendedor (privileged only)
+      if (isPrivileged) {
         if (filtroVendedor === 'meus' && l.owner_id !== user?.id) return false
         if (filtroVendedor !== 'todos' && filtroVendedor !== 'meus' && l.owner_id !== filtroVendedor) return false
       }
@@ -115,7 +129,7 @@ export default function CRM() {
       }
       return true
     })
-  }, [leads, busca, filtroTemp, filtroProduto, dealsByLead, filtroVendedor, isAdmin, isSocio, user?.id])
+  }, [leads, busca, filtroTemp, filtroProduto, dealsByLead, filtroVendedor, isPrivileged, user?.id, pipelineAtivo])
 
   // KPIs do pipeline — calculados dos leads sem filtro (visão macro)
   const kpis = useMemo(() => {
@@ -140,18 +154,23 @@ export default function CRM() {
     return { totalPipeline, valorEmAberto, fechadosMes, receitaMes, taxa }
   }, [leads, deals, dealsByLead])
 
-  // Move lead entre colunas (não-terminais) — update otimista
+  // Move lead entre colunas (não-terminais) — update otimista com rollback
   async function handleLeadMove(lead, novoStatus) {
+    const prevStatus = lead.status
     setLeads((prev) =>
-      prev.map((l) => (l.id === lead.id ? { ...l, status: novoStatus } : l)),
+      prev.map((l) => (l.id === lead.id ? { ...l, status: novoStatus, pipeline: pipelineAtivo } : l)),
     )
     const { error } = await supabase
       .from('leads')
-      .update({ status: novoStatus, updated_at: new Date().toISOString() })
+      .update({ status: novoStatus, pipeline: pipelineAtivo, updated_at: new Date().toISOString() })
       .eq('id', lead.id)
     if (error) {
       console.error(error)
-      load()
+      toast.error(`Falha ao mover lead: ${error.message}`)
+      // Rollback otimista
+      setLeads((prev) =>
+        prev.map((l) => (l.id === lead.id ? { ...l, status: prevStatus } : l)),
+      )
     }
   }
 
@@ -160,16 +179,23 @@ export default function CRM() {
     setFecharModal({ open: true, lead })
   }
 
-  // Marca como perdido com confirmação simples
-  async function handleLostRequest(lead) {
-    const motivo = prompt('Motivo da perda (opcional):') ?? ''
-    if (motivo === null) return
+  // Abre modal de perda
+  function handleLostRequest(lead) {
+    setLostModal({ open: true, lead, motivo: '', loading: false })
+  }
+
+  // Confirma perda via modal
+  async function handleLostConfirm() {
+    const { lead, motivo } = lostModal
+    setLostModal(s => ({ ...s, loading: true }))
     const deal = dealsByLead[lead.id]
     try {
       await marcarLeadComoPerdido({ leadId: lead.id, dealId: deal?.id, motivo })
+      setLostModal({ open: false, lead: null, motivo: '', loading: false })
       load()
     } catch (e) {
-      alert(`Falha ao marcar como perdido: ${e.message}`)
+      setLostModal(s => ({ ...s, loading: false }))
+      setError(`Falha ao marcar como perdido: ${e.message}`)
     }
   }
 
@@ -208,20 +234,22 @@ export default function CRM() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {(isAdmin || isSocio) && (
+          {(isAdmin || isSocio || isDiretora) && (
             <>
               <button
                 className="btn-secondary text-[12px] px-3 py-1.5"
                 onClick={() => setFunisModal(true)}
               >
-                ⚙️ Funis
+                ⚙️ Pipelines
               </button>
-              <button
-                className="btn-secondary text-[12px] px-3 py-1.5"
-                onClick={() => setProdutosModal(true)}
-              >
-                📦 Produtos
-              </button>
+              {(isAdmin || isSocio) && (
+                <button
+                  className="btn-secondary text-[12px] px-3 py-1.5"
+                  onClick={() => setProdutosModal(true)}
+                >
+                  📦 Produtos
+                </button>
+              )}
             </>
           )}
           <button className="btn-primary" onClick={() => setLeadModal({ open: true, lead: null, initialOwner: isVendedor ? user?.id : undefined })}>
@@ -257,6 +285,29 @@ export default function CRM() {
           hint="Fechados ÷ (fechados + perdidos)"
         />
       </div>
+
+      {/* Seletor de Pipeline — só aparece se houver mais de um */}
+      {pipelines.length > 1 && (
+        <div className="flex gap-1.5 p-1 rounded-card bg-surface-2 border border-border overflow-x-auto">
+          {pipelines.map(p => (
+            <button
+              key={p}
+              onClick={() => setPipelineAtivo(p)}
+              className={[
+                'px-4 py-2 rounded-input text-[13px] font-semibold transition-all whitespace-nowrap',
+                pipelineAtivo === p
+                  ? 'bg-surface text-blue shadow-card'
+                  : 'text-gray hover:text-white',
+              ].join(' ')}
+            >
+              {p}
+              <span className={`ml-1.5 text-[11px] ${pipelineAtivo === p ? 'text-blue/60' : 'text-gray/60'}`}>
+                {leads.filter(l => (l.pipeline ?? 'Principal') === p).length}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Filtros */}
       <div className="card p-4 flex flex-wrap items-center gap-3">
@@ -299,12 +350,14 @@ export default function CRM() {
           ))}
         </div>
 
-        {/* Selector de vendedor — só admin/socio */}
-        {(isAdmin || isSocio) && vendedores.length > 0 && (
+        {/* Selector de vendedor — privileged (admin/socio/diretora) */}
+        {isPrivileged && vendedores.length > 0 && (
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="label-uppercase mr-1">Vendedor</span>
+            <span className="label-uppercase mr-1">Responsável</span>
             <FilterPill label="Todos" active={filtroVendedor === 'todos'} onClick={() => setFiltroVendedor('todos')} />
-            <FilterPill label="Meus" active={filtroVendedor === 'meus'} onClick={() => setFiltroVendedor('meus')} />
+            {!isDiretora && (
+              <FilterPill label="Meus" active={filtroVendedor === 'meus'} onClick={() => setFiltroVendedor('meus')} />
+            )}
             {vendedores.map((v) => (
               <FilterPill
                 key={v.id}
@@ -334,7 +387,7 @@ export default function CRM() {
         <PipelineBoard
           leads={leadsFiltrados}
           dealsByLead={dealsByLead}
-          colunas={funis.length > 0 ? funis : undefined}
+          colunas={funisAtivos.length > 0 ? funisAtivos : undefined}
           onLeadClick={handleLeadClick}
           onAddLead={(status) => setLeadModal({ open: true, lead: null, initialStatus: status, initialOwner: isVendedor ? user?.id : undefined })}
           onLeadMove={handleLeadMove}
@@ -349,6 +402,7 @@ export default function CRM() {
         lead={leadModal.lead}
         deal={leadModal.lead ? dealsByLead[leadModal.lead.id] : null}
         initialOwner={leadModal.initialOwner}
+        pipeline={pipelineAtivo}
         onClose={() => setLeadModal({ open: false, lead: null })}
         onSaved={handleLeadSaved}
       />
@@ -375,6 +429,24 @@ export default function CRM() {
         onClose={() => setProdutosModal(false)}
         onSaved={load}
       />
+
+      {/* Modal de perda de lead */}
+      <ConfirmModal
+        open={lostModal.open}
+        onClose={() => !lostModal.loading && setLostModal(s => ({ ...s, open: false }))}
+        onConfirm={handleLostConfirm}
+        title="Marcar como perdido"
+        message={`Tem certeza que deseja marcar "${lostModal.lead?.nome}" como lead perdido? O deal será encerrado.`}
+        confirmLabel="Marcar como perdido"
+        cancelLabel="Cancelar"
+        danger
+        loading={lostModal.loading}
+        withInput
+        inputLabel="Motivo da perda (opcional)"
+        inputValue={lostModal.motivo}
+        onInputChange={(v) => setLostModal(s => ({ ...s, motivo: v }))}
+        inputPlaceholder="Ex.: Preço, sem orçamento, perdeu para concorrente…"
+      />
     </div>
   )
 }
@@ -386,8 +458,8 @@ function FilterPill({ label, active, onClick }) {
       className={[
         'badge capitalize transition-colors border',
         active
-          ? 'bg-blue text-white border-blue'
-          : 'bg-surface-2 text-gray border-border hover:text-white',
+          ? 'bg-blue border-blue text-surface'
+          : 'bg-surface-2 text-gray border-border hover:bg-border hover:text-white',
       ].join(' ')}
     >
       {label}

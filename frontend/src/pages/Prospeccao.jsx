@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth.jsx'
+import { toast } from '../lib/toast'
 import MetricCard from '../components/MetricCard.jsx'
 import ProspectsTabela from '../components/ProspectsTabela.jsx'
 import FollowupsTabela from '../components/FollowupsTabela.jsx'
@@ -89,7 +90,7 @@ export default function Prospeccao() {
       setAdquirirModal({ open: false, prospect: null })
       load()
     } catch (e) {
-      alert(`Falha ao adquirir: ${e.message}`)
+      toast.error(`Falha ao adquirir: ${e.message}`)
     } finally {
       setAdquirindo(false)
     }

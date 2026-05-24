@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { fmtDataCurta as fmtData } from '../lib/formatters'
 import KanbanBoard from '../components/KanbanBoard.jsx'
 import TaskDrawer from '../components/TaskDrawer.jsx'
 import SprintModal from '../components/SprintModal.jsx'
@@ -12,9 +13,7 @@ const OrcamentoView         = lazy(() => import('../components/financeiroProjeto
 const CotacoesComparador    = lazy(() => import('../components/financeiroProjeto/CotacoesComparador.jsx'))
 const CronogramaPagamentos  = lazy(() => import('../components/financeiroProjeto/CronogramaPagamentos.jsx'))
 const MiroBoardCanvas       = lazy(() => import('../components/miroBoard/MiroBoardCanvas.jsx'))
-
-const fmtData = (iso) =>
-  iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('pt-BR') : '—'
+const RoadmapTimeline       = lazy(() => import('../components/roadmap/RoadmapTimeline.jsx'))
 
 const statusBadge = {
   ativo: 'bg-green/15 text-green',
@@ -41,6 +40,7 @@ const ABAS = [
   { key: 'financeiro', label: 'Financeiro',  emoji: '💰' },
   { key: 'cotacoes',   label: 'Cotações',    emoji: '📊' },
   { key: 'pagamentos', label: 'Pagamentos',  emoji: '📅' },
+  { key: 'roadmap',    label: 'Roadmap',     emoji: '🗺️' },
   { key: 'miro',       label: 'Celeridade Board',  emoji: '🎨' },
 ]
 
@@ -236,6 +236,12 @@ export default function ProjetoDetalhe() {
       {aba === 'pagamentos' && (
         <Suspense fallback={<TabLoader />}>
           <CronogramaPagamentos projetoId={id} />
+        </Suspense>
+      )}
+
+      {aba === 'roadmap' && (
+        <Suspense fallback={<TabLoader />}>
+          <RoadmapTimeline projetoId={id} projetoNome={projeto.nome} projetoCliente={projeto.cliente} />
         </Suspense>
       )}
 

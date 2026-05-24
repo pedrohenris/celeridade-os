@@ -1,10 +1,6 @@
 import { supabase } from '../lib/supabase'
-
-const fmtBRL = (v) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(v || 0))
-
-const fmtData = (iso) =>
-  iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('pt-BR') : '—'
+import { fmtBRL, fmtDataCurta as fmtData } from '../lib/formatters'
+import { toast } from '../lib/toast'
 
 // Classifica parcela no cliente: pago | atrasado | pendente
 function classificar(p, hoje) {
@@ -33,7 +29,7 @@ export default function ParcelasTabela({ parcelas, contratosById, onChange }) {
       .update({ status: 'pago', data_pagamento: hojeStr })
       .eq('id', p.id)
     if (error) {
-      alert(`Falha ao marcar como paga: ${error.message}`)
+      toast.error(`Falha ao marcar como paga: ${error.message}`)
       return
     }
     onChange?.()
@@ -46,7 +42,7 @@ export default function ParcelasTabela({ parcelas, contratosById, onChange }) {
       .update({ status: 'pendente', data_pagamento: null })
       .eq('id', p.id)
     if (error) {
-      alert(`Falha ao estornar: ${error.message}`)
+      toast.error(`Falha ao estornar: ${error.message}`)
       return
     }
     onChange?.()

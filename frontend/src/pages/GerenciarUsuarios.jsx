@@ -3,9 +3,19 @@ import { supabase } from '../lib/supabase'
 import Modal from '../components/Modal.jsx'
 import { IconPlus } from '../components/Icons.jsx'
 
-const ROLE_OPT = ['admin', 'socio', 'vendedor']
-const ROLE_CLS = { admin: 'bg-blue/20 text-blue-light', socio: 'bg-yellow/20 text-yellow', vendedor: 'bg-green/20 text-green' }
-const ROLE_LABEL = { admin: 'Admin', socio: 'Sócio', vendedor: 'Vendedor' }
+const ROLE_OPT = ['admin', 'socio', 'diretora_comercial', 'vendedor']
+const ROLE_CLS = {
+  admin:              'bg-blue/20 text-blue-light',
+  socio:              'bg-yellow/20 text-yellow',
+  diretora_comercial: 'bg-orange-100 text-orange-600',
+  vendedor:           'bg-green/20 text-green',
+}
+const ROLE_LABEL = {
+  admin:              'Admin',
+  socio:              'Sócio',
+  diretora_comercial: 'Diretora Comercial',
+  vendedor:           'Vendedor',
+}
 
 export default function GerenciarUsuarios() {
   const [profiles, setProfiles] = useState([])
@@ -35,7 +45,7 @@ export default function GerenciarUsuarios() {
           <p className="text-sm text-gray">Gerencie acessos, roles e perfis de todos os usuários.</p>
         </div>
         <button className="btn-primary" onClick={() => setInviteModal(true)}>
-          <IconPlus width={14} height={14} /> Convidar usuário
+          <IconPlus width={14} height={14} /> Criar usuário
         </button>
       </div>
 
@@ -185,48 +195,91 @@ function EditModal({ open, profile, onClose, onSaved }) {
   )
 }
 
-// ── Modal de convite ─────────────────────────────────────────────────────────
+// ── Modal de criação de usuário (email + senha direta) ───────────────────────
 function InviteModal({ open, onClose, onSaved }) {
-  const [form, setForm]     = useState({ email: '', nome: '', cargo: '', role: 'vendedor' })
+  const [form, setForm]     = useState({ email: '', password: '', nome: '', cargo: '', role: 'vendedor' })
   const [saving, setSaving] = useState(false)
   const [msg, setMsg]       = useState('')
+  const [showPass, setShowPass] = useState(false)
 
   useEffect(() => {
-    if (open) { setForm({ email: '', nome: '', cargo: '', role: 'vendedor' }); setMsg('') }
+    if (open) { setForm({ email: '', password: '', nome: '', cargo: '', role: 'vendedor' }); setMsg('') }
   }, [open])
 
   const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }))
 
-  async function handleInvite(e) {
+  async function handleCreate(e) {
     e.preventDefault()
-    if (!form.email) return
+    if (!form.email || !form.password) { setMsg('Erro: e-mail e senha são obrigatórios'); return }
+    if (form.password.length < 6) { setMsg('Erro: a senha precisa ter no mínimo 6 caracteres'); return }
     setSaving(true)
-    // Chama a Edge Function invite-user
-    const { data, error } = await supabase.functions.invoke('invite-user', {
-      body: { email: form.email, nome: form.nome, cargo: form.cargo, role: form.role },
-    })
-    setSaving(false)
-    if (error) { setMsg(`Erro: ${error.message}`); return }
-    setMsg(`✓ Convite enviado para ${form.email}`)
-    onSaved?.()
-    setTimeout(() => { setMsg(''); onClose?.() }, 2000)
+    setMsg('')
+    try {
+      const { data, error } = await supabase.functions.invoke('create-user', {
+        body: { email: form.email, password: form.password, nome: form.nome, cargo: form.cargo, role: form.role },
+      })
+      setSaving(false)
+      // error.context tem o body real quando a função retorna não-2xx
+      if (error) {
+        let detail = error.message
+        try {
+          const body = await error.context?.json?.()
+          if (body?.error) detail = body.error
+        } catch { /* usa a mensagem padrão */ }
+        setMsg(`Erro: ${detail}`)
+        return
+      }
+      if (data?.error) {
+        setMsg(`Erro: ${data.error}`)
+        return
+      }
+      setMsg('✓ Usuário criado com sucesso!')
+      onSaved?.()
+      setTimeout(() => { setMsg(''); onClose?.() }, 1800)
+    } catch (ex) {
+      setSaving(false)
+      setMsg(`Erro inesperado: ${ex.message}`)
+    }
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Convidar novo usuário" size="md">
-      <form onSubmit={handleInvite} className="space-y-4">
-        <div>
-          <label className="label-uppercase block mb-2">E-mail*</label>
-          <input required type="email" className="input" value={form.email} onChange={set('email')} placeholder="usuario@aistart.com.br" />
+    <Modal open={open} onClose={onClose} title="Criar novo usuário" size="md">
+      <form onSubmit={handleCreate} className="space-y-4">
+        <div className="grid grid-cols-2 gap-3">
+          <div className="col-span-2">
+            <label className="label-uppercase block mb-2">E-mail *</label>
+            <input required type="email" className="input" value={form.email} onChange={set('email')} placeholder="usuario@empresa.com" />
+          </div>
+          <div className="col-span-2">
+            <label className="label-uppercase block mb-2">Senha *</label>
+            <div className="relative">
+              <input
+                required
+                type={showPass ? 'text' : 'password'}
+                className="input pr-10"
+                value={form.password}
+                onChange={set('password')}
+                placeholder="Mínimo 6 caracteres"
+                minLength={6}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPass(s => !s)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray hover:text-white text-[11px]"
+              >
+                {showPass ? 'ocultar' : 'mostrar'}
+              </button>
+            </div>
+          </div>
         </div>
         <div>
-          <label className="label-uppercase block mb-2">Nome</label>
-          <input className="input" value={form.nome} onChange={set('nome')} />
+          <label className="label-uppercase block mb-2">Nome completo</label>
+          <input className="input" value={form.nome} onChange={set('nome')} placeholder="Nome do usuário" />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="label-uppercase block mb-2">Cargo</label>
-            <input className="input" value={form.cargo} onChange={set('cargo')} placeholder="Vendedor" />
+            <input className="input" value={form.cargo} onChange={set('cargo')} placeholder="Ex: Vendedora" />
           </div>
           <div>
             <label className="label-uppercase block mb-2">Role</label>
@@ -242,7 +295,7 @@ function InviteModal({ open, onClose, onSaved }) {
         )}
         <div className="flex gap-2 justify-end">
           <button type="button" className="btn-secondary" onClick={onClose}>Cancelar</button>
-          <button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Enviando…' : 'Enviar convite'}</button>
+          <button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Criando…' : 'Criar usuário'}</button>
         </div>
       </form>
     </Modal>

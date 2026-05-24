@@ -1,4 +1,6 @@
 import { supabase } from '../lib/supabase'
+import { fmtDataHora } from '../lib/formatters'
+import { toast } from '../lib/toast'
 
 const tipoStyle = {
   email: 'bg-blue/15 text-blue-light',
@@ -6,17 +8,6 @@ const tipoStyle = {
   ligação: 'bg-yellow/15 text-yellow',
   linkedin: 'bg-blue/15 text-blue-light',
   reunião: 'bg-red/15 text-red',
-}
-
-const fmtDataHora = (iso) => {
-  if (!iso) return '—'
-  const d = new Date(iso)
-  return d.toLocaleString('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
 }
 
 // Tabela de follow-ups com ação "marcar realizado"
@@ -30,7 +21,7 @@ export default function FollowupsTabela({ followups, prospectsById, onChange }) 
       .update({ realizado: true })
       .eq('id', f.id)
     if (error) {
-      alert(`Falha: ${error.message}`)
+      toast.error(`Falha: ${error.message}`)
       return
     }
     onChange?.()
@@ -42,7 +33,7 @@ export default function FollowupsTabela({ followups, prospectsById, onChange }) 
       .update({ realizado: false })
       .eq('id', f.id)
     if (error) {
-      alert(`Falha: ${error.message}`)
+      toast.error(`Falha: ${error.message}`)
       return
     }
     onChange?.()
@@ -52,7 +43,7 @@ export default function FollowupsTabela({ followups, prospectsById, onChange }) 
     if (!confirm('Excluir este follow-up?')) return
     const { error } = await supabase.from('followups').delete().eq('id', f.id)
     if (error) {
-      alert(`Falha: ${error.message}`)
+      toast.error(`Falha: ${error.message}`)
       return
     }
     onChange?.()

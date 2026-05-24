@@ -1,5 +1,5 @@
 import { useLocation } from 'react-router-dom'
-import { IconSearch, IconBell } from './Icons.jsx'
+import { IconBell } from './Icons.jsx'
 import { useAuth } from '../hooks/useAuth.jsx'
 
 const titleMap = {
@@ -24,14 +24,10 @@ const ROLE_STYLE = {
 
 export default function Topbar() {
   const location = useLocation()
-  const { user, profile, role } = useAuth()
+  const { profile, role } = useAuth()
 
   const title     = titleMap[location.pathname] ?? 'Celeridade OS'
   const roleStyle = ROLE_STYLE[role] ?? null
-
-  const initials = profile?.nome
-    ? profile.nome.split(' ').map(p => p[0]).slice(0, 2).join('').toUpperCase()
-    : (user?.email ?? 'U').split('@')[0].slice(0, 2).toUpperCase()
 
   return (
     <header style={{
@@ -65,62 +61,43 @@ export default function Topbar() {
 
       <div style={{ flex: 1 }} />
 
-      {/* Busca */}
-      <div style={{
-        display: 'flex', alignItems: 'center', gap: 8,
-        backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0',
-        borderRadius: 8, padding: '7px 14px', width: 240,
-      }}>
-        <IconSearch width={14} height={14} style={{ color: '#94A3B8', flexShrink: 0 }} />
-        <input
-          placeholder="Buscar no sistema…"
-          style={{
-            background: 'transparent', border: 'none', outline: 'none',
-            fontSize: 13, color: '#0F172A', width: '100%',
-            fontFamily: 'Inter, sans-serif',
-          }}
-        />
+      {/* Busca — visual placeholder (funcionalidade por módulo) */}
+      <div
+        title="Use a busca dentro de cada módulo"
+        style={{
+          display: 'flex', alignItems: 'center', gap: 8,
+          backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0',
+          borderRadius: 8, padding: '7px 14px', width: 220,
+          opacity: 0.65, cursor: 'default', userSelect: 'none',
+        }}
+      >
+        <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="#94A3B8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+          <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <span style={{ fontSize: 13, color: '#94A3B8', fontFamily: 'Inter, sans-serif' }}>
+          Buscar…
+        </span>
+        <span style={{
+          marginLeft: 'auto', fontSize: 10, color: '#CBD5E1',
+          border: '1px solid #E2E8F0', borderRadius: 4,
+          padding: '1px 5px', fontWeight: 500,
+        }}>⌘K</span>
       </div>
 
-      {/* Notificações */}
-      <button style={{
-        position: 'relative', width: 36, height: 36, borderRadius: '50%',
-        border: '1px solid #E2E8F0', backgroundColor: '#FFFFFF',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        cursor: 'pointer', transition: 'background 0.12s',
-        color: '#64748B',
-      }}
-        onMouseEnter={e => e.currentTarget.style.backgroundColor = '#F8FAFC'}
-        onMouseLeave={e => e.currentTarget.style.backgroundColor = '#FFFFFF'}
+      {/* Notificações — sem badge até termos sistema real */}
+      <button
+        aria-label="Notificações"
+        title="Notificações (em breve)"
+        style={{
+          minWidth: 44, minHeight: 44, borderRadius: '50%',
+          border: '1px solid #E2E8F0', backgroundColor: '#FFFFFF',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          cursor: 'default', transition: 'background 0.12s',
+          color: '#CBD5E1', opacity: 0.6,
+        }}
       >
         <IconBell width={15} height={15} />
-        <span style={{
-          position: 'absolute', top: -2, right: -2,
-          width: 16, height: 16, borderRadius: '50%',
-          backgroundColor: '#E2445C', color: 'white',
-          fontSize: 9, fontWeight: 700,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          border: '2px solid white',
-        }}>3</span>
       </button>
-
-      {/* Avatar */}
-      {profile?.avatar_url ? (
-        <img src={profile.avatar_url} alt={profile.nome} style={{
-          width: 34, height: 34, borderRadius: '50%', objectFit: 'cover',
-          border: '2px solid #E2E8F0', cursor: 'pointer',
-        }} />
-      ) : (
-        <div style={{
-          width: 34, height: 34, borderRadius: '50%',
-          background: 'linear-gradient(135deg, #3B82F6, #7C3AED)',
-          color: 'white', display: 'flex', alignItems: 'center',
-          justifyContent: 'center', fontSize: 12, fontWeight: 700,
-          cursor: 'pointer', flexShrink: 0,
-        }}>
-          {initials}
-        </div>
-      )}
     </header>
   )
 }

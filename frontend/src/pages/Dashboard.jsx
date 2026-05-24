@@ -2,18 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import MetricCard from '../components/MetricCard.jsx'
 import { IconCheck, IconClock, IconPlus } from '../components/Icons.jsx'
-
-// Formata moeda BRL
-const fmtBRL = (v) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(v || 0))
-
-// Data ISO (yyyy-mm-dd) do início/fim do mês atual
-function monthRange() {
-  const now = new Date()
-  const start = new Date(now.getFullYear(), now.getMonth(), 1)
-  const end = new Date(now.getFullYear(), now.getMonth() + 1, 1)
-  return { start: start.toISOString().slice(0, 10), end: end.toISOString().slice(0, 10) }
-}
+import { fmtBRL, monthRange } from '../lib/formatters'
 
 export default function Dashboard() {
   const [kpis, setKpis] = useState({
@@ -32,8 +21,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     loadDashboard()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [hoje])
 
   async function loadDashboard() {
     setLoading(true)

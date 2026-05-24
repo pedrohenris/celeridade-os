@@ -1,8 +1,4 @@
-const fmtBRL = (v) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(v || 0))
-
-const fmtData = (iso) =>
-  iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('pt-BR') : '—'
+import { fmtBRL, fmtDataCurta as fmtData } from '../lib/formatters'
 
 const FORMA_LABEL = {
   dinheiro_proprio: 'Dinheiro próprio',

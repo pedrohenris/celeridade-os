@@ -1,88 +1,39 @@
 /**
- * MiroBoardCanvas.jsx — Canvas Celeridade Board
+ * MiroBoardCanvas.jsx — Canvas Celeridade Board v2
  *
- * Recursos:
+ * Recursos v1 (preservados):
  * - Canvas infinito: ⌘+Scroll = zoom · Espaço+Drag = pan · scroll normal = pan
- * - Ferramentas: select, conector/seta, pencil, rect, círculo, texto, sticky, imagem
+ * - Ferramentas: select, conector/seta, pencil, rect, circulo, texto, sticky, imagem
  * - Setas ancoradas: arraste do handle azul (N/S/L/O) de qualquer forma para conectar
  * - Fontes: Normal (Inter) · Negrito (Inter Bold) · Chalk (Caveat)
- * - Resize via Transformer, link clicável, paste de imagem, undo/redo, auto-save, export PNG
+ * - Resize via Transformer, link clicavel, paste de imagem, undo/redo, auto-save, export PNG
+ *
+ * Recursos v2 (novos):
+ * - Multi-select: Shift+Click ou rubber-band (lasso)
+ * - Copiar/Colar (⌘C / ⌘V) — elementos do board
+ * - Duplicar (⌘D)
+ * - Menu de contexto (botao direito)
+ * - Camadas: trazer frente, enviar tras, avancar, recuar
+ * - Agrupar/Desagrupar (⌘G / ⌘⇧G)
+ * - Alinhar: esquerda, centro, direita, topo, meio, base
+ * - Tamanho de fonte + alinhamento de texto
+ * - Tela cheia (F11)
+ * - Bloquear/Desbloquear elementos
+ * - Ctrl+A selecionar tudo
  */
-import { useEffect, useRef, useState, useCallback } from 'react'
+import React, { useEffect, useRef, useState, useCallback } from 'react'
 import {
   Stage, Layer, Rect, Circle, Text, Line,
   Arrow as KonvaArrow, Group, Image as KonvaImage, Transformer,
 } from 'react-konva'
 import { supabase } from '../../lib/supabase'
-
-// ── Constantes ────────────────────────────────────────────────────────────────
-
-const TOOLS = [
-  { key: 'select',    icon: '↖',  label: 'Selecionar (V)'       },
-  { key: 'arrow',     icon: '↗',  label: 'Conector / Seta (A)'  },
-  { key: 'pencil',    icon: '✏️', label: 'Desenhar (P)'         },
-  { key: 'rectangle', icon: '▭',  label: 'Retângulo (R)'        },
-  { key: 'circle',    icon: '○',  label: 'Círculo (C)'          },
-  { key: 'text',      icon: 'T',  label: 'Texto (T)'            },
-  { key: 'sticky',    icon: '🟨', label: 'Sticky (S)'           },
-  { key: 'image',     icon: '🖼️', label: 'Imagem (I)'           },
-]
-
-const CORES = ['#0F172A', '#3B82F6', '#7C3AED', '#00C875', '#FDAB3D', '#E2445C', '#14B8A6']
-const CORES_STICKY = ['#FEF08A', '#BAE6FD', '#BBF7D0', '#FBCFE8', '#DDD6FE', '#FED7AA']
-
-const FONT_OPTIONS = [
-  { key: 'normal', fontFamily: 'Inter, sans-serif', fontStyle: 'normal', fontWeight: 400, label: 'Aa', title: 'Normal'       },
-  { key: 'bold',   fontFamily: 'Inter, sans-serif', fontStyle: 'bold',   fontWeight: 700, label: 'Aa', title: 'Negrito'      },
-  { key: 'chalk',  fontFamily: 'Caveat, cursive',   fontStyle: 'normal', fontWeight: 400, label: 'Aa', title: 'Chalk / Lápis'},
-]
-
-const MIN_SCALE    = 0.08
-const MAX_SCALE    = 6
-const SCALE_FACTOR = 1.09
-const ANCHOR_HIT_PX = 22   // distância de snap em px de tela
-
-let elementCounter = 0
-const genId = () => `el-${Date.now()}-${++elementCounter}`
-
-// ── Geometria dos anchors ─────────────────────────────────────────────────────
-
-function getAnchors(el) {
-  if (!el) return []
-  if (el.type === 'circle') {
-    return [
-      { a: 'top',    x: el.x,        y: el.y - el.r  },
-      { a: 'right',  x: el.x + el.r, y: el.y         },
-      { a: 'bottom', x: el.x,        y: el.y + el.r  },
-      { a: 'left',   x: el.x - el.r, y: el.y         },
-    ]
-  }
-  const x = el.x ?? 0, y = el.y ?? 0
-  const w = el.w ?? 120, h = el.h ?? 40
-  return [
-    { a: 'top',    x: x + w / 2, y: y         },
-    { a: 'right',  x: x + w,     y: y + h / 2 },
-    { a: 'bottom', x: x + w / 2, y: y + h     },
-    { a: 'left',   x: x,         y: y + h / 2 },
-  ]
-}
-
-function getAnchorPt(el, a) {
-  const all = getAnchors(el)
-  return all.find(p => p.a === a) ?? all[0] ?? { x: el.x ?? 0, y: el.y ?? 0 }
-}
-
-/** Retorna o anchor mais próximo de (wx, wy) se dentro do limiar em px de tela */
-function nearestAnchor(el, wx, wy, scale) {
-  const list = getAnchors(el)
-  let best = null, bestD = Infinity
-  for (const p of list) {
-    const dx = (p.x - wx) * scale, dy = (p.y - wy) * scale
-    const d = Math.sqrt(dx * dx + dy * dy)
-    if (d < bestD) { bestD = d; best = p }
-  }
-  return bestD <= ANCHOR_HIT_PX ? best : null
-}
+import { toast } from '../../lib/toast'
+import ContextMenu from './ContextMenu.jsx'
+import {
+  TOOLS, CORES, CORES_STICKY, FONT_OPTIONS, FONT_SIZES, TEXT_ALIGNS,
+  MIN_SCALE, MAX_SCALE, SCALE_FACTOR,
+  genId, getAnchors, getAnchorPt, nearestAnchor, getBBox, bboxIntersects, getSelectionBounds,
+} from './boardConstants.js'
 
 // ── URLImage ──────────────────────────────────────────────────────────────────
 
@@ -108,7 +59,7 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
   const transformerRef = useRef(null)
   const shapeRefs      = useRef({})
   const fileInputRef   = useRef(null)
-  const panRef         = useRef(null)   // { mx, my, px, py } — início do pan
+  const panRef         = useRef(null)
 
   // Viewport
   const [stagePos,   setStagePos]   = useState({ x: 0, y: 0 })
@@ -119,11 +70,13 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
   const [tool,    setTool]    = useState('select')
   const [cor,     setCor]     = useState('#3B82F6')
   const [fontKey, setFontKey] = useState('normal')
+  const [fontSize, setFontSize] = useState(18)
+  const [textAlign, setTextAlign] = useState('left')
 
   // Canvas
   const [elements,     setElements]     = useState([])
   const [isDrawing,    setIsDrawing]    = useState(false)
-  const [selectedId,   setSelectedId]   = useState(null)
+  const [selectedIds,  setSelectedIds]  = useState([])
   const [history,      setHistory]      = useState([[]])
   const [historyStep,  setHistoryStep]  = useState(0)
   const [boardId,      setBoardId]      = useState(boardIdProp ?? null)
@@ -139,9 +92,29 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
 
   // Setas
   const [hoveredId,    setHoveredId]    = useState(null)
-  const [drawingArrow, setDrawingArrow] = useState(null) // {fromId, fromA, toX, toY}
+  const [drawingArrow, setDrawingArrow] = useState(null)
+
+  // v2: Novas funcionalidades
+  const [clipboard,      setClipboard]      = useState([])
+  // Bug #9: ref para evitar closure stale no handler de paste
+  const clipboardRef = useRef([])
+  const [contextMenu,    setContextMenu]    = useState(null)
+  const [isFullscreen,   setIsFullscreen]   = useState(false)
+  const [selectionRect,  setSelectionRect]  = useState(null)
+  const [isDraggingMulti, setIsDraggingMulti] = useState(false)
+  const [dragStartPositions, setDragStartPositions] = useState(null)
+
+  // Bug #10: refs para evitar stale closure no handler de contextmenu
+  const selectedIdsRef = useRef(selectedIds)
+  const elementsRef    = useRef(elements)
+  selectedIdsRef.current = selectedIds
+  elementsRef.current    = elements
 
   const font = FONT_OPTIONS.find(f => f.key === fontKey) ?? FONT_OPTIONS[0]
+  const selectedId = selectedIds.length === 1 ? selectedIds[0] : null
+  const selectedEl = selectedId ? elements.find(e => e.id === selectedId) : null
+  const hoveredEl  = elements.find(e => e.id === hoveredId)
+  const multiSelect = selectedIds.length > 1
 
   // ── Caveat font ────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -164,7 +137,16 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
     upd()
     window.addEventListener('resize', upd)
     return () => window.removeEventListener('resize', upd)
-  }, [fullHeight])
+  }, [fullHeight, isFullscreen])
+
+  // ── Fullscreen listener ────────────────────────────────────────────────────
+  useEffect(() => {
+    function onChange() {
+      setIsFullscreen(!!document.fullscreenElement)
+    }
+    document.addEventListener('fullscreenchange', onChange)
+    return () => document.removeEventListener('fullscreenchange', onChange)
+  }, [])
 
   // ── Load board ─────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -202,24 +184,32 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
     return () => clearTimeout(t)
   }, [elements, boardId])
 
-  // ── Transformer ────────────────────────────────────────────────────────────
+  // ── Transformer (single select only) ───────────────────────────────────────
   useEffect(() => {
     if (!transformerRef.current) return
-    const el = elements.find(e => e.id === selectedId)
-    const node = shapeRefs.current[selectedId]
-    if (selectedId && node && el?.type !== 'arrow' && el?.type !== 'line') {
-      transformerRef.current.nodes([node])
-      transformerRef.current.getLayer().batchDraw()
-    } else {
-      transformerRef.current.nodes([])
+    if (selectedIds.length === 1) {
+      const el = elements.find(e => e.id === selectedIds[0])
+      const node = shapeRefs.current[selectedIds[0]]
+      // Bug #8: Não mostrar transformer enquanto estiver editando texto (evita ghost box branco)
+      const isBeingEdited = editingText?.id === el?.id
+      if (node && el?.type !== 'arrow' && el?.type !== 'line' && !el?.locked && !isBeingEdited) {
+        transformerRef.current.nodes([node])
+        transformerRef.current.getLayer()?.batchDraw()
+        return
+      }
     }
-  }, [selectedId, elements])
+    transformerRef.current.nodes([])
+  }, [selectedIds, elements, editingText])
 
   // ── Link sync ──────────────────────────────────────────────────────────────
   useEffect(() => {
     if (selectedId) {
       const el = elements.find(e => e.id === selectedId)
       setLinkValue(el?.link ?? '')
+      if (el) {
+        setFontSize(el.fontSize ?? 18)
+        setTextAlign(el.textAlign ?? 'left')
+      }
     } else setShowLinkInput(false)
   }, [selectedId, elements])
 
@@ -231,23 +221,26 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
 
   function undo() {
     if (historyStep === 0) return
-    const s = historyStep - 1; setHistoryStep(s); setElements(history[s]); setSelectedId(null)
+    const s = historyStep - 1; setHistoryStep(s); setElements(history[s]); setSelectedIds([])
   }
   function redo() {
     if (historyStep >= history.length - 1) return
-    const s = historyStep + 1; setHistoryStep(s); setElements(history[s]); setSelectedId(null)
+    const s = historyStep + 1; setHistoryStep(s); setElements(history[s]); setSelectedIds([])
   }
 
+  // ── Delete selected ────────────────────────────────────────────────────────
   function deleteSelected() {
-    if (!selectedId) return
+    if (!selectedIds.length) return
+    const ids = new Set(selectedIds)
     const next = elements.filter(el => {
-      if (el.id === selectedId) return false
-      if (el.type === 'arrow' && (el.fromId === selectedId || el.toId === selectedId)) return false
+      if (ids.has(el.id)) return false
+      if (el.type === 'arrow' && (ids.has(el.fromId) || ids.has(el.toId))) return false
       return true
     })
-    setElements(next); pushHistory(next); setSelectedId(null)
+    setElements(next); pushHistory(next); setSelectedIds([])
   }
 
+  // ── Link ───────────────────────────────────────────────────────────────────
   function aplicarLink() {
     if (!selectedId) return
     const next = elements.map(el => el.id === selectedId ? { ...el, link: linkValue.trim() || null } : el)
@@ -267,7 +260,7 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
     return screenToWorld(p.x, p.y)
   }
 
-  // ── Zoom (⌘+Scroll) ────────────────────────────────────────────────────────
+  // ── Zoom ───────────────────────────────────────────────────────────────────
   function handleWheel(e) {
     e.evt.preventDefault()
     const stage = stageRef.current; if (!stage) return
@@ -286,13 +279,13 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
     }
   }
 
-  // ── Espaço = pan ───────────────────────────────────────────────────────────
+  // ── Space = pan ────────────────────────────────────────────────────────────
   useEffect(() => {
     function kd(e) {
       if (e.code !== 'Space') return
       if (editingText) return
       const tag = document.activeElement?.tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
       e.preventDefault(); setSpaceHeld(true)
     }
     function ku(e) {
@@ -309,7 +302,7 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
     if (!file?.type.startsWith('image/')) return
     const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${file.name}`
     const { error } = await supabase.storage.from('board-images').upload(path, file, { upsert: false })
-    if (error) { alert('Erro ao subir imagem: ' + error.message); return }
+    if (error) { toast.error('Erro ao subir imagem: ' + error.message); return }
     const { data } = supabase.storage.from('board-images').getPublicUrl(path)
     const c = screenToWorld(size.w / 2, size.h / 2)
     inserirImagem(data.publicUrl, c.x - 120, c.y - 90)
@@ -318,13 +311,279 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
   function inserirImagem(url, x, y, w = 240, h = 180) {
     const id = genId(); const novo = { id, type: 'image', x, y, w, h, src: url }
     const next = [...elements, novo]; setElements(next); pushHistory(next)
-    setSelectedId(id); setTool('select')
+    setSelectedIds([id]); setTool('select')
   }
 
-  // ── Paste ──────────────────────────────────────────────────────────────────
+  // ══════════════════════════════════════════════════════════════════════════
+  //  v2: COPY / PASTE / DUPLICATE
+  // ══════════════════════════════════════════════════════════════════════════
+
+  function copyElements() {
+    if (!selectedIds.length) return
+    const toCopy = elements.filter(e => selectedIds.includes(e.id))
+    const copied = JSON.parse(JSON.stringify(toCopy))
+    clipboardRef.current = copied   // Bug #9: atualiza ref imediatamente (evita stale closure)
+    setClipboard(copied)
+    toast.info(`${toCopy.length} elemento(s) copiado(s)`)
+  }
+
+  function pasteElements() {
+    const cb = clipboardRef.current  // Bug #9: usa ref (sempre atualizado)
+    if (!cb.length) return
+    const offset = 30
+    const newEls = cb.map(el => {
+      const newId = genId()
+      const clone = { ...el, id: newId }
+      if (clone.x != null) clone.x += offset
+      if (clone.y != null) clone.y += offset
+      if (clone.points) {
+        clone.points = clone.points.map((v, i) => v + offset)
+      }
+      // Limpar referencias de grupo e seta
+      delete clone.groupId
+      clone.fromId = null
+      clone.toId = null
+      return clone
+    })
+    const next = [...elements, ...newEls]
+    setElements(next); pushHistory(next)
+    setSelectedIds(newEls.map(e => e.id))
+    toast.info(`${newEls.length} elemento(s) colado(s)`)
+  }
+
+  function duplicateElements() {
+    if (!selectedIds.length) return
+    const toDup = elements.filter(e => selectedIds.includes(e.id))
+    const offset = 20
+    const idMap = {}
+    const newEls = toDup.map(el => {
+      const newId = genId()
+      idMap[el.id] = newId
+      const clone = { ...el, id: newId }
+      if (clone.x != null) clone.x += offset
+      if (clone.y != null) clone.y += offset
+      if (clone.points) {
+        clone.points = clone.points.map(v => v + offset)
+      }
+      return clone
+    })
+    // Re-link arrows within the duplicated set
+    for (const el of newEls) {
+      if (el.type === 'arrow') {
+        if (el.fromId && idMap[el.fromId]) el.fromId = idMap[el.fromId]
+        else { el.fromX = (el.fromX ?? 0) + offset; el.fromId = null }
+        if (el.toId && idMap[el.toId]) el.toId = idMap[el.toId]
+        else { el.toX = (el.toX ?? 0) + offset; el.toId = null }
+      }
+    }
+    const next = [...elements, ...newEls]
+    setElements(next); pushHistory(next)
+    setSelectedIds(newEls.map(e => e.id))
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  //  v2: LAYER MANAGEMENT
+  // ══════════════════════════════════════════════════════════════════════════
+
+  function bringToFront() {
+    if (!selectedIds.length) return
+    const ids = new Set(selectedIds)
+    const others = elements.filter(e => !ids.has(e.id))
+    const selected = elements.filter(e => ids.has(e.id))
+    const next = [...others, ...selected]
+    setElements(next); pushHistory(next)
+  }
+
+  function sendToBack() {
+    if (!selectedIds.length) return
+    const ids = new Set(selectedIds)
+    const others = elements.filter(e => !ids.has(e.id))
+    const selected = elements.filter(e => ids.has(e.id))
+    const next = [...selected, ...others]
+    setElements(next); pushHistory(next)
+  }
+
+  function bringForward() {
+    if (!selectedIds.length) return
+    const next = [...elements]
+    for (const id of selectedIds) {
+      const idx = next.findIndex(e => e.id === id)
+      if (idx < next.length - 1) {
+        ;[next[idx], next[idx + 1]] = [next[idx + 1], next[idx]]
+      }
+    }
+    setElements(next); pushHistory(next)
+  }
+
+  function sendBackward() {
+    if (!selectedIds.length) return
+    const next = [...elements]
+    for (const id of [...selectedIds].reverse()) {
+      const idx = next.findIndex(e => e.id === id)
+      if (idx > 0) {
+        ;[next[idx], next[idx - 1]] = [next[idx - 1], next[idx]]
+      }
+    }
+    setElements(next); pushHistory(next)
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  //  v2: GROUP / UNGROUP
+  // ══════════════════════════════════════════════════════════════════════════
+
+  function groupElements() {
+    if (selectedIds.length < 2) return
+    const gid = `grp-${Date.now()}`
+    const next = elements.map(el =>
+      selectedIds.includes(el.id) ? { ...el, groupId: gid } : el
+    )
+    setElements(next); pushHistory(next)
+    toast.info(`${selectedIds.length} elementos agrupados`)
+  }
+
+  function ungroupElements() {
+    if (!selectedIds.length) return
+    const groupIds = new Set()
+    for (const el of elements) {
+      if (selectedIds.includes(el.id) && el.groupId) groupIds.add(el.groupId)
+    }
+    if (!groupIds.size) return
+    const next = elements.map(el =>
+      groupIds.has(el.groupId) ? { ...el, groupId: undefined } : el
+    )
+    setElements(next); pushHistory(next)
+    toast.info('Elementos desagrupados')
+  }
+
+  // Expande selecao para incluir todos do mesmo grupo
+  function expandSelectionToGroup(ids) {
+    const groupIds = new Set()
+    for (const el of elements) {
+      if (ids.includes(el.id) && el.groupId) groupIds.add(el.groupId)
+    }
+    if (!groupIds.size) return ids
+    const expanded = new Set(ids)
+    for (const el of elements) {
+      if (el.groupId && groupIds.has(el.groupId)) expanded.add(el.id)
+    }
+    return [...expanded]
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  //  v2: ALIGNMENT
+  // ══════════════════════════════════════════════════════════════════════════
+
+  function alignElements(direction) {
+    if (selectedIds.length < 2) return
+    const bounds = getSelectionBounds(elements, selectedIds)
+    if (!bounds) return
+    const next = elements.map(el => {
+      if (!selectedIds.includes(el.id)) return el
+      const bb = getBBox(el)
+      const u = { ...el }
+      switch (direction) {
+        case 'left':    u.x = bounds.x; break
+        case 'right':   u.x = bounds.x + bounds.w - bb.w; break
+        case 'centerH': u.x = bounds.x + (bounds.w - bb.w) / 2; break
+        case 'top':     u.y = bounds.y; break
+        case 'bottom':  u.y = bounds.y + bounds.h - bb.h; break
+        case 'centerV': u.y = bounds.y + (bounds.h - bb.h) / 2; break
+      }
+      return u
+    })
+    setElements(next); pushHistory(next)
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  //  v2: LOCK / UNLOCK
+  // ══════════════════════════════════════════════════════════════════════════
+
+  function toggleLock() {
+    if (!selectedIds.length) return
+    const isLocked = elements.some(e => selectedIds.includes(e.id) && e.locked)
+    const next = elements.map(el =>
+      selectedIds.includes(el.id) ? { ...el, locked: !isLocked } : el
+    )
+    setElements(next); pushHistory(next)
+    toast.info(isLocked ? 'Elementos desbloqueados' : 'Elementos bloqueados')
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  //  v2: FONT SIZE / TEXT ALIGN CHANGES
+  // ══════════════════════════════════════════════════════════════════════════
+
+  function applyFontSize(newSize) {
+    if (!selectedIds.length) return
+    setFontSize(newSize)
+    const next = elements.map(el => {
+      if (!selectedIds.includes(el.id)) return el
+      if (el.type === 'text') return { ...el, fontSize: newSize }
+      return el
+    })
+    setElements(next); pushHistory(next)
+  }
+
+  function applyTextAlign(align) {
+    if (!selectedIds.length) return
+    setTextAlign(align)
+    const next = elements.map(el => {
+      if (!selectedIds.includes(el.id)) return el
+      if (el.type === 'text' || el.type === 'sticky') return { ...el, textAlign: align }
+      return el
+    })
+    setElements(next); pushHistory(next)
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  //  v2: FULLSCREEN
+  // ══════════════════════════════════════════════════════════════════════════
+
+  function toggleFullscreen() {
+    const el = containerRef.current?.parentElement
+    if (!el) return
+    if (!document.fullscreenElement) {
+      el.requestFullscreen().catch(() => {})
+    } else {
+      document.exitFullscreen().catch(() => {})
+    }
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  //  v2: CONTEXT MENU HANDLER
+  // ══════════════════════════════════════════════════════════════════════════
+
+  function handleContextMenuAction(action) {
+    switch (action) {
+      case 'copy':       copyElements(); break
+      case 'paste':      pasteElements(); break
+      case 'duplicate':  duplicateElements(); break
+      case 'delete':     deleteSelected(); break
+      case 'front':      bringToFront(); break
+      case 'forward':    bringForward(); break
+      case 'backward':   sendBackward(); break
+      case 'back':       sendToBack(); break
+      case 'group':      groupElements(); break
+      case 'ungroup':    ungroupElements(); break
+      case 'lock':       toggleLock(); break
+      case 'alignLeft':    alignElements('left'); break
+      case 'alignCenterH': alignElements('centerH'); break
+      case 'alignRight':   alignElements('right'); break
+      case 'alignTop':     alignElements('top'); break
+      case 'alignCenterV': alignElements('centerV'); break
+      case 'alignBottom':  alignElements('bottom'); break
+      case 'selectAll':
+        setSelectedIds(elements.filter(e => e.type !== 'arrow' && e.type !== 'line').map(e => e.id))
+        break
+    }
+  }
+
+  // ── Paste handler (images + elements) ──────────────────────────────────────
   useEffect(() => {
     async function onPaste(e) {
       if (editingText) return
+      const tag = document.activeElement?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return
+
       const items = e.clipboardData?.items; if (!items) return
       for (const it of items) {
         if (it.type.startsWith('image/')) { e.preventDefault(); await uploadImagem(it.getAsFile()); return }
@@ -334,6 +593,12 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
         e.preventDefault()
         const c = screenToWorld(size.w / 2, size.h / 2)
         inserirImagem(txt, c.x - 120, c.y - 90)
+        return
+      }
+      // Se nao e imagem, cola elementos do clipboard interno (Bug #9: usa ref)
+      if (clipboardRef.current.length > 0) {
+        e.preventDefault()
+        pasteElements()
       }
     }
     window.addEventListener('paste', onPaste)
@@ -345,51 +610,96 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
     function onKey(e) {
       if (editingText) return
       const tag = e.target?.tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
       if (e.code === 'Space') return
 
-      if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId) { e.preventDefault(); deleteSelected(); return }
-      if (e.key === 'Escape') { setSelectedId(null); setEditingText(null); setShowLinkInput(false); setDrawingArrow(null); return }
-      if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) { e.preventDefault(); undo(); return }
-      if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || (e.key === 'z' && e.shiftKey))) { e.preventDefault(); redo(); return }
+      const cmd = e.ctrlKey || e.metaKey
+
+      // Delete / Backspace
+      if ((e.key === 'Delete' || e.key === 'Backspace') && selectedIds.length) {
+        e.preventDefault(); deleteSelected(); return
+      }
+      // Escape
+      if (e.key === 'Escape') {
+        setSelectedIds([]); setEditingText(null); setShowLinkInput(false)
+        setDrawingArrow(null); setContextMenu(null); return
+      }
+      // Undo
+      if (cmd && e.key === 'z' && !e.shiftKey) { e.preventDefault(); undo(); return }
+      // Redo
+      if (cmd && (e.key === 'y' || (e.key === 'z' && e.shiftKey))) { e.preventDefault(); redo(); return }
+      // Copy
+      if (cmd && e.key === 'c' && !e.shiftKey) { e.preventDefault(); copyElements(); return }
+      // Paste (handled in paste event too, but also here for shortcut)
+      if (cmd && e.key === 'v') { /* let paste event handle it */ return }
+      // Duplicate
+      if (cmd && e.key === 'd') { e.preventDefault(); duplicateElements(); return }
+      // Select All
+      if (cmd && e.key === 'a') {
+        e.preventDefault()
+        setSelectedIds(elements.filter(el => el.type !== 'arrow' && el.type !== 'line').map(el => el.id))
+        return
+      }
+      // Group
+      if (cmd && e.key === 'g' && !e.shiftKey) { e.preventDefault(); groupElements(); return }
+      // Ungroup
+      if (cmd && e.key === 'g' && e.shiftKey) { e.preventDefault(); ungroupElements(); return }
+      // Bring to front
+      if (cmd && e.key === ']') { e.preventDefault(); bringToFront(); return }
+      // Send to back
+      if (cmd && e.key === '[') { e.preventDefault(); sendToBack(); return }
+      // Fullscreen
+      if (e.key === 'F11' || (cmd && e.shiftKey && e.key === 'f')) { e.preventDefault(); toggleFullscreen(); return }
 
       // Tool shortcuts
       const k = e.key.toLowerCase()
       if (k === 'v') setTool('select')
-      if (k === 'a') setTool('arrow')
+      if (k === 'a' && !cmd) setTool('arrow')
       if (k === 'p') setTool('pencil')
       if (k === 'r') setTool('rectangle')
-      if (k === 'c') setTool('circle')
+      if (k === 'c' && !cmd) setTool('circle')
       if (k === 't') setTool('text')
-      if (k === 's') setTool('sticky')
+      if (k === 's' && !cmd) setTool('sticky')
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [selectedId, elements, editingText, history, historyStep])
+  }, [selectedIds, elements, editingText, history, historyStep, clipboard])
 
   // ── Mouse handlers ─────────────────────────────────────────────────────────
 
   function handleMouseDown(e) {
+    // Fechar context menu ao clicar
+    if (contextMenu) { setContextMenu(null); return }
+
     const pos = getWorldPointer()
     const onEmpty = e.target === stageRef.current
 
-    // Pan com espaço
+    // Pan com espaco
     if (spaceHeld) {
       const sp = stageRef.current?.getPointerPosition()
       if (sp) panRef.current = { mx: sp.x, my: sp.y, px: stagePos.x, py: stagePos.y }
       return
     }
 
-    // Seta: início apenas via anchor (handleAnchorDown)
+    // Seta: inicio apenas via anchor (handleAnchorDown)
     if (tool === 'arrow') return
 
-    if (tool === 'select') { if (onEmpty) setSelectedId(null); return }
+    if (tool === 'select') {
+      if (onEmpty) {
+        // Iniciar rubber band selection
+        if (!e.evt.shiftKey) setSelectedIds([])
+        setSelectionRect({ x1: pos.x, y1: pos.y, x2: pos.x, y2: pos.y })
+      }
+      return
+    }
     if (tool === 'image' && onEmpty) { fileInputRef.current?.click(); return }
 
     if (tool === 'text' && onEmpty) {
       const id = genId()
-      const novo = { id, type: 'text', x: pos.x, y: pos.y, text: 'Digite...', fontSize: 18, fill: cor,
-        fontFamily: font.fontFamily, fontStyle: font.fontStyle }
+      const novo = {
+        id, type: 'text', x: pos.x, y: pos.y, text: 'Digite...', fontSize, fill: cor,
+        fontFamily: font.fontFamily, fontStyle: font.fontStyle, textAlign,
+      }
       const next = [...elements, novo]; setElements(next); pushHistory(next)
       setEditingText({ id, x: pos.x, y: pos.y, value: 'Digite...' })
       return
@@ -398,8 +708,10 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
     if (tool === 'sticky' && onEmpty) {
       const id = genId()
       const fc = CORES_STICKY[elements.filter(e => e.type === 'sticky').length % CORES_STICKY.length]
-      const novo = { id, type: 'sticky', x: pos.x, y: pos.y, w: 160, h: 120, fill: fc, text: 'Nota...',
-        fontFamily: font.fontFamily, fontStyle: font.fontStyle }
+      const novo = {
+        id, type: 'sticky', x: pos.x, y: pos.y, w: 160, h: 120, fill: fc, text: 'Nota...',
+        fontFamily: font.fontFamily, fontStyle: font.fontStyle, textAlign,
+      }
       const next = [...elements, novo]; setElements(next); pushHistory(next)
       return
     }
@@ -426,6 +738,12 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
       return
     }
 
+    // Rubber band selection
+    if (selectionRect && tool === 'select') {
+      setSelectionRect(r => r ? { ...r, x2: pos.x, y2: pos.y } : null)
+      return
+    }
+
     // Seta em progresso
     if (drawingArrow) {
       setDrawingArrow(p => p ? { ...p, toX: pos.x, toY: pos.y } : null)
@@ -442,6 +760,24 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
   }
 
   function handleMouseUp() {
+    // Rubber band selection finaliza
+    if (selectionRect && tool === 'select') {
+      const r = selectionRect
+      const rx = Math.min(r.x1, r.x2), ry = Math.min(r.y1, r.y2)
+      const rw = Math.abs(r.x2 - r.x1), rh = Math.abs(r.y2 - r.y1)
+      if (rw > 5 || rh > 5) {
+        const selRect = { x: rx, y: ry, w: rw, h: rh }
+        const hitIds = elements
+          .filter(el => el.type !== 'arrow' && el.type !== 'line')
+          .filter(el => bboxIntersects(getBBox(el), selRect))
+          .map(el => el.id)
+        const expanded = expandSelectionToGroup(hitIds)
+        setSelectedIds(expanded)
+      }
+      setSelectionRect(null)
+      return
+    }
+
     // Finalizar seta
     if (drawingArrow) {
       const pos = getWorldPointer()
@@ -460,8 +796,7 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
           id, type: 'arrow',
           fromId: drawingArrow.fromId, fromA: drawingArrow.fromA,
           toId: snap?.id ?? null, toA: snap?.a ?? null,
-          fromX: fromPt.x, fromY: fromPt.y,
-          toX, toY,
+          fromX: fromPt.x, fromY: fromPt.y, toX, toY,
           stroke: cor, strokeWidth: 2,
         }
         const next = [...elements, arEl]; setElements(next); pushHistory(next)
@@ -474,18 +809,80 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
     setIsDrawing(false); pushHistory(elements)
   }
 
-  // Anchor mouseDown (chamado pelos handles de anchor visíveis na seta tool)
+  // Anchor mouseDown
   function handleAnchorDown(e, el, a) {
     e.cancelBubble = true
     const pt = getAnchorPt(el, a)
     setDrawingArrow({ fromId: el.id, fromA: a, toX: pt.x, toY: pt.y })
   }
 
+  // ── Context menu (botao direito) ───────────────────────────────────────────
+  useEffect(() => {
+    function onCtx(e) {
+      if (!containerRef.current?.contains(e.target)) return
+      e.preventDefault()
+
+      // Bug #10: Auto-seleciona o elemento sob o cursor ao abrir menu de contexto
+      // Evita que itens apareçam desabilitados quando o usuário clica direto num elemento
+      if (stageRef.current) {
+        const stageBox = containerRef.current.getBoundingClientRect()
+        const localX = e.clientX - stageBox.left
+        const localY = e.clientY - stageBox.top
+        const hit = stageRef.current.getIntersection({ x: localX, y: localY })
+        if (hit) {
+          // Encontra qual elemento pertence ao nó Konva clicado
+          const hitId = Object.entries(shapeRefs.current).find(([, node]) => {
+            let n = hit
+            while (n) {
+              if (n === node) return true
+              n = n.getParent?.()
+            }
+            return false
+          })?.[0]
+          if (hitId && !selectedIdsRef.current.includes(hitId)) {
+            setSelectedIds([hitId])
+          }
+        }
+      }
+
+      setContextMenu({ x: e.clientX, y: e.clientY })
+    }
+    window.addEventListener('contextmenu', onCtx)
+    return () => window.removeEventListener('contextmenu', onCtx)
+  }, [])
+
   // ── Shape event handlers ────────────────────────────────────────────────────
 
-  function handleDragEnd(id, e) {
-    const next = elements.map(el => el.id === id ? { ...el, x: e.target.x(), y: e.target.y() } : el)
-    setElements(next); pushHistory(next)
+  function handleDragStart(id) {
+    // Se arrastar um elemento selecionado, arrastar todos juntos
+    if (selectedIds.includes(id) && selectedIds.length > 1) {
+      setIsDraggingMulti(true)
+      const positions = {}
+      for (const sid of selectedIds) {
+        const el = elements.find(e => e.id === sid)
+        if (el) positions[sid] = { x: el.x ?? 0, y: el.y ?? 0 }
+      }
+      setDragStartPositions(positions)
+    }
+  }
+
+  function handleDragEnd(id, evt) {
+    if (isDraggingMulti && dragStartPositions) {
+      const dx = evt.target.x() - (dragStartPositions[id]?.x ?? 0)
+      const dy = evt.target.y() - (dragStartPositions[id]?.y ?? 0)
+      const next = elements.map(item => {
+        if (item.id === id) return { ...item, x: evt.target.x(), y: evt.target.y() }
+        if (selectedIds.includes(item.id) && dragStartPositions[item.id]) {
+          return { ...item, x: dragStartPositions[item.id].x + dx, y: dragStartPositions[item.id].y + dy }
+        }
+        return item
+      })
+      setElements(next); pushHistory(next)
+      setIsDraggingMulti(false); setDragStartPositions(null)
+    } else {
+      const next = elements.map(item => item.id === id ? { ...item, x: evt.target.x(), y: evt.target.y() } : item)
+      setElements(next); pushHistory(next)
+    }
   }
 
   function handleTransformEnd(id, e) {
@@ -506,11 +903,27 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
     setElements(next); pushHistory(next)
   }
 
-  function handleElClick(el) {
+  function handleElClick(el, e) {
     if (spaceHeld) return
     if (tool !== 'select') return
-    if (selectedId === el.id && el.link) { window.open(el.link, '_blank', 'noopener,noreferrer'); return }
-    setSelectedId(el.id)
+    const shift = e?.evt?.shiftKey
+
+    if (shift) {
+      // Shift+click = toggle na selecao
+      const expanded = expandSelectionToGroup([el.id])
+      setSelectedIds(prev => {
+        const isSelected = prev.includes(el.id)
+        if (isSelected) return prev.filter(id => !expanded.includes(id))
+        return [...new Set([...prev, ...expanded])]
+      })
+    } else {
+      // Click normal
+      if (selectedIds.length === 1 && selectedIds[0] === el.id && el.link) {
+        window.open(el.link, '_blank', 'noopener,noreferrer'); return
+      }
+      const expanded = expandSelectionToGroup([el.id])
+      setSelectedIds(expanded)
+    }
   }
 
   function commitTextEdit() {
@@ -534,7 +947,7 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
 
   // ── Helpers ────────────────────────────────────────────────────────────────
   function resetZoom() { setStageScale(1); setStagePos({ x: 0, y: 0 }) }
-  function clearAll() { if (!confirm('Limpar todo o canvas?')) return; setElements([]); pushHistory([]); setSelectedId(null) }
+  function clearAll() { if (!confirm('Limpar todo o canvas?')) return; setElements([]); pushHistory([]); setSelectedIds([]) }
   function exportPNG() {
     if (!stageRef.current) return
     const uri = stageRef.current.toDataURL({ pixelRatio: 2 })
@@ -548,10 +961,7 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
     ? (panRef.current ? 'grabbing' : 'grab')
     : tool === 'select' ? 'default' : 'crosshair'
 
-  const selectedEl = elements.find(e => e.id === selectedId)
-  const hoveredEl  = elements.find(e => e.id === hoveredId)
-
-  // ── Grid dots (CSS, syncs with pan/zoom) ──────────────────────────────────
+  // ── Grid ──────────────────────────────────────────────────────────────────
   const gridSize = 22 * stageScale
   const gridStyle = {
     backgroundColor: '#F8FAFC',
@@ -560,14 +970,22 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
     backgroundPosition: `${stagePos.x % gridSize}px ${stagePos.y % gridSize}px`,
   }
 
+  // ── Estado para context menu ──────────────────────────────────────────────
+  const someSelected = selectedIds.length > 0
+  const anyLocked = elements.some(e => selectedIds.includes(e.id) && e.locked)
+  const anyGrouped = elements.some(e => selectedIds.includes(e.id) && e.groupId)
+  const isTextSelected = selectedEl?.type === 'text' || selectedEl?.type === 'sticky'
+
   return (
-    <div className="card overflow-hidden" style={{ background: '#F8FAFC' }}>
+    <div className={`card overflow-hidden ${isFullscreen ? 'fixed inset-0 z-[100] rounded-none' : ''}`}
+      style={{ background: '#F8FAFC' }}>
 
       {/* ── Toolbar ────────────────────────────────────────────────────── */}
       <div className="flex items-center gap-1 px-3 py-2 border-b border-border flex-wrap bg-surface">
+        {/* Tools */}
         {TOOLS.map((t) => (
           <button key={t.key} title={t.label}
-            onClick={() => { setTool(t.key); if (t.key !== 'select') setSelectedId(null) }}
+            onClick={() => { setTool(t.key); if (t.key !== 'select') setSelectedIds([]) }}
             className={[
               'w-8 h-8 rounded-input flex items-center justify-center text-[14px] transition-colors border',
               tool === t.key
@@ -583,12 +1001,16 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
         {CORES.map(c => (
           <button key={c} onClick={() => setCor(c)}
             className="w-5 h-5 rounded-full border-2 flex-shrink-0 transition-transform"
-            style={{ background: c, borderColor: cor === c ? '#0F172A' : 'transparent', transform: cor === c ? 'scale(1.25)' : 'none' }}
+            style={{
+              background: c,
+              borderColor: cor === c ? '#0F172A' : c === '#FFFFFF' ? '#CBD5E1' : 'transparent',
+              transform: cor === c ? 'scale(1.25)' : 'none',
+            }}
           />
         ))}
 
-        {/* Fontes (só texto/sticky) */}
-        {(tool === 'text' || tool === 'sticky') && (
+        {/* Fontes (texto/sticky) */}
+        {(tool === 'text' || tool === 'sticky' || isTextSelected) && (
           <>
             <div className="w-px h-6 bg-border mx-1" />
             {FONT_OPTIONS.map(f => (
@@ -603,6 +1025,32 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
                 style={{ fontFamily: f.fontFamily, fontWeight: f.fontWeight }}
               >{f.label}</button>
             ))}
+
+            {/* Font size */}
+            <div className="w-px h-6 bg-border mx-1" />
+            <select
+              value={fontSize}
+              onChange={e => applyFontSize(Number(e.target.value))}
+              className="h-7 px-1 rounded-input border border-border bg-surface text-[12px] text-gray"
+              title="Tamanho da fonte"
+            >
+              {FONT_SIZES.map(s => <option key={s} value={s}>{s}px</option>)}
+            </select>
+
+            {/* Text align */}
+            <div className="flex gap-0.5 ml-1">
+              {TEXT_ALIGNS.map(a => (
+                <button key={a} title={`Alinhar ${a}`}
+                  onClick={() => applyTextAlign(a)}
+                  className={[
+                    'w-7 h-7 rounded-input flex items-center justify-center text-[12px] border transition-colors',
+                    textAlign === a ? 'bg-blue/10 text-blue border-blue/40' : 'border-border text-gray hover:text-white',
+                  ].join(' ')}
+                >
+                  {a === 'left' ? '⫷' : a === 'center' ? '☰' : '⫸'}
+                </button>
+              ))}
+            </div>
           </>
         )}
 
@@ -628,6 +1076,12 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
 
         <div className="w-px h-6 bg-border mx-1" />
 
+        {/* Fullscreen */}
+        <button onClick={toggleFullscreen} title={isFullscreen ? 'Sair tela cheia (F11)' : 'Tela cheia (F11)'}
+          className="text-[13px] px-1.5 h-7 rounded-input border border-border text-gray hover:text-white">
+          {isFullscreen ? '⊡' : '⛶'}
+        </button>
+
         <button onClick={clearAll}
           className="text-[11px] px-2 h-7 rounded-input border border-border text-gray hover:text-red" title="Limpar canvas">🗑</button>
 
@@ -637,7 +1091,7 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
           'text-[10px] uppercase tracking-wider mr-2',
           saveStatus === 'saving' ? 'text-gray' : saveStatus === 'saved' ? 'text-green' : saveStatus === 'error' ? 'text-red' : 'opacity-0',
         ].join(' ')}>
-          {saveStatus === 'saving' ? 'Salvando…' : saveStatus === 'saved' ? '✓ Salvo' : saveStatus === 'error' ? 'Erro' : '—'}
+          {saveStatus === 'saving' ? 'Salvando...' : saveStatus === 'saved' ? '✓ Salvo' : saveStatus === 'error' ? 'Erro' : '-'}
         </span>
 
         <button onClick={exportPNG}
@@ -645,9 +1099,11 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
       </div>
 
       {/* ── Painel contextual ──────────────────────────────────────────── */}
-      {selectedEl && (
+      {someSelected && (
         <div className="flex items-center gap-2 px-3 py-2 border-b border-border bg-blue/5 flex-wrap">
-          <span className="text-[11px] font-bold text-blue uppercase tracking-wider">{selectedEl.type}</span>
+          <span className="text-[11px] font-bold text-blue uppercase tracking-wider">
+            {selectedIds.length > 1 ? `${selectedIds.length} selecionados` : selectedEl?.type ?? ''}
+          </span>
           <div className="w-px h-4 bg-border mx-1" />
 
           <button onClick={deleteSelected}
@@ -655,39 +1111,104 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
             🗑 Deletar
           </button>
 
-          {selectedEl.type !== 'arrow' && selectedEl.type !== 'line' && (
-            <button onClick={() => setShowLinkInput(v => !v)}
-              className={`text-[11px] px-3 py-1 rounded-input border font-semibold ${
-                selectedEl.link ? 'border-green/50 text-green bg-green/10' : 'border-border text-gray hover:text-white'
-              }`}>
-              🔗 {selectedEl.link ? 'Editar link' : 'Adicionar link'}
-            </button>
+          <button onClick={duplicateElements}
+            className="text-[11px] px-3 py-1 rounded-input border border-border text-gray hover:text-white font-semibold">
+            ⧉ Duplicar
+          </button>
+
+          <button onClick={copyElements}
+            className="text-[11px] px-3 py-1 rounded-input border border-border text-gray hover:text-white font-semibold">
+            📋 Copiar
+          </button>
+
+          {/* Layer controls */}
+          <div className="w-px h-4 bg-border mx-1" />
+          <button onClick={bringToFront} title="Trazer frente (⌘])"
+            className="text-[11px] px-2 py-1 rounded-input border border-border text-gray hover:text-white">⬆</button>
+          <button onClick={bringForward} title="Avancar camada"
+            className="text-[11px] px-2 py-1 rounded-input border border-border text-gray hover:text-white">↑</button>
+          <button onClick={sendBackward} title="Recuar camada"
+            className="text-[11px] px-2 py-1 rounded-input border border-border text-gray hover:text-white">↓</button>
+          <button onClick={sendToBack} title="Enviar tras (⌘[)"
+            className="text-[11px] px-2 py-1 rounded-input border border-border text-gray hover:text-white">⬇</button>
+
+          {/* Alignment (multi-select only) */}
+          {multiSelect && (
+            <>
+              <div className="w-px h-4 bg-border mx-1" />
+              <span className="text-[10px] text-gray uppercase tracking-wider">Alinhar:</span>
+              <button onClick={() => alignElements('left')} title="Esquerda"
+                className="text-[11px] px-1.5 py-1 rounded-input border border-border text-gray hover:text-white">⫷</button>
+              <button onClick={() => alignElements('centerH')} title="Centro H"
+                className="text-[11px] px-1.5 py-1 rounded-input border border-border text-gray hover:text-white">⫿</button>
+              <button onClick={() => alignElements('right')} title="Direita"
+                className="text-[11px] px-1.5 py-1 rounded-input border border-border text-gray hover:text-white">⫸</button>
+              <button onClick={() => alignElements('top')} title="Topo"
+                className="text-[11px] px-1.5 py-1 rounded-input border border-border text-gray hover:text-white">⤒</button>
+              <button onClick={() => alignElements('centerV')} title="Centro V"
+                className="text-[11px] px-1.5 py-1 rounded-input border border-border text-gray hover:text-white">⊞</button>
+              <button onClick={() => alignElements('bottom')} title="Base"
+                className="text-[11px] px-1.5 py-1 rounded-input border border-border text-gray hover:text-white">⤓</button>
+            </>
+          )}
+
+          {/* Group/Ungroup */}
+          {multiSelect && (
+            <>
+              <div className="w-px h-4 bg-border mx-1" />
+              <button onClick={groupElements} title="Agrupar (⌘G)"
+                className="text-[11px] px-3 py-1 rounded-input border border-border text-gray hover:text-white font-semibold">⊞ Agrupar</button>
+            </>
+          )}
+          {anyGrouped && (
+            <button onClick={ungroupElements} title="Desagrupar (⌘⇧G)"
+              className="text-[11px] px-3 py-1 rounded-input border border-border text-gray hover:text-white font-semibold">⊟ Desagrupar</button>
+          )}
+
+          {/* Lock */}
+          <div className="w-px h-4 bg-border mx-1" />
+          <button onClick={toggleLock}
+            className="text-[11px] px-3 py-1 rounded-input border border-border text-gray hover:text-white font-semibold">
+            {anyLocked ? '🔓 Desbloquear' : '🔒 Bloquear'}
+          </button>
+
+          {/* Link (single select) */}
+          {selectedId && selectedEl?.type !== 'arrow' && selectedEl?.type !== 'line' && (
+            <>
+              <div className="w-px h-4 bg-border mx-1" />
+              <button onClick={() => setShowLinkInput(v => !v)}
+                className={`text-[11px] px-3 py-1 rounded-input border font-semibold ${
+                  selectedEl?.link ? 'border-green/50 text-green bg-green/10' : 'border-border text-gray hover:text-white'
+                }`}>
+                🔗 {selectedEl?.link ? 'Editar link' : 'Link'}
+              </button>
+            </>
           )}
 
           {showLinkInput && (
             <>
-              <input autoFocus placeholder="https://…" value={linkValue}
+              <input autoFocus placeholder="https://..." value={linkValue}
                 onChange={e => setLinkValue(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && aplicarLink()}
                 className="input flex-1 max-w-sm text-[12px] py-1" style={{ minWidth: 160 }} />
               <button onClick={aplicarLink} className="btn-primary text-[11px] py-1 px-3">Aplicar</button>
-              {selectedEl.link && (
+              {selectedEl?.link && (
                 <button onClick={() => { setLinkValue(''); aplicarLink() }}
                   className="text-[11px] px-2 text-gray hover:text-red">Remover</button>
               )}
             </>
           )}
 
-          <span className="text-[10px] text-gray ml-auto italic hidden md:block">
-            ⌘+Scroll zoom · ⎵+Drag pan · Arraste cantos p/ redimensionar
+          <span className="text-[10px] text-gray ml-auto italic hidden lg:block">
+            ⌘C copiar · ⌘D duplicar · ⌘G agrupar · ⌘] frente · Shift+Click multi-select
           </span>
         </div>
       )}
 
-      {/* Hint bar quando space ativo */}
+      {/* Hint bar (space pan) */}
       {spaceHeld && (
         <div className="px-3 py-1 bg-blue/10 border-b border-blue/20 text-[11px] text-blue">
-          ⎵ Pan ativo — arraste para mover o canvas
+          Pan ativo - arraste para mover o canvas
         </div>
       )}
 
@@ -697,11 +1218,11 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
 
       {/* ── Canvas ────────────────────────────────────────────────────── */}
       <div ref={containerRef} className="relative overflow-hidden select-none"
-        style={{ minHeight: 500, cursor, ...gridStyle }}>
+        style={{ minHeight: isFullscreen ? '100vh' : 500, cursor, ...gridStyle }}>
 
         <Stage
           ref={stageRef}
-          width={size.w} height={size.h}
+          width={size.w} height={isFullscreen ? window.innerHeight - 50 : size.h}
           x={stagePos.x} y={stagePos.y}
           scaleX={stageScale} scaleY={stageScale}
           onMouseDown={handleMouseDown}
@@ -714,7 +1235,8 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
 
             {/* ── Elementos ────────────────────────────────────────── */}
             {elements.map(el => {
-              const draggable = tool === 'select' && !spaceHeld
+              const isSelected = selectedIds.includes(el.id)
+              const draggable = tool === 'select' && !spaceHeld && !el.locked
                 && el.type !== 'line' && el.type !== 'arrow'
               const setRef = node => {
                 if (node) shapeRefs.current[el.id] = node
@@ -722,13 +1244,21 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
               }
               const commonProps = {
                 ref: setRef, draggable, rotation: el.rotation ?? 0,
-                onClick:  () => handleElClick(el),
-                onTap:    () => handleElClick(el),
+                onClick:  (e) => handleElClick(el, e),
+                onTap:    (e) => handleElClick(el, e),
+                onDragStart: () => handleDragStart(el.id),
                 onDragEnd: e => handleDragEnd(el.id, e),
                 onTransformEnd: e => handleTransformEnd(el.id, e),
                 onMouseEnter: () => { if (tool === 'arrow') setHoveredId(el.id) },
                 onMouseLeave: () => { if (tool === 'arrow') setHoveredId(h => h === el.id ? null : h) },
+                opacity: el.locked ? 0.6 : 1,
               }
+
+              // Lock indicator
+              const lockBadge = el.locked && isSelected ? (
+                <Text text="🔒" x={(el.x ?? 0) - 5} y={(el.y ?? 0) - 20}
+                  fontSize={14 / stageScale} listening={false} />
+              ) : null
 
               // ── Seta conectora ──
               if (el.type === 'arrow') {
@@ -738,68 +1268,95 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
                     stroke={el.stroke ?? '#0F172A'} strokeWidth={el.strokeWidth ?? 2}
                     fill={el.stroke ?? '#0F172A'}
                     pointerLength={12} pointerWidth={8}
-                    onClick={() => setSelectedId(el.id)}
-                    onTap={() => setSelectedId(el.id)}
+                    onClick={(e) => { setSelectedIds([el.id]) }}
+                    onTap={() => setSelectedIds([el.id])}
                     hitStrokeWidth={12}
                   />
                 )
               }
 
-              // ── Traço livre ──
+              // ── Traco livre ──
               if (el.type === 'line') {
                 return <Line key={el.id} points={el.points} stroke={el.stroke}
                   strokeWidth={el.strokeWidth} tension={0.5} lineCap="round" lineJoin="round" />
               }
 
-              // ── Retângulo ──
+              // ── Retangulo ──
               if (el.type === 'rect') {
-                return <Rect key={el.id} x={el.x} y={el.y} width={el.w} height={el.h}
-                  stroke={el.stroke} strokeWidth={el.strokeWidth} fill={el.fill} cornerRadius={4} {...commonProps} />
+                return (
+                  <React.Fragment key={el.id}>
+                    <Rect x={el.x} y={el.y} width={el.w} height={el.h}
+                      stroke={isSelected ? '#3B82F6' : el.stroke}
+                      strokeWidth={isSelected ? 2.5 : el.strokeWidth}
+                      fill={el.fill} cornerRadius={4} {...commonProps} />
+                    {lockBadge}
+                  </React.Fragment>
+                )
               }
 
-              // ── Círculo ──
+              // ── Circulo ──
               if (el.type === 'circle') {
-                return <Circle key={el.id} x={el.x} y={el.y} radius={el.r}
-                  stroke={el.stroke} strokeWidth={el.strokeWidth} fill={el.fill} {...commonProps} />
+                return (
+                  <React.Fragment key={el.id}>
+                    <Circle x={el.x} y={el.y} radius={el.r}
+                      stroke={isSelected ? '#3B82F6' : el.stroke}
+                      strokeWidth={isSelected ? 2.5 : el.strokeWidth}
+                      fill={el.fill} {...commonProps} />
+                    {lockBadge}
+                  </React.Fragment>
+                )
               }
 
               // ── Texto ──
               if (el.type === 'text') {
                 return (
-                  <Text key={el.id} x={el.x} y={el.y} text={el.text}
-                    fontSize={el.fontSize ?? 18} fill={el.fill}
-                    fontFamily={el.fontFamily ?? 'Inter, sans-serif'}
-                    fontStyle={el.fontStyle ?? 'normal'}
-                    {...commonProps}
-                    onDblClick={() => setEditingText({ id: el.id, x: el.x, y: el.y, value: el.text })}
-                    onDblTap={() => setEditingText({ id: el.id, x: el.x, y: el.y, value: el.text })}
-                  />
+                  <React.Fragment key={el.id}>
+                    <Text x={el.x} y={el.y} text={el.text}
+                      fontSize={el.fontSize ?? 18} fill={el.fill}
+                      fontFamily={el.fontFamily ?? 'Inter, sans-serif'}
+                      fontStyle={el.fontStyle ?? 'normal'}
+                      align={el.textAlign ?? 'left'}
+                      {...commonProps}
+                      onDblClick={() => setEditingText({ id: el.id, x: el.x, y: el.y, value: el.text })}
+                      onDblTap={() => setEditingText({ id: el.id, x: el.x, y: el.y, value: el.text })}
+                    />
+                    {lockBadge}
+                  </React.Fragment>
                 )
               }
 
               // ── Sticky ──
               if (el.type === 'sticky') {
                 return (
-                  <Group key={el.id} x={el.x} y={el.y} {...commonProps}>
-                    <Rect width={el.w} height={el.h} fill={el.fill}
-                      stroke={selectedId === el.id ? '#0F172A' : 'rgba(0,0,0,0.07)'}
-                      strokeWidth={selectedId === el.id ? 2 : 1}
-                      cornerRadius={4}
-                      shadowColor="black" shadowBlur={8} shadowOpacity={0.12} shadowOffsetY={2} />
-                    <Text text={el.text} x={10} y={10} width={el.w - 20} height={el.h - 20}
-                      fontSize={13} fill="#0F172A" wrap="word"
-                      fontFamily={el.fontFamily ?? 'Inter, sans-serif'}
-                      fontStyle={el.fontStyle ?? 'normal'}
-                      onDblClick={e => { e.cancelBubble = true; setEditingText({ id: el.id, x: el.x, y: el.y, value: el.text, sticky: true, w: el.w, h: el.h }) }}
-                    />
-                  </Group>
+                  <React.Fragment key={el.id}>
+                    <Group x={el.x} y={el.y} {...commonProps}>
+                      <Rect width={el.w} height={el.h} fill={el.fill}
+                        stroke={isSelected ? '#3B82F6' : 'rgba(0,0,0,0.07)'}
+                        strokeWidth={isSelected ? 2.5 : 1}
+                        cornerRadius={4}
+                        shadowColor="black" shadowBlur={8} shadowOpacity={0.12} shadowOffsetY={2} />
+                      <Text text={el.text} x={10} y={10} width={el.w - 20} height={el.h - 20}
+                        fontSize={13} fill="#0F172A" wrap="word"
+                        fontFamily={el.fontFamily ?? 'Inter, sans-serif'}
+                        fontStyle={el.fontStyle ?? 'normal'}
+                        align={el.textAlign ?? 'left'}
+                        onDblClick={e => { e.cancelBubble = true; setEditingText({ id: el.id, x: el.x, y: el.y, value: el.text, sticky: true, w: el.w, h: el.h }) }}
+                      />
+                    </Group>
+                    {lockBadge}
+                  </React.Fragment>
                 )
               }
 
               // ── Imagem ──
               if (el.type === 'image') {
-                return <URLImage key={el.id} src={el.src} x={el.x} y={el.y}
-                  width={el.w} height={el.h} {...commonProps} />
+                return (
+                  <React.Fragment key={el.id}>
+                    <URLImage src={el.src} x={el.x} y={el.y}
+                      width={el.w} height={el.h} {...commonProps} />
+                    {lockBadge}
+                  </React.Fragment>
+                )
               }
 
               return null
@@ -819,7 +1376,7 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
               ))
             )}
 
-            {/* ── Preview da seta sendo desenhada ───────────────── */}
+            {/* ── Preview seta sendo desenhada ───────────────── */}
             {drawingArrow && (() => {
               const fe = elements.find(e => e.id === drawingArrow.fromId)
               const fp = fe ? getAnchorPt(fe, drawingArrow.fromA) : { x: drawingArrow.toX, y: drawingArrow.toY }
@@ -833,6 +1390,21 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
               )
             })()}
 
+            {/* ── Rubber band selection rect ──────────────────── */}
+            {selectionRect && (() => {
+              const x = Math.min(selectionRect.x1, selectionRect.x2)
+              const y = Math.min(selectionRect.y1, selectionRect.y2)
+              const w = Math.abs(selectionRect.x2 - selectionRect.x1)
+              const h = Math.abs(selectionRect.y2 - selectionRect.y1)
+              if (w < 3 && h < 3) return null
+              return (
+                <Rect x={x} y={y} width={w} height={h}
+                  stroke="#3B82F6" strokeWidth={1 / stageScale}
+                  fill="rgba(59,130,246,0.08)" dash={[4 / stageScale, 3 / stageScale]}
+                  listening={false} />
+              )
+            })()}
+
             {/* ── Transformer ───────────────────────────────────── */}
             <Transformer ref={transformerRef}
               boundBoxFunc={(o, n) => (n.width < 20 || n.height < 20 ? o : n)}
@@ -841,6 +1413,78 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
               anchorStroke="#3B82F6" anchorFill="#FFFFFF" borderStroke="#3B82F6"
               anchorSize={8}
             />
+
+            {/* ── Bug #11: Handles de resize nos endpoints da seta selecionada ── */}
+            {selectedEl?.type === 'arrow' && (() => {
+              const pts = getArrowPts(selectedEl)
+              const [fx, fy, tx, ty] = pts
+              const r = 6 / stageScale
+              const sw = 2 / stageScale
+              return (
+                <>
+                  {/* Handle do ponto de origem */}
+                  <Circle
+                    x={fx} y={fy}
+                    radius={r}
+                    fill="#3B82F6" stroke="#FFFFFF" strokeWidth={sw}
+                    draggable
+                    hitStrokeWidth={14 / stageScale}
+                    onMouseEnter={() => { if (stageRef.current) stageRef.current.container().style.cursor = 'crosshair' }}
+                    onMouseLeave={() => { if (stageRef.current) stageRef.current.container().style.cursor = cursor }}
+                    onDragMove={e => {
+                      const nx = e.target.x(), ny = e.target.y()
+                      setElements(prev => prev.map(el =>
+                        el.id === selectedId
+                          ? { ...el, fromX: nx, fromY: ny, fromId: null, fromA: null }
+                          : el
+                      ))
+                    }}
+                    onDragEnd={e => {
+                      const nx = e.target.x(), ny = e.target.y()
+                      setElements(prev => {
+                        const next = prev.map(el =>
+                          el.id === selectedId
+                            ? { ...el, fromX: nx, fromY: ny, fromId: null, fromA: null }
+                            : el
+                        )
+                        return next
+                      })
+                      pushHistory(elementsRef.current)
+                    }}
+                  />
+                  {/* Handle do ponto de destino */}
+                  <Circle
+                    x={tx} y={ty}
+                    radius={r}
+                    fill="#3B82F6" stroke="#FFFFFF" strokeWidth={sw}
+                    draggable
+                    hitStrokeWidth={14 / stageScale}
+                    onMouseEnter={() => { if (stageRef.current) stageRef.current.container().style.cursor = 'crosshair' }}
+                    onMouseLeave={() => { if (stageRef.current) stageRef.current.container().style.cursor = cursor }}
+                    onDragMove={e => {
+                      const nx = e.target.x(), ny = e.target.y()
+                      setElements(prev => prev.map(el =>
+                        el.id === selectedId
+                          ? { ...el, toX: nx, toY: ny, toId: null, toA: null }
+                          : el
+                      ))
+                    }}
+                    onDragEnd={e => {
+                      const nx = e.target.x(), ny = e.target.y()
+                      setElements(prev => {
+                        const next = prev.map(el =>
+                          el.id === selectedId
+                            ? { ...el, toX: nx, toY: ny, toId: null, toA: null }
+                            : el
+                        )
+                        return next
+                      })
+                      pushHistory(elementsRef.current)
+                    }}
+                  />
+                </>
+              )
+            })()}
 
           </Layer>
         </Stage>
@@ -866,7 +1510,7 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
           )
         })}
 
-        {/* ── Overlay de edição de texto ─────────────────────────── */}
+        {/* ── Overlay de edicao de texto ─────────────────────────── */}
         {editingText && (() => {
           const sc = worldToScreen(editingText.x, editingText.y)
           const el = elements.find(e => e.id === editingText.id)
@@ -884,11 +1528,12 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
                 style={{
                   width:    editingText.sticky ? (editingText.w - 20) * stageScale : 200 * stageScale,
                   height:   editingText.sticky ? (editingText.h - 20) * stageScale : 36 * stageScale,
-                  fontSize: (editingText.sticky ? 13 : 18) * stageScale,
+                  fontSize: (editingText.sticky ? 13 : (el?.fontSize ?? 18)) * stageScale,
                   padding:  4, border: '2px solid #3B82F6', borderRadius: 4, outline: 'none',
                   background: '#fff', color: '#0F172A', resize: 'none',
                   fontFamily: ff, fontStyle: fs === 'bold' ? 'normal' : fs,
                   fontWeight: fs === 'bold' ? 700 : 400,
+                  textAlign: el?.textAlign ?? 'left',
                 }}
               />
             </div>
@@ -903,14 +1548,33 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
             color: '#94A3B8', fontSize: 13, textAlign: 'center', pointerEvents: 'none',
           }}>
             <div style={{ fontSize: 38, marginBottom: 8 }}>🎨</div>
-            <div style={{ fontWeight: 600 }}>Selecione uma ferramenta para começar</div>
+            <div style={{ fontWeight: 600 }}>Selecione uma ferramenta para comecar</div>
             <div style={{ fontSize: 11, marginTop: 6, lineHeight: 1.8 }}>
-              ⌘+Scroll = zoom &nbsp;·&nbsp; ⎵+Drag = pan &nbsp;·&nbsp; Ctrl+V = colar imagem<br/>
-              Ferramenta ↗ = setas entre formas &nbsp;·&nbsp; Delete = remover selecionado
+              ⌘+Scroll = zoom · ⎵+Drag = pan · Ctrl+V = colar imagem<br/>
+              ⌘C/D = copiar/duplicar · Shift+Click = multi-select · Botao direito = menu<br/>
+              F11 = tela cheia · ⌘G = agrupar · ⌘] = frente
             </div>
           </div>
         )}
       </div>
+
+      {/* ── Context Menu ──────────────────────────────────────────────── */}
+      {contextMenu && (
+        <ContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          onAction={handleContextMenuAction}
+          onClose={() => setContextMenu(null)}
+          state={{
+            hasSelection: someSelected,
+            multiSelect,
+            hasClipboard: clipboard.length > 0,
+            isLocked: anyLocked,
+            isGrouped: anyGrouped,
+            hasGroup: anyGrouped,
+          }}
+        />
+      )}
     </div>
   )
 }

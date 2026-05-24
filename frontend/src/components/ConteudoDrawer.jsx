@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
+import { fmtDataCurta as fmtData } from '../lib/formatters'
 import { AutoSaveBadge } from '../lib/useAutoSave.jsx'
 import CanalIcon from './CanalIcon.jsx'
 import { IconX, IconPlus } from './Icons.jsx'
@@ -22,8 +23,6 @@ const STATUS_CLS = {
   agendado:  'bg-green/15 text-green',
   postado:   'bg-green/15 text-green',
 }
-
-const fmtData = (iso) => iso ? new Date(iso).toLocaleDateString('pt-BR') : '—'
 const hoje = () => new Date().toISOString().slice(0, 10)
 
 // Benchmarks de engajamento por canal (bom / ótimo %)

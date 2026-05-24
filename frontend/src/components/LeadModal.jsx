@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Modal from './Modal.jsx'
+import ConfirmModal from './ConfirmModal.jsx'
 import AgendarFollowupModal from './AgendarFollowupModal.jsx'
 import { supabase } from '../lib/supabase'
 
@@ -15,8 +16,8 @@ const STATUS_OPCOES = [
 const PRODUTOS = ['SHIFT', 'IGNITE', 'OS', 'EDU']
 
 // Modal de criação/edição de lead + upsert do deal associado
-// Props: open, onClose, onSaved, lead (opcional), deal (opcional), initialOwner (UUID)
-export default function LeadModal({ open, onClose, onSaved, lead, deal, initialOwner }) {
+// Props: open, onClose, onSaved, lead (opcional), deal (opcional), initialOwner (UUID), pipeline (string)
+export default function LeadModal({ open, onClose, onSaved, lead, deal, initialOwner, pipeline = 'Principal' }) {
   const isEdit = Boolean(lead?.id)
 
   const [form, setForm] = useState({
@@ -32,6 +33,7 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
   })
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
   const [error, setError] = useState('')
   const [followupOpen, setFollowupOpen] = useState(false)
   const [followups, setFollowups] = useState([])
@@ -117,9 +119,10 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
         updated_at: new Date().toISOString(),
       }
 
-      // Ao criar como vendedor, anexar owner_id
-      if (!isEdit && initialOwner) {
-        leadPayload.owner_id = initialOwner
+      // Ao criar: anexar owner_id e pipeline
+      if (!isEdit) {
+        if (initialOwner) leadPayload.owner_id = initialOwner
+        leadPayload.pipeline = pipeline ?? 'Principal'
       }
 
       const leadQuery = isEdit
@@ -164,7 +167,7 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
 
   async function handleDelete() {
     if (!isEdit) return
-    if (!confirm('Excluir este lead? Essa ação não pode ser desfeita.')) return
+    setDeleteConfirmOpen(false)
     setDeleting(true)
     try {
       // Apaga o deal associado primeiro (FK ON DELETE SET NULL, então poderia ficar, mas limpamos)
@@ -373,7 +376,7 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
               <button
                 type="button"
                 className="text-sm text-red hover:underline"
-                onClick={handleDelete}
+                onClick={() => setDeleteConfirmOpen(true)}
                 disabled={deleting}
               >
                 {deleting ? 'Excluindo…' : 'Excluir lead'}
@@ -398,6 +401,19 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
         onSaved={onFollowupSaved}
         lead={lead}
         profiles={profiles}
+      />
+
+      {/* Confirmação de exclusão */}
+      <ConfirmModal
+        open={deleteConfirmOpen}
+        onClose={() => setDeleteConfirmOpen(false)}
+        onConfirm={handleDelete}
+        title="Excluir lead"
+        message={`Tem certeza que deseja excluir "${lead?.nome}"? O deal associado também será removido. Essa ação não pode ser desfeita.`}
+        confirmLabel="Excluir"
+        cancelLabel="Cancelar"
+        danger
+        loading={deleting}
       />
     </Modal>
   )

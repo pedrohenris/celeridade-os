@@ -1,4 +1,5 @@
 import CanalIcon from './CanalIcon.jsx'
+import { fmtData } from '../lib/formatters'
 
 // Card de conteúdo no kanban de Marketing
 // Props: conteudo, onClick, onDuplicate, onDragStart, onDragEnd, dragging
@@ -9,12 +10,6 @@ const tipoStyle = {
   carrossel: 'bg-yellow/15 text-yellow',
   reel: 'bg-green/15 text-green',
   artigo: 'bg-white/10 text-gray',
-}
-
-const fmtData = (iso) => {
-  if (!iso) return null
-  const d = new Date(iso)
-  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })
 }
 
 function IconDuplicate() {

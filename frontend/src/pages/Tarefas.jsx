@@ -25,8 +25,8 @@ const VIEWS = [
 ]
 
 export default function Tarefas() {
-  const { user, profile, role } = useAuth()
-  const isPrivileged = role === 'admin' || role === 'socio'
+  const { user, profile, role, isDiretora } = useAuth()
+  const isPrivileged = role === 'admin' || role === 'socio' || role === 'diretora_comercial'
 
   const [tarefas, setTarefas]   = useState([])
   const [profiles, setProfiles] = useState([])

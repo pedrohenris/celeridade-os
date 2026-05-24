@@ -1,6 +1,7 @@
 /**
  * ItemOrcamentoCard.jsx — Card de item do orçamento (com preview de imagem)
  */
+import { fmtBRL } from '../../lib/formatters'
 
 const TIPO_BADGE = {
   equipamento: { emoji: '💻', label: 'Equipamento', bg: 'bg-blue/10',   color: 'text-blue'  },
@@ -8,9 +9,6 @@ const TIPO_BADGE = {
   material:    { emoji: '📦', label: 'Material',    bg: 'bg-yellow/15', color: 'text-yellow'},
   outro:       { emoji: '📁', label: 'Outro',       bg: 'bg-gray/10',   color: 'text-gray'  },
 }
-
-const fmtBRL = (v) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(v || 0))
 
 export default function ItemOrcamentoCard({ item, onEdit, onDelete }) {
   const tipo = TIPO_BADGE[item.tipo] ?? TIPO_BADGE.outro

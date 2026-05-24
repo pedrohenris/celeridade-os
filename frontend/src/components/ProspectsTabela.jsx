@@ -1,4 +1,5 @@
 import { converterProspectParaLead } from '../lib/prospectToLead'
+import { toast } from '../lib/toast'
 
 const statusBadge = {
   novo: 'bg-white/10 text-gray',
@@ -25,10 +26,10 @@ export default function ProspectsTabela({ prospects, onEdit, onChange }) {
     if (!confirm(`Converter "${p.nome}" em lead no CRM?`)) return
     try {
       await converterProspectParaLead(p)
-      alert('Prospect convertido em lead! Veja no CRM.')
+      toast.success('Prospect convertido em lead! Veja no CRM.')
       onChange?.()
     } catch (e) {
-      alert(e.message)
+      toast.error(e.message)
     }
   }
 

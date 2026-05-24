@@ -10,11 +10,9 @@ import { useEffect, useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd'
 import { supabase } from '../lib/supabase'
+import { fmtDataCurta as fmtData } from '../lib/formatters'
 import { IconPlus, IconProjects } from '../components/Icons.jsx'
 import ProjetoModal from '../components/ProjetoModal.jsx'
-
-const fmtData = (iso) =>
-  iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('pt-BR') : '—'
 
 const STATUS_CONFIG = {
   ativo:     { label: 'Ativo',     cor: '#10B981', emoji: '🟢' },

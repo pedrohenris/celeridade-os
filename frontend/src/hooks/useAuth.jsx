@@ -1,4 +1,4 @@
-import { useEffect, useState, createContext, useContext } from 'react'
+import { useEffect, useState, useMemo, useCallback, createContext, useContext } from 'react'
 import { supabase } from '../lib/supabase'
 
 // Contexto de autenticação — expõe user, session, profile, role, loading e helpers
@@ -44,33 +44,39 @@ export function AuthProvider({ children }) {
     setLoading(false)
   }
 
-  const refreshProfile = () => {
+  const refreshProfile = useCallback(() => {
     if (session?.user) loadProfile(session.user.id)
-  }
+  }, [session?.user?.id])
 
-  const signIn = (email, password) =>
-    supabase.auth.signInWithPassword({ email, password })
+  const signIn = useCallback((email, password) =>
+    supabase.auth.signInWithPassword({ email, password }), [])
 
-  const signOut = () => supabase.auth.signOut()
+  const signOut = useCallback(() => supabase.auth.signOut(), [])
 
-  const role      = profile?.role ?? null
-  const isAdmin   = role === 'admin'
-  const isSocio   = role === 'socio'
-  const isVendedor = role === 'vendedor'
+  const user = session?.user ?? null
+  const role         = profile?.role ?? null
+  const isAdmin      = role === 'admin'
+  const isSocio      = role === 'socio'
+  const isVendedor   = role === 'vendedor'
+  const isDiretora   = role === 'diretora_comercial'
+  // Privileged = can see all leads/boards
+  const isPrivileged = isAdmin || isSocio || isDiretora
 
-  const value = {
+  const value = useMemo(() => ({
     session,
-    user: session?.user ?? null,
+    user,
     profile,
     role,
     isAdmin,
     isSocio,
     isVendedor,
+    isDiretora,
+    isPrivileged,
     loading,
     signIn,
     signOut,
     refreshProfile,
-  }
+  }), [session, user, profile, role, isAdmin, isSocio, isVendedor, isDiretora, isPrivileged, loading, signIn, signOut, refreshProfile])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

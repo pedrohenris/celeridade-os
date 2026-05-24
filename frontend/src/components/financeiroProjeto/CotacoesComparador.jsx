@@ -4,11 +4,9 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { fmtBRL } from '../../lib/formatters'
 import Modal from '../Modal.jsx'
 import { IconPlus } from '../Icons.jsx'
-
-const fmtBRL = (v) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(v || 0))
 
 const STATUS_INFO = {
   pendente:  { label: 'Pendente',  bg: 'bg-yellow/15', color: 'text-yellow' },

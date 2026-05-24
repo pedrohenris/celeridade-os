@@ -54,8 +54,36 @@ export default function LeadCard({ lead, deal, onClick, onDragStart, onDragEnd, 
         <p className="text-[11px] text-gray line-clamp-1 mt-0.5">{lead.empresa}</p>
       )}
 
+      {/* contato rápido */}
+      {(lead.telefone || lead.email) && (
+        <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+          {lead.telefone && (
+            <span
+              className="text-[10px] text-gray flex items-center gap-1"
+              title={lead.telefone}
+            >
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.81 19.79 19.79 0 01.06 1.18 2 2 0 012 0h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.09 7.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 14.92v2z" />
+              </svg>
+              <span className="line-clamp-1 max-w-[80px]">{lead.telefone}</span>
+            </span>
+          )}
+          {lead.email && (
+            <span
+              className="text-[10px] text-gray flex items-center gap-1"
+              title={lead.email}
+            >
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" /><polyline points="22,6 12,13 2,6" />
+              </svg>
+              <span className="line-clamp-1 max-w-[100px]">{lead.email}</span>
+            </span>
+          )}
+        </div>
+      )}
+
       {/* produto + origem */}
-      <div className="flex items-center gap-2 mt-3 flex-wrap">
+      <div className="flex items-center gap-2 mt-2 flex-wrap">
         {deal?.produto && (
           <span className={`badge ${produtoColor[deal.produto] ?? 'bg-white/10 text-gray'}`}>
             {deal.produto}

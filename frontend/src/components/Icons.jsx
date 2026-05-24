@@ -127,6 +127,15 @@ export const IconPlus = (p) => (
   </svg>
 )
 
+export const IconRanking = (p) => (
+  <svg {...base} {...p}>
+    <rect x="2" y="14" width="4" height="8" rx="1" />
+    <rect x="9" y="9" width="4" height="13" rx="1" />
+    <rect x="16" y="4" width="4" height="18" rx="1" />
+    <polyline points="2 10 9 6 16 2" />
+  </svg>
+)
+
 export const IconTarefas = (p) => (
   <svg {...base} {...p}>
     <rect x="3" y="4" width="18" height="18" rx="2" />

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { fmtBRL, monthRange } from '../lib/formatters'
 import MetricCard from '../components/MetricCard.jsx'
 import EntradasTabela from '../components/EntradasTabela.jsx'
 import MovimentacoesTabela from '../components/MovimentacoesTabela.jsx'
@@ -7,16 +8,6 @@ import ReembolsosPainel from '../components/ReembolsosPainel.jsx'
 import ContratosTabela from '../components/ContratosTabela.jsx'
 import MovimentacaoModal from '../components/MovimentacaoModal.jsx'
 import { IconPlus, IconSearch } from '../components/Icons.jsx'
-
-const fmtBRL = (v) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(v || 0))
-
-const monthRange = () => {
-  const now = new Date()
-  const start = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10)
-  const end = new Date(now.getFullYear(), now.getMonth() + 1, 1).toISOString().slice(0, 10)
-  return { start, end }
-}
 
 export default function Financeiro() {
   const [contratos, setContratos] = useState([])

@@ -144,7 +144,7 @@ export default function TaskDrawer({
           )}
         </div>
 
-        <style>{`@keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }`}</style>
+        {/* slideIn definido globalmente em index.css */}
       </aside>
     </div>
   )

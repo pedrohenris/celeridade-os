@@ -15,12 +15,15 @@ export default function MetricCard({
     red: 'bg-red',
   }[accent]
 
+  // yellow usa amber-700 (#B45309) para garantir contraste AA no fundo branco
   const valueColor = {
-    blue: 'text-white',
-    yellow: 'text-yellow',
+    blue: 'text-blue',
+    yellow: '',
     green: 'text-green',
     red: 'text-red',
   }[accent]
+
+  const valueStyle = accent === 'yellow' ? { color: '#B45309' } : {}
 
   return (
     <div className="card relative overflow-hidden p-5">
@@ -41,7 +44,7 @@ export default function MetricCard({
         )}
       </div>
 
-      <div className={`mt-3 font-display font-extrabold text-[32px] leading-none ${valueColor}`}>
+      <div className={`mt-3 font-display font-extrabold text-[32px] leading-none ${valueColor}`} style={valueStyle}>
         {value}
       </div>
 

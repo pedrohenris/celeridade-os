@@ -6,6 +6,7 @@
 
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { toast } from '../../lib/toast'
 import { CATEGORIAS_PESSOA, categoriaPessoaConfig } from '../../lib/eventoTipos'
 import Modal from '../Modal.jsx'
 import EventoCard from './EventoCard.jsx'
@@ -81,7 +82,7 @@ export default function PessoaModal({ open, pessoa, setores = [], eventos = [], 
   async function excluir() {
     if (!pessoa?.id) return
     if (isFromCRM) {
-      alert('Esta pessoa foi criada automaticamente a partir de um lead do CRM. Para removê-la, exclua o lead correspondente.')
+      toast.info('Esta pessoa foi criada automaticamente a partir de um lead do CRM. Para removê-la, exclua o lead correspondente.')
       return
     }
     if (!confirm('Excluir esta pessoa?')) return

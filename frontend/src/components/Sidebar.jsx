@@ -12,6 +12,7 @@ import {
   IconBoard,
   IconTarefas,
   IconLogout,
+  IconRanking,
 } from './Icons.jsx'
 import { useAuth } from '../hooks/useAuth.jsx'
 import { MENU_PERMISSIONS } from './RoleRoute.jsx'
@@ -21,9 +22,10 @@ const LOGO_CELERIDADE_TEXTO = 'https://magenta-panther-881806.hostingersite.com/
 const LOGO_AISTART = 'https://magenta-panther-881806.hostingersite.com/hcgi/platform/api/files/pbc_1380797434/zif407h0oz4u0tc/logo_i6vv2me98n.png'
 
 const ROLE_BADGE = {
-  admin:    { label: 'Admin',    bg: '#EFF6FF', color: '#3B82F6' },
-  socio:    { label: 'Sócio',   bg: '#F5F3FF', color: '#7C3AED' },
-  vendedor: { label: 'Vendedor', bg: '#F0FDFA', color: '#14B8A6' },
+  admin:               { label: 'Admin',    bg: '#EFF6FF', color: '#3B82F6' },
+  socio:               { label: 'Sócio',   bg: '#F5F3FF', color: '#7C3AED' },
+  diretora_comercial:  { label: 'Diretora', bg: '#FFF7ED', color: '#EA580C' },
+  vendedor:            { label: 'Vendedor', bg: '#F0FDFA', color: '#14B8A6' },
 }
 
 function IconSettings({ width = 16, height = 16 }) {
@@ -35,20 +37,31 @@ function IconSettings({ width = 16, height = 16 }) {
   )
 }
 
+// Nav items com agrupamento semântico
 const ALL_NAV = [
-  { to: '/dashboard',       label: 'Dashboard',    icon: IconDashboard  },
-  { to: '/tarefas',         label: 'Tarefas',      icon: IconTarefas    },
-  { to: '/crm',             label: 'CRM / Vendas', icon: IconCRM        },
-  { to: '/projetos',        label: 'Projetos',     icon: IconProjects   },
-  { to: '/onboarding',      label: 'Onboarding',   icon: IconOnboarding },
-  { to: '/financeiro',      label: 'Financeiro',   icon: IconFinance    },
-  { to: '/marketing',       label: 'Marketing',    icon: IconMarketing  },
-  { to: '/memoria',         label: 'Memória',      icon: IconContexto   },
-  { to: '/contexto',        label: 'Contexto',     icon: IconEstrategia },
-  { to: '/celeridade-boards', label: 'Boards',     icon: IconBoard      },
-  { to: '/prospeccao',      label: 'Prospecção',   icon: IconProspect   },
-  { to: '/config/usuarios', label: 'Usuários',     icon: IconSettings   },
+  { to: '/dashboard',         label: 'Dashboard',    icon: IconDashboard,  group: 'principal' },
+  { to: '/tarefas',           label: 'Tarefas',      icon: IconTarefas,    group: 'principal' },
+  { to: '/crm',               label: 'CRM / Vendas', icon: IconCRM,        group: 'clientes'  },
+  { to: '/prospeccao',        label: 'Prospecção',   icon: IconProspect,   group: 'clientes'  },
+  { to: '/onboarding',        label: 'Onboarding',   icon: IconOnboarding, group: 'clientes'  },
+  { to: '/projetos',          label: 'Projetos',     icon: IconProjects,   group: 'operacoes' },
+  { to: '/financeiro',        label: 'Financeiro',   icon: IconFinance,    group: 'operacoes' },
+  { to: '/marketing',         label: 'Marketing',    icon: IconMarketing,  group: 'conteudo'  },
+  { to: '/celeridade-boards', label: 'Boards',       icon: IconBoard,      group: 'conteudo'  },
+  { to: '/memoria',           label: 'Memória',      icon: IconContexto,   group: 'empresa'   },
+  { to: '/contexto',          label: 'Contexto',     icon: IconEstrategia, group: 'empresa'   },
+  { to: '/ranking',           label: 'Ranking',      icon: IconRanking,    group: 'clientes'  },
+  { to: '/config/usuarios',   label: 'Usuários',     icon: IconSettings,   group: 'admin'     },
 ]
+
+const GROUP_LABELS = {
+  principal: 'Principal',
+  clientes:  'Clientes',
+  operacoes: 'Operações',
+  conteudo:  'Marketing',
+  empresa:   'Empresa',
+  admin:     'Administração',
+}
 
 export default function Sidebar() {
   const { user, profile, role, signOut } = useAuth()
@@ -57,6 +70,13 @@ export default function Sidebar() {
   const allowed   = MENU_PERMISSIONS[role ?? 'vendedor'] ?? []
   const nav       = ALL_NAV.filter(item => allowed.includes(item.to))
   const roleBadge = ROLE_BADGE[role] ?? ROLE_BADGE.vendedor
+
+  // Agrupar itens de nav por group, mantendo apenas grupos com ≥1 item visível
+  const navGroups = Object.entries(GROUP_LABELS).reduce((acc, [groupKey, groupLabel]) => {
+    const items = nav.filter(item => item.group === groupKey)
+    if (items.length > 0) acc.push({ key: groupKey, label: groupLabel, items })
+    return acc
+  }, [])
 
   const initials = profile?.nome
     ? profile.nome.split(' ').map(p => p[0]).slice(0, 2).join('').toUpperCase()
@@ -93,113 +113,125 @@ export default function Sidebar() {
       </div>
 
       {/* Nav */}
-      <nav style={{ flex: 1, padding: '10px 8px', overflowY: 'auto' }}>
-        <div style={{
-          fontSize: 10, fontWeight: 600, color: '#CBD5E1',
-          letterSpacing: '0.08em', textTransform: 'uppercase',
-          padding: '4px 12px 6px',
-        }}>
-          Módulos
-        </div>
-
-        {nav.map(({ to, label, icon: Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            style={({ isActive }) => ({
-              display: 'flex', alignItems: 'center', gap: 9,
-              padding: '9px 12px', borderRadius: 8, marginBottom: 1,
-              fontSize: 13, fontWeight: isActive ? 600 : 500,
-              color: isActive ? '#3B82F6' : '#64748B',
-              backgroundColor: isActive ? '#EFF6FF' : 'transparent',
-              borderLeft: isActive ? '3px solid #3B82F6' : '3px solid transparent',
-              textDecoration: 'none', transition: 'all 0.12s ease',
-            })}
-            onMouseEnter={e => {
-              if (!e.currentTarget.style.backgroundColor.includes('247')) {
-                e.currentTarget.style.backgroundColor = '#F8FAFC'
-                e.currentTarget.style.color = '#0F172A'
-              }
-            }}
-            onMouseLeave={e => {
-              const active = e.currentTarget.getAttribute('aria-current') === 'page'
-              if (!active) {
-                e.currentTarget.style.backgroundColor = 'transparent'
-                e.currentTarget.style.color = '#64748B'
-              }
-            }}
-          >
-            {({ isActive }) => (
-              <>
-                <span style={{ color: isActive ? '#3B82F6' : '#94A3B8', display: 'flex', flexShrink: 0 }}>
-                  <Icon width={16} height={16} />
-                </span>
-                <span>{label}</span>
-              </>
+      <nav style={{ flex: 1, padding: '8px 8px', overflowY: 'auto' }}>
+        {navGroups.map(({ key, label: groupLabel, items }, gi) => (
+          <div key={key} style={{ marginTop: gi > 0 ? 4 : 0 }}>
+            {/* Separador + label de grupo */}
+            {gi > 0 && (
+              <div style={{ height: 1, backgroundColor: '#F1F5F9', margin: '4px 12px 2px' }} />
             )}
-          </NavLink>
+            <div style={{
+              fontSize: 10, fontWeight: 600, color: '#CBD5E1',
+              letterSpacing: '0.08em', textTransform: 'uppercase',
+              padding: '6px 12px 4px',
+            }}>
+              {groupLabel}
+            </div>
+
+            {items.map(({ to, label, icon: Icon }) => (
+              <NavLink
+                key={to}
+                to={to}
+                style={({ isActive }) => ({
+                  display: 'flex', alignItems: 'center', gap: 9,
+                  padding: '8px 12px', borderRadius: 8, marginBottom: 1,
+                  fontSize: 13, fontWeight: isActive ? 600 : 500,
+                  color: isActive ? '#3B82F6' : '#64748B',
+                  backgroundColor: isActive ? '#EFF6FF' : 'transparent',
+                  borderLeft: isActive ? '3px solid #3B82F6' : '3px solid transparent',
+                  textDecoration: 'none', transition: 'all 0.12s ease',
+                })}
+                onMouseEnter={e => {
+                  const active = e.currentTarget.getAttribute('aria-current') === 'page'
+                  if (!active) {
+                    e.currentTarget.style.backgroundColor = '#F8FAFC'
+                    e.currentTarget.style.color = '#0F172A'
+                  }
+                }}
+                onMouseLeave={e => {
+                  const active = e.currentTarget.getAttribute('aria-current') === 'page'
+                  if (!active) {
+                    e.currentTarget.style.backgroundColor = 'transparent'
+                    e.currentTarget.style.color = '#64748B'
+                  }
+                }}
+              >
+                {({ isActive }) => (
+                  <>
+                    <span style={{ color: isActive ? '#3B82F6' : '#94A3B8', display: 'flex', flexShrink: 0 }}>
+                      <Icon width={16} height={16} />
+                    </span>
+                    <span>{label}</span>
+                  </>
+                )}
+              </NavLink>
+            ))}
+          </div>
         ))}
       </nav>
 
-      {/* Footer */}
-      <div style={{ borderTop: '1px solid #F1F5F9', padding: '10px 8px 6px' }}>
+      {/* Footer — perfil + logout inline */}
+      <div style={{ borderTop: '1px solid #F1F5F9', padding: '8px 8px 6px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
 
-        {/* Perfil */}
-        <button
-          onClick={() => navigate('/perfil')}
-          style={{
-            width: '100%', display: 'flex', alignItems: 'center', gap: 10,
-            padding: '8px 12px', borderRadius: 8, border: 'none',
-            background: 'transparent', cursor: 'pointer', textAlign: 'left',
-            transition: 'background 0.12s',
-          }}
-          onMouseEnter={e => e.currentTarget.style.backgroundColor = '#F8FAFC'}
-          onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
-        >
-          {profile?.avatar_url ? (
-            <img src={profile.avatar_url} alt={profile.nome} style={{
-              width: 34, height: 34, borderRadius: '50%', objectFit: 'cover',
-              border: '2px solid #E2E8F0', flexShrink: 0,
-            }} />
-          ) : (
-            <div style={{
-              width: 34, height: 34, borderRadius: '50%', flexShrink: 0,
-              background: 'linear-gradient(135deg, #3B82F6, #7C3AED)',
-              color: 'white', display: 'flex', alignItems: 'center',
-              justifyContent: 'center', fontSize: 13, fontWeight: 700,
-            }}>
-              {initials}
+          {/* Botão de perfil */}
+          <button
+            onClick={() => navigate('/perfil')}
+            style={{
+              flex: 1, display: 'flex', alignItems: 'center', gap: 9,
+              padding: '7px 10px', borderRadius: 8, border: 'none',
+              background: 'transparent', cursor: 'pointer', textAlign: 'left',
+              transition: 'background 0.12s', minWidth: 0,
+            }}
+            onMouseEnter={e => e.currentTarget.style.backgroundColor = '#F8FAFC'}
+            onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
+          >
+            {profile?.avatar_url ? (
+              <img src={profile.avatar_url} alt={profile.nome} style={{
+                width: 30, height: 30, borderRadius: '50%', objectFit: 'cover',
+                border: '2px solid #E2E8F0', flexShrink: 0,
+              }} />
+            ) : (
+              <div style={{
+                width: 30, height: 30, borderRadius: '50%', flexShrink: 0,
+                background: 'linear-gradient(135deg, #3B82F6, #7C3AED)',
+                color: 'white', display: 'flex', alignItems: 'center',
+                justifyContent: 'center', fontSize: 12, fontWeight: 700,
+              }}>
+                {initials}
+              </div>
+            )}
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: '#0F172A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {profile?.nome ?? user?.email ?? 'Usuário'}
+              </div>
+              <div style={{
+                display: 'inline-block', marginTop: 1,
+                fontSize: 9, fontWeight: 600, padding: '1px 6px', borderRadius: 100,
+                backgroundColor: roleBadge.bg, color: roleBadge.color,
+              }}>
+                {roleBadge.label}
+              </div>
             </div>
-          )}
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ fontSize: 12, fontWeight: 600, color: '#0F172A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {profile?.nome ?? user?.email ?? 'Usuário'}
-            </div>
-            <div style={{
-              display: 'inline-block', marginTop: 2,
-              fontSize: 10, fontWeight: 600, padding: '1px 7px', borderRadius: 100,
-              backgroundColor: roleBadge.bg, color: roleBadge.color,
-            }}>
-              {roleBadge.label}
-            </div>
-          </div>
-        </button>
+          </button>
 
-        {/* Sair */}
-        <button
-          onClick={() => signOut()}
-          style={{
-            width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-            gap: 6, fontSize: 12, color: '#94A3B8', padding: '6px 12px', marginTop: 2,
-            borderRadius: 8, border: 'none', background: 'transparent', cursor: 'pointer',
-            transition: 'all 0.12s',
-          }}
-          onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#FEF2F2'; e.currentTarget.style.color = '#E2445C' }}
-          onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#94A3B8' }}
-        >
-          <IconLogout width={13} height={13} />
-          Sair
-        </button>
+          {/* Sair — ícone compacto */}
+          <button
+            onClick={() => signOut()}
+            title="Sair"
+            aria-label="Sair"
+            style={{
+              minWidth: 36, minHeight: 36, borderRadius: 8, border: '1px solid #E2E8F0',
+              background: 'transparent', cursor: 'pointer', color: '#94A3B8',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              flexShrink: 0, transition: 'all 0.12s',
+            }}
+            onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#FEF2F2'; e.currentTarget.style.color = '#E2445C'; e.currentTarget.style.borderColor = '#FCA5A5' }}
+            onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#94A3B8'; e.currentTarget.style.borderColor = '#E2E8F0' }}
+          >
+            <IconLogout width={14} height={14} />
+          </button>
+        </div>
 
         {/* Powered by AI Start */}
         <div style={{

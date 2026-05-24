@@ -10,9 +10,7 @@ import { supabase } from '../../lib/supabase'
 import ItemOrcamentoCard from './ItemOrcamentoCard.jsx'
 import AdicionarItemModal from './AdicionarItemModal.jsx'
 import { IconPlus } from '../Icons.jsx'
-
-const fmtBRL = (v) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(v || 0))
+import { fmtBRL } from '../../lib/formatters'
 
 const STATUS_BADGE = {
   rascunho:    { label: 'Rascunho',    bg: 'bg-gray/15',   color: 'text-gray'   },

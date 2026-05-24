@@ -1,13 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import Modal from './Modal.jsx'
 import { fecharDealEAutomatizar } from '../lib/dealAutomation'
+import { fmtBRL } from '../lib/formatters'
 
 const PRODUTOS = ['SHIFT', 'IGNITE', 'OS', 'EDU']
 
 const hoje = () => new Date().toISOString().slice(0, 10)
-
-const fmtBRL = (v) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(v || 0))
 
 // Modal disparado ao arrastar lead para "Fechado"
 // Props: open, onClose, onSuccess, lead, deal (opcional)

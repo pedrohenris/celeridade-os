@@ -53,7 +53,7 @@ body {
 @layer components {
   /* Label uppercase */
   .label-uppercase {
-    @apply uppercase tracking-widest text-[9px] font-semibold text-gray;
+    @apply uppercase tracking-widest text-[11px] font-semibold text-gray;
   }
 
   /* Card padrão — branco com sombra sutil */
@@ -119,4 +119,85 @@ body {
 .badge.bg-blue,
 button.bg-blue {
   color: #FFFFFF !important;
+}
+
+/* Animações globais (evitar <style> inline em componentes) */
+@keyframes slideIn {
+  from { transform: translateX(100%); }
+  to   { transform: translateX(0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.4; }
+}
+
+/* ── Print CSS — Roadmap PDF export ─────────────────────────── */
+@media print {
+  /* Hide everything except the roadmap */
+  body {
+    background: #FFFFFF !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+
+  /* Hide sidebar, topbar, tabs, and non-print elements */
+  nav,
+  aside,
+  header,
+  .print\:hidden,
+  [class*="sidebar"],
+  [class*="Sidebar"] {
+    display: none !important;
+  }
+
+  /* Make the roadmap container full width */
+  .roadmap-print-container {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    padding: 20px !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+
+  /* Show print-only elements */
+  .print\:block {
+    display: block !important;
+  }
+
+  /* Ensure timeline card renders fully */
+  .roadmap-print-container .card {
+    border: 1px solid #E2E8F0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    break-inside: avoid;
+  }
+
+  /* Timeline scroll area: show all, no scroll */
+  .roadmap-print-container .overflow-x-auto {
+    overflow: visible !important;
+    width: auto !important;
+  }
+
+  /* Force colors on bars and dots */
+  .roadmap-print-container [style*="background"] {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Page setup */
+  @page {
+    size: A3 landscape;
+    margin: 10mm;
+  }
 }

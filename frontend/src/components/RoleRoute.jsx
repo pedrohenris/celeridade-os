@@ -2,9 +2,10 @@ import { Navigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth.jsx'
 
 const MENU_PERMISSIONS = {
-  admin:    ['/dashboard','/tarefas','/crm','/projetos','/onboarding','/financeiro','/marketing','/memoria','/contexto','/celeridade-boards','/prospeccao','/perfil','/config/usuarios'],
-  socio:    ['/dashboard','/tarefas','/crm','/projetos','/onboarding','/financeiro','/marketing','/memoria','/contexto','/celeridade-boards','/prospeccao','/perfil'],
-  vendedor: ['/tarefas','/crm','/celeridade-boards','/prospeccao','/perfil'],
+  admin:               ['/dashboard','/tarefas','/crm','/projetos','/onboarding','/financeiro','/marketing','/memoria','/contexto','/celeridade-boards','/prospeccao','/perfil','/config/usuarios','/ranking'],
+  socio:               ['/dashboard','/tarefas','/crm','/projetos','/onboarding','/financeiro','/marketing','/memoria','/contexto','/celeridade-boards','/prospeccao','/perfil','/ranking'],
+  diretora_comercial:  ['/tarefas','/crm','/celeridade-boards','/prospeccao','/perfil','/ranking'],
+  vendedor:            ['/tarefas','/crm','/celeridade-boards','/prospeccao','/perfil'],
 }
 
 /**

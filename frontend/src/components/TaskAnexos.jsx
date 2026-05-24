@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { toast } from '../lib/toast'
 
 const fmtTamanho = (b) => {
   if (!b) return ''
@@ -62,7 +63,7 @@ export default function TaskAnexos({ taskId }) {
       if (insErr) throw insErr
       await load()
     } catch (err) {
-      alert(`Falha ao anexar: ${err.message}`)
+      toast.error(`Falha ao anexar: ${err.message}`)
     } finally {
       setUploading(false)
     }
@@ -73,7 +74,7 @@ export default function TaskAnexos({ taskId }) {
       .from('task-files')
       .createSignedUrl(anexo.storage_path, 60 * 5)
     if (error) {
-      alert(error.message)
+      toast.error(error.message)
       return
     }
     window.open(data.signedUrl, '_blank')

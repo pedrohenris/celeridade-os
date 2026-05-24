@@ -6,8 +6,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { fmtData } from '../lib/formatters'
+import { toast } from '../lib/toast'
 import Modal from '../components/Modal.jsx'
 import { IconPlus, IconSearch } from '../components/Icons.jsx'
+import { useAuth } from '../hooks/useAuth.jsx'
 
 const TEMPLATES = [
   { key: 'blank',      titulo: 'Em branco',         emoji: '＋',  bg: 'linear-gradient(135deg,#3B82F6,#7C3AED)', desc: 'Comece do zero' },
@@ -61,14 +64,9 @@ const TEMPLATE_OBJECTS = {
   ],
 }
 
-const fmtData = (iso) => {
-  if (!iso) return ''
-  const d = new Date(iso)
-  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: '2-digit' })
-}
-
 export default function CelerBoards() {
   const navigate = useNavigate()
+  const { user, isPrivileged } = useAuth()
   const [boards, setBoards]       = useState([])
   const [projetos, setProjetos]   = useState([])
   const [loading, setLoading]     = useState(true)
@@ -76,7 +74,7 @@ export default function CelerBoards() {
   const [filtroProj, setFiltroProj] = useState('todos')
   const [novoModal, setNovoModal] = useState({ open: false, templateKey: null })
 
-  useEffect(() => { load() }, [])
+  useEffect(() => { if (user) load() }, [user?.id])
 
   async function load() {
     setLoading(true)
@@ -97,10 +95,11 @@ export default function CelerBoards() {
         titulo: titulo || 'Quadro sem título',
         projeto_id: projetoId || null,
         canvas_data: { objects, background: '#ffffff' },
+        created_by: user?.id ?? null,
       })
       .select()
       .single()
-    if (error) { alert('Erro ao criar quadro: ' + error.message); return }
+    if (error) { toast.error('Erro ao criar quadro: ' + error.message); return }
     navigate(`/celeridade-boards/${data.id}`)
   }
 
@@ -137,7 +136,9 @@ export default function CelerBoards() {
       <div>
         <h2 className="font-display font-bold text-xl">🎨 Celeridade Boards</h2>
         <p className="text-sm text-gray mt-1">
-          Quadros visuais para brainstorm, planejamento e diagramas. Crie avulsos ou vincule a projetos.
+          {isPrivileged
+            ? 'Quadros visuais para brainstorm, planejamento e diagramas. Crie avulsos ou vincule a projetos.'
+            : 'Seus quadros visuais pessoais. Crie brainstorms, kanbans e mapas mentais.'}
         </p>
       </div>
 

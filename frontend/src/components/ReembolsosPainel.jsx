@@ -1,11 +1,7 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
-
-const fmtBRL = (v) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(v || 0))
-
-const fmtData = (iso) =>
-  iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('pt-BR') : '—'
+import { fmtBRL, fmtDataCurta as fmtData } from '../lib/formatters'
+import { toast } from '../lib/toast'
 
 const FORMA_LABEL = {
   dinheiro_proprio: 'Dinheiro próprio',
@@ -41,7 +37,7 @@ export default function ReembolsosPainel({ socios, saidasPessoais, onChange }) {
       .eq('tipo', 'saida')
     setLoading(false)
     if (error) {
-      alert(`Falha: ${error.message}`)
+      toast.error(`Falha: ${error.message}`)
       return
     }
     onChange?.()
@@ -56,7 +52,7 @@ export default function ReembolsosPainel({ socios, saidasPessoais, onChange }) {
     const { error } = await supabase.from('movimentacoes').update(payload).eq('id', item.id)
     setLoading(false)
     if (error) {
-      alert(`Falha: ${error.message}`)
+      toast.error(`Falha: ${error.message}`)
       return
     }
     onChange?.()

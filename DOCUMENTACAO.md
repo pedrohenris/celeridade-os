@@ -1,6 +1,8 @@
 # Celeridade OS — Documentação Completa
 
-> **Executive OS by AI Start** · Versão atual em produção: https://ai-start-erp.vercel.app
+> **Executive OS by AI Start** · Versão atual em produção: https://frontend-iota-lovat-53.vercel.app
+>
+> _Última atualização: 2026-05-26_
 
 ---
 
@@ -33,7 +35,8 @@ Antes do sistema, a AI Start operava com ferramentas desconectadas: CRM no Notio
 
 - **Pedro Henrique** (CEO/Admin) — acesso total a todos os módulos
 - **Sócios** — acesso a todos os módulos exceto configuração de usuários
-- **Vendedores** — acesso apenas a CRM, Prospecção e Tarefas
+- **Diretora Comercial** — acesso ao CRM completo de todos os vendedores, Ranking, Tarefas, Prospecção e Boards. Cria tarefas para a equipe comercial e gerencia pipelines.
+- **Vendedores** — acesso apenas a CRM (apenas leads próprios), Prospecção, Tarefas e Boards próprios
 
 ---
 
@@ -51,14 +54,16 @@ Antes do sistema, a AI Start operava com ferramentas desconectadas: CRM no Notio
 | **TipTap** | 3 | Editor rich-text (task workspace) |
 | **React Big Calendar** | — | Calendário de conteúdo |
 | **React Flow** | — | Mapas mentais |
+| **react-konva** | — | Canvas dos Celeridade Boards (estilo Miro) |
 
 ### Backend (BaaS)
 | Tecnologia | Uso |
 |---|---|
 | **Supabase** | Banco PostgreSQL + Auth + Storage + Edge Functions |
 | **Supabase Auth** | Autenticação com email/senha |
-| **Supabase Storage** | Arquivos de tasks (`task-files`) |
-| **PostgreSQL** | Banco principal com 30+ tabelas |
+| **Supabase Storage** | Arquivos de tasks (`task-files`), imagens dos boards (`board-images`) |
+| **Supabase Edge Functions** | Funções privilegiadas com `service_role` (ex: `create-user`) |
+| **PostgreSQL** | Banco principal com 35+ tabelas |
 | **Row Level Security (RLS)** | Segurança por role no banco |
 
 ### Integrações Externas
@@ -149,9 +154,9 @@ fechar deal (status=ganho)
 #### Comercial / CRM
 | Tabela | Descrição |
 |---|---|
-| `leads` | Leads do pipeline comercial. Campos principais: nome, empresa, status, temperatura, owner_id, funi_id |
+| `leads` | Leads do pipeline comercial. Campos principais: nome, empresa, status, temperatura, owner_id, funi_id, **`pipeline`** (nome do pipeline; default `'Principal'`) |
 | `deals` | Oportunidades vinculadas a leads. Campos: lead_id, produto, valor, status, data_fechamento |
-| `funis` | Etapas customizáveis do pipeline (nome, ordem, cor, tipo). Seed: Novo → Perdido |
+| `funis` | Etapas customizáveis do pipeline (nome, ordem, cor, tipo, **`pipeline`**). Cada pipeline tem seu próprio conjunto de etapas |
 | `produtos` | Catálogo de produtos/serviços (nome, descrição, preço_base, emoji, cor) |
 | `prospects` | Prospecção pré-CRM (sem pipeline). Convertidos em leads pelo vendedor |
 | `followups` | Follow-ups agendados vinculados a leads/prospects |
@@ -173,7 +178,12 @@ fechar deal (status=ganho)
 |---|---|
 | `contratos` | Contratos vinculados a deals (cliente, valor_total, produto, status) |
 | `parcelas` | Parcelas mensais de contratos (número, valor, vencimento, status de pagamento) |
-| `movimentacoes` | Movimentações financeiras gerais (entrada/saída, categoria, forma de pagamento) |
+| `movimentacoes` | Movimentações financeiras gerais (entrada/saída, categoria, forma de pagamento, `pago_por` aceita UUIDs de sócios ou string especial `'aistart'`) |
+
+#### Boards (Celeridade Boards — canvas estilo Miro)
+| Tabela | Descrição |
+|---|---|
+| `miro_boards` | Boards (quadros) com canvas em JSON (`canvas_data`). Campos: titulo, projeto_id (opcional), created_by, canvas_data, created_at |
 
 #### Marketing
 | Tabela | Descrição |
@@ -192,7 +202,7 @@ fechar deal (status=ganho)
 #### Autenticação / Usuários
 | Tabela | Descrição |
 |---|---|
-| `profiles` | Perfis dos usuários. Campos: nome, email, role, cargo, bio, metas, avatar_url, ativo |
+| `profiles` | Perfis dos usuários. Campos: nome, email, **role** (`admin`/`socio`/`diretora_comercial`/`vendedor`), cargo, bio, metas, avatar_url, ativo. Constraint `profiles_role_check` controla valores aceitos |
 | `google_tokens` | Tokens de acesso ao Google Calendar por usuário |
 | `meta_tokens` | Tokens de acesso ao Instagram Graph API por usuário |
 | `meta_accounts` | Contas Instagram conectadas por usuário |
@@ -264,6 +274,16 @@ O CRM usa um board Kanban horizontal com as etapas do funil (personalizáveis). 
 
 **Mover leads:** Arraste o card do lead para outra coluna. Soltar em "Fechado" abre o modal de fechamento de deal. Soltar em "Perdido" pede o motivo.
 
+#### Múltiplos pipelines
+
+O CRM suporta **vários pipelines simultâneos** (ex: "Principal", "Educação", "Parcerias"), cada um com seu próprio conjunto de etapas e leads isolados.
+
+- **Tabs de pipeline** aparecem no topo do board quando existe mais de um pipeline
+- Cada lead pertence a um pipeline específico (campo `pipeline` na tabela `leads`)
+- Ao arrastar um lead, a coluna define o `status` e o pipeline ativo define o campo `pipeline`
+- **Criar/renomear/excluir pipelines:** botão **⚙️ Pipelines** abre o modal `GerenciarFunisModal` (acessível a admin, sócio e diretora comercial)
+- O pipeline `"Principal"` é protegido contra exclusão
+
 #### Criar / editar lead
 
 1. Botão **"+ Novo lead"** ou clicar em qualquer card existente
@@ -275,14 +295,15 @@ O CRM usa um board Kanban horizontal com as etapas do funil (personalizáveis). 
 - Busca por nome/empresa/email
 - Temperatura: Frio / Morno / Quente
 - Produto: filtro por produto do catálogo
-- Vendedor (Admin/Sócio): ver todos, meus, ou por vendedor específico
+- Vendedor (Admin/Sócio/Diretora Comercial): ver todos, meus, ou por vendedor específico
 
-#### Gerenciar Funis (Admin/Sócio)
+#### Gerenciar Pipelines / Funis (Admin/Sócio/Diretora Comercial)
 
-Botão **"⚙️ Funis"** no header:
-- Criar novas etapas com nome e cor
-- Reordenar com ↑↓
-- Excluir etapas (leads nelas ficam sem status válido — cuidado)
+Botão **"⚙️ Pipelines"** no header (`GerenciarFunisModal`):
+- **Criar/renomear/excluir pipelines** inteiros
+- Dentro de cada pipeline, gerenciar etapas: criar com nome e cor, reordenar com ↑↓, excluir
+- Excluir uma etapa: leads nela ficam sem status válido — cuidado
+- Renomear pipeline também atualiza o campo `pipeline` em todos os leads vinculados
 
 #### Gerenciar Produtos (Admin/Sócio)
 
@@ -477,6 +498,22 @@ Visão financeira com 4 abas:
 - **Contratos**: contratos ativos vinculados a deals
 - **Parcelas**: cronograma de pagamentos por contrato
 
+#### Categorias de movimentação
+
+**Entrada:** `Receita` · `Pessoal` · `Impostos` · `Outros`
+
+**Saída:** `Ferramentas` · `Marketing` · `Infraestrutura` · `Pessoal` · `Impostos` · `Outros` · `Pró-labore` · `Distribuição de Lucros`
+
+#### Pagante (despesas)
+
+Campo "Pagante" (antigo "Sócio") aceita:
+- **Sócios cadastrados** — gera reembolso pendente quando forma = `Dinheiro próprio` ou `Cartão pessoal`
+- **"AI Start"** — força forma = `Caixa` e **não gera reembolso** (despesa direta da empresa)
+
+#### Regra automática — Pró-labore / Distribuição de Lucros
+
+Quando a categoria é `Pró-labore` ou `Distribuição de Lucros`, os campos **Pagante** e **Forma de pagamento** são bloqueados automaticamente em `AI Start / Caixa` (sem opção de gerar reembolso).
+
 ---
 
 ### 5.9 Onboarding
@@ -505,6 +542,81 @@ Acompanhamento do processo de onboarding de clientes. Cada onboarding é criado 
 - Tabela com todos os profiles (foto, nome, cargo, role, status)
 - Editar role, cargo, atribuições, metas de qualquer usuário
 - Ativar/desativar acesso
+
+#### Criar usuário diretamente pelo ERP
+
+Botão **"+ Criar usuário"** abre modal com campos:
+- E-mail (obrigatório)
+- Senha (obrigatória, mínimo 6 caracteres, com toggle mostrar/ocultar)
+- Nome completo
+- Cargo
+- Role: Admin / Sócio / Diretora Comercial / Vendedor
+
+Chama a **Edge Function `create-user`** com a `service_role` key (privilegiada). A função é idempotente: se o email já existir, atualiza a senha e o profile. O trigger `on_auth_user_created` garante que o profile é criado automaticamente.
+
+---
+
+### 5.12 Ranking Comercial
+
+**Rota:** `/ranking` · **Roles:** Admin, Sócio, Diretora Comercial
+
+Dashboard de performance individual do time de vendas.
+
+#### Filtros de período
+- Este mês · Trimestre · Este ano · Tudo
+
+#### Critérios de ordenação
+- ⭐ Score · 🎯 Leads · 📋 Prospects · 💬 Follow-ups · ✅ Fechamentos · 📈 Conversão
+
+#### Métricas por vendedor
+- Leads adquiridos (`leads.owner_id = user.id`)
+- Prospects subidos (`prospects.subido_por = user.id`)
+- Follow-ups por tipo: 💬 Mensagens · 📞 Calls · ✉️ Emails (`followups.criado_por`)
+- Deals fechados (status = `ganho`)
+- Receita total e taxa de conversão (%)
+
+#### Fórmula de score
+```
+score = leads×3 + prospects×2 + deals_fechados×10 + followups×0.5
+```
+Top 3 recebem medalhas 🥇🥈🥉.
+
+---
+
+### 5.13 Celeridade Boards
+
+**Rota:** `/celeridade-boards` · **Roles:** Todos (com restrição de visibilidade)
+
+Quadros estilo Miro com canvas infinito (powered by react-konva).
+
+#### Visibilidade por role
+- **Admin/Sócio/Diretora Comercial:** veem todos os boards
+- **Vendedor:** vê apenas os boards onde `created_by = user.id`
+
+#### Ferramentas
+- Select · Conector/Seta · Pencil · Retângulo · Círculo · Texto · Sticky · Imagem
+- Fontes: Inter normal, Inter bold, Caveat (handwritten)
+- 3 níveis de fonte: tamanho selecionável + alinhamento (esquerda/centro/direita)
+- Setas ancoradas: arrastar do anchor azul (N/S/L/O) para conectar formas
+
+#### Atalhos
+- `⌘+Scroll` zoom · `Espaço+Drag` pan
+- `⌘C` copiar · `⌘V` colar · `⌘D` duplicar · `⌘A` selecionar tudo
+- `⌘G` agrupar · `⌘⇧G` desagrupar
+- `⌘]` trazer p/ frente · `⌘[` enviar p/ trás
+- `⌘Z` desfazer · `⌘⇧Z` refazer · `F11` tela cheia
+- `Delete` excluir · `Shift+Click` multi-select · botão direito: menu de contexto
+
+#### Funcionalidades
+- Multi-select (rubber-band lasso ou Shift+Click)
+- Camadas (trazer frente, enviar trás, avançar, recuar)
+- Alinhamento entre múltiplos elementos (esquerda/centro/direita/topo/meio/base)
+- Bloquear/desbloquear elementos
+- Setas com **handles de resize nos dois endpoints** quando selecionadas
+- Auto-save com debounce de 2s + indicador "Salvando…/Salvo"
+- Exportar canvas como PNG
+- Paste de imagens do clipboard direto no canvas
+- Upload de imagens via Storage `board-images`
 
 ---
 
@@ -559,6 +671,35 @@ Acompanhamento do processo de onboarding de clientes. Cada onboarding é criado 
 
 ---
 
+### 6.3 Supabase Edge Functions
+
+#### `create-user`
+
+Função privilegiada (usa `SUPABASE_SERVICE_ROLE_KEY`) chamada por `/config/usuarios` ao criar novo usuário.
+
+**Endpoint:** `https://ibtxxduwighraaqahagn.supabase.co/functions/v1/create-user`
+
+**Payload:**
+```json
+{
+  "email": "novo@exemplo.com",
+  "password": "minimo6chars",
+  "nome": "Nome Completo",
+  "cargo": "Vendedora",
+  "role": "vendedor"
+}
+```
+
+**Comportamento:**
+- Se o email **não existe**: cria novo usuário no `auth.users` com `email_confirm: true`
+- Se o email **já existe**: atualiza senha via `admin.updateUserById()`
+- Sempre faz `upsert` em `profiles` (nome, cargo, role, ativo)
+- Retorna `{ id, email, message }` ou `{ error }` em erros
+
+**Por que Edge Function?** O `service_role` key não pode ficar no frontend. A função roda no Supabase e expõe um endpoint público autenticado que valida e cria.
+
+---
+
 ## 7. Controle de Acesso e Roles
 
 ### Roles disponíveis
@@ -567,40 +708,56 @@ Acompanhamento do processo de onboarding de clientes. Cada onboarding é criado 
 |---|---|---|
 | `admin` | 🔵 Azul | Acesso total — Pedro Henrique |
 | `socio` | 🟣 Roxo | Acesso a operações, sem gerenciar usuários |
-| `vendedor` | 🟢 Verde | Acesso apenas a CRM, Prospecção e Tarefas |
+| `diretora_comercial` | 🟠 Laranja | Gestão completa do time comercial: CRM de todos, Ranking, criação de tarefas para subordinadas |
+| `vendedor` | 🟢 Verde | Acesso apenas a CRM (próprios leads), Prospecção, Tarefas e Boards próprios |
+
+> Os valores aceitos para `profiles.role` são controlados pelo CHECK constraint `profiles_role_check`. Adicionar um novo role exige atualizar a constraint via SQL.
 
 ### Permissões por módulo
 
-| Rota | Admin | Sócio | Vendedor |
-|---|---|---|---|
-| `/dashboard` | ✅ | ✅ | ❌ |
-| `/tarefas` | ✅ | ✅ | ✅ |
-| `/crm` | ✅ | ✅ | ✅ |
-| `/projetos` | ✅ | ✅ | ❌ |
-| `/onboarding` | ✅ | ✅ | ❌ |
-| `/financeiro` | ✅ | ✅ | ❌ |
-| `/marketing` | ✅ | ✅ | ❌ |
-| `/memoria` | ✅ | ✅ | ❌ |
-| `/prospeccao` | ✅ | ✅ | ✅ |
-| `/perfil` | ✅ | ✅ | ✅ |
-| `/config/usuarios` | ✅ | ❌ | ❌ |
+| Rota | Admin | Sócio | Diretora | Vendedor |
+|---|---|---|---|---|
+| `/dashboard` | ✅ | ✅ | ❌ | ❌ |
+| `/tarefas` | ✅ | ✅ | ✅ | ✅ |
+| `/crm` | ✅ | ✅ | ✅ | ✅ |
+| `/projetos` | ✅ | ✅ | ❌ | ❌ |
+| `/onboarding` | ✅ | ✅ | ❌ | ❌ |
+| `/financeiro` | ✅ | ✅ | ❌ | ❌ |
+| `/marketing` | ✅ | ✅ | ❌ | ❌ |
+| `/memoria` | ✅ | ✅ | ❌ | ❌ |
+| `/contexto` | ✅ | ✅ | ❌ | ❌ |
+| `/celeridade-boards` | ✅ | ✅ | ✅ | ✅ |
+| `/prospeccao` | ✅ | ✅ | ✅ | ✅ |
+| `/ranking` | ✅ | ✅ | ✅ | ❌ |
+| `/perfil` | ✅ | ✅ | ✅ | ✅ |
+| `/config/usuarios` | ✅ | ❌ | ❌ | ❌ |
 
 ### RLS no banco de dados
 
 Além do controle de rota no frontend, o Supabase aplica RLS:
 
-- **Leads**: vendedor só lê/edita onde `owner_id = auth.uid()`
+- **Leads**: admin/sócio/diretora_comercial têm acesso total; vendedor só lê/edita onde `owner_id = auth.uid()`
 - **Prospects**: vendedor só lê/edita onde `owner_id = auth.uid()` ou `owner_id IS NULL` (lista pública)
-- **Profiles**: qualquer autenticado lê todos, só o próprio edita o seu
+- **Profiles**: qualquer autenticado lê todos, só o próprio edita o seu (admin pode editar todos via Edge Function)
+- **`miro_boards`**: vendedor só vê/edita boards onde `created_by = auth.uid()`; demais roles veem tudo
 
 ### Como criar um usuário
 
-> Atualmente via Supabase Dashboard (sem convite por email implementado):
+> A criação agora é feita **direto pelo ERP** (Admin apenas), via Edge Function `create-user`.
 
+**Fluxo padrão:**
+1. Em **Gerenciar Usuários** (`/config/usuarios`), clicar em **"+ Criar usuário"**
+2. Preencher: email, senha (mín. 6 caracteres), nome, cargo, role
+3. A Edge Function `create-user`:
+   - Cria o usuário no `auth.users` com `email_confirm: true` (sem confirmação por email)
+   - Faz `upsert` no `profiles` com nome, cargo e role
+   - É **idempotente**: se o email já existir, atualiza senha e profile
+4. Trigger `on_auth_user_created` garante criação de profile mesmo em fluxos legados
+
+**Fluxo manual (legado, via Supabase Dashboard):**
 1. Supabase → Authentication → Users → "Add user"
-2. Preencher email + senha temporária
-3. O trigger `on_auth_user_created` cria o profile automaticamente com `role = 'vendedor'`
-4. Em **Gerenciar Usuários** (`/config/usuarios`), alterar o role desejado
+2. O trigger cria o profile com `role = 'vendedor'` por padrão
+3. Em `/config/usuarios`, alterar o role manualmente
 
 ---
 
@@ -625,6 +782,11 @@ frontend/
 │   │   ├── Prospeccao.jsx
 │   │   ├── MeuPerfil.jsx
 │   │   ├── GerenciarUsuarios.jsx
+│   │   ├── Ranking.jsx                # Dashboard performance comercial
+│   │   ├── CelerBoards.jsx            # Lista de boards
+│   │   ├── CelerBoardDetalhe.jsx      # Canvas individual
+│   │   ├── Contexto.jsx               # Hub estratégico (Blueprint, SWOT, OKRs, KPIs, BMC)
+│   │   ├── NotFound.jsx
 │   │   ├── Login.jsx
 │   │   └── MetaOAuthCallback.jsx
 │   │
@@ -663,14 +825,25 @@ frontend/
 │   │   ├── GoogleCalendarButton.jsx
 │   │   ├── MetaConnectButton.jsx
 │   │   │
-│   │   └── memoria/               # Componentes do módulo Memória
-│   │       ├── EventoCard.jsx
-│   │       ├── EventoModal.jsx
-│   │       ├── TimelineUnificada.jsx
-│   │       ├── SidebarFacetas.jsx
-│   │       ├── PessoaCard.jsx
-│   │       ├── PessoaModal.jsx
-│   │       └── PessoasGrid.jsx
+│   │   ├── memoria/               # Componentes do módulo Memória
+│   │   │   ├── EventoCard.jsx
+│   │   │   ├── EventoModal.jsx
+│   │   │   ├── TimelineUnificada.jsx
+│   │   │   ├── SidebarFacetas.jsx
+│   │   │   ├── PessoaCard.jsx
+│   │   │   ├── PessoaModal.jsx
+│   │   │   ├── PessoasGrid.jsx
+│   │   │   └── MemoriaAI.jsx
+│   │   │
+│   │   ├── miroBoard/             # Celeridade Boards (canvas Konva)
+│   │   │   ├── MiroBoardCanvas.jsx
+│   │   │   ├── ContextMenu.jsx
+│   │   │   └── boardConstants.js
+│   │   │
+│   │   └── roadmap/               # Roadmap visual de projetos
+│   │       ├── RoadmapTimeline.jsx
+│   │       ├── RoadmapFaseModal.jsx
+│   │       └── RoadmapMarcoModal.jsx
 │   │
 │   ├── hooks/
 │   │   └── useAuth.jsx            # Context + hook de autenticação
@@ -734,9 +907,13 @@ cd frontend/
 vercel --prod
 ```
 
-**URL de produção:** https://ai-start-erp.vercel.app
+**URL de produção (alias fixo):** https://frontend-iota-lovat-53.vercel.app
 
-**Projeto no Vercel:** `pedrohenris-projects/ai-start-erp` (ID: `prj_qxL7VY9tjNlSp8cRY1pw8K2HBRKJ`)
+> O Vercel também gera URLs únicas por deploy (`frontend-XXXXX-pedrohenris-projects.vercel.app`). O alias acima sempre aponta para o último deploy de produção.
+
+**Projeto no Vercel:** `pedrohenris-projects/frontend` (ID: `prj_qxL7VY9tjNlSp8cRY1pw8K2HBRKJ`)
+
+**Deploy automático:** push para a branch `main` no GitHub dispara deploy automático no Vercel.
 
 ### Dev local
 
@@ -773,8 +950,8 @@ npm run build
 - **URL:** `https://ibtxxduwighraaqahagn.supabase.co`
 
 Para autenticação em produção, confirmar no Supabase:
-- Authentication → URL Configuration → Site URL: `https://ai-start-erp.vercel.app`
-- Redirect URLs: `https://ai-start-erp.vercel.app/**`
+- Authentication → URL Configuration → Site URL: `https://frontend-iota-lovat-53.vercel.app`
+- Redirect URLs: `https://frontend-iota-lovat-53.vercel.app/**`
 
 ---
 
@@ -809,11 +986,21 @@ Os componentes são todos inline no Tailwind + SVG icons customizados. Isso gara
 
 ## 12. Próximos Passos
 
+### Concluídos recentemente (2026-05-26)
+- [x] **Role Diretora Comercial** — gestão completa do time comercial
+- [x] **Ranking Comercial** — dashboard de performance individual (`/ranking`)
+- [x] **Multi-pipeline no CRM** — vários pipelines simultâneos com etapas próprias
+- [x] **Criação de usuário pelo ERP** — Edge Function `create-user` (email + senha direto)
+- [x] **Boards isolados por usuário** — vendedores só veem boards próprios
+- [x] **Categorias financeiras revisadas** — Pró-labore, Distribuição de Lucros, Pagante AI Start
+- [x] **Bug do modal fechando ao arrastar texto** — fix em `Modal.jsx`
+- [x] **Boards: ghost box, clipboard stale, context menu, arrow resize handles**
+
 ### Alta prioridade
 - [ ] **Notificações no Topbar** — contador de tarefas vencendo hoje/atrasadas em tempo real
 - [ ] **Refresh token Google Calendar** — hoje o token expira em 1h e requer login manual; evoluir para Authorization Code + Edge Function
-- [ ] **Convite de usuários por email** — Edge Function com `service_role` key para `admin.inviteUserByEmail()`
 - [ ] **Membros por projeto** — UI para adicionar equipe a um projeto (tabela `projeto_membros` já existe no banco)
+- [ ] **Feriados brasileiros nos date pickers** — destacar datas não úteis nos calendários
 
 ### Médio prazo
 - [ ] **Notificações push** — alertar follow-ups vencendo, tarefas atrasadas
@@ -823,8 +1010,8 @@ Os componentes são todos inline no Tailwind + SVG icons customizados. Isso gara
 - [ ] **Mobile responsivo** — melhorar UX em smartphones
 
 ### Infraestrutura
-- [ ] **Code splitting** — o bundle atual tem 1.6MB minificado; dividir com `React.lazy()` por módulo
-- [ ] **Supabase Edge Functions** — mover automações críticas do frontend para o banco (mais seguro)
+- [ ] **Code splitting adicional** — bundles atuais já lazy-loaded, mas Marketing (600KB) e ProjetoDetalhe (414KB) ainda podem ser fatiados
+- [ ] **Mais Edge Functions** — mover automações críticas do frontend para o banco (mais seguro)
 - [ ] **Backup automático** — Supabase Pro inclui PITR (Point-in-Time Recovery)
 - [ ] **Domínio customizado** — `os.aistartbrasil.com.br` apontando para Vercel
 
@@ -850,10 +1037,11 @@ Para registrar sessões de trabalho com IA na Memória automaticamente, use o ar
 | Meta App ID (Facebook) | `2401655437006162` |
 | Instagram App ID | `2453255411782172` |
 | Google OAuth Client ID | `216503073254-an5bqsduajptk5q51v96d9pva5eijfnq.apps.googleusercontent.com` |
-| URL de produção | `https://ai-start-erp.vercel.app` |
+| URL de produção (alias fixo) | `https://frontend-iota-lovat-53.vercel.app` |
 | Dev server | `http://localhost:5173` |
 | Email admin | `pedro.sk82.ph@gmail.com` |
+| Edge Function `create-user` | `https://ibtxxduwighraaqahagn.supabase.co/functions/v1/create-user` |
 
 ---
 
-*Documentação gerada em 2026-05-16. Para atualizar, edite este arquivo e faça commit.*
+*Documentação gerada em 2026-05-16. Última revisão: 2026-05-26. Para atualizar, edite este arquivo e faça commit.*

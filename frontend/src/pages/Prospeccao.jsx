@@ -7,6 +7,7 @@ import ProspectsTabela from '../components/ProspectsTabela.jsx'
 import FollowupsTabela from '../components/FollowupsTabela.jsx'
 import ProspectModal from '../components/ProspectModal.jsx'
 import Modal from '../components/Modal.jsx'
+import LinksContato from '../components/LinksContato.jsx'
 import { IconPlus, IconSearch } from '../components/Icons.jsx'
 
 const STATUS_FILTROS = [
@@ -408,6 +409,7 @@ function ProspectosPublicosTabela({ prospects, onAdquirir }) {
             <th className="text-left px-4 py-3 label-uppercase font-normal">Empresa</th>
             <th className="text-left px-4 py-3 label-uppercase font-normal">Segmento</th>
             <th className="text-left px-4 py-3 label-uppercase font-normal">Contato</th>
+            <th className="text-left px-4 py-3 label-uppercase font-normal">Links</th>
             <th className="text-right px-4 py-3 label-uppercase font-normal">Ação</th>
           </tr>
         </thead>
@@ -425,6 +427,9 @@ function ProspectosPublicosTabela({ prospects, onAdquirir }) {
                   {p.email && <div>{p.email}</div>}
                   {p.telefone && <div>{p.telefone}</div>}
                 </div>
+              </td>
+              <td className="px-4 py-3">
+                <LinksContato site={p.website} instagram={p.instagram} linkedin={p.linkedin} />
               </td>
               <td className="px-4 py-3 text-right">
                 <button

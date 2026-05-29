@@ -1,5 +1,6 @@
 import { converterProspectParaLead } from '../lib/prospectToLead'
 import { toast } from '../lib/toast'
+import LinksContato from './LinksContato.jsx'
 
 const statusBadge = {
   novo: 'bg-white/10 text-gray',
@@ -51,6 +52,7 @@ export default function ProspectsTabela({ prospects, onEdit, onChange }) {
               <th className="text-left px-4 py-2.5 label-uppercase font-normal">Empresa</th>
               <th className="text-left px-4 py-2.5 label-uppercase font-normal">Segmento</th>
               <th className="text-left px-4 py-2.5 label-uppercase font-normal">Contato</th>
+              <th className="text-left px-4 py-2.5 label-uppercase font-normal">Links</th>
               <th className="text-center px-4 py-2.5 label-uppercase font-normal">Status</th>
               <th className="text-right px-4 py-2.5 label-uppercase font-normal">Ações</th>
             </tr>
@@ -68,6 +70,9 @@ export default function ProspectsTabela({ prospects, onEdit, onChange }) {
                     {p.email && <div className="text-[12px]">{p.email}</div>}
                     {p.telefone && <div className="text-[11px]">{p.telefone}</div>}
                     {!p.email && !p.telefone && '—'}
+                  </td>
+                  <td className="px-4 py-3">
+                    <LinksContato site={p.website} instagram={p.instagram} linkedin={p.linkedin} />
                   </td>
                   <td className="px-4 py-3 text-center">
                     <span className={`badge ${statusBadge[p.status] ?? 'bg-white/10 text-gray'}`}>

@@ -30,9 +30,13 @@ export default function ProspectModal({ open, onClose, onSaved, prospect }) {
 
   const [form, setForm] = useState({
     nome: '',
+    cargo: '',
     empresa: '',
     email: '',
     telefone: '',
+    website: '',
+    instagram: '',
+    linkedin: '',
     segmento: '',
     status: 'novo',
   })
@@ -51,18 +55,26 @@ export default function ProspectModal({ open, onClose, onSaved, prospect }) {
     if (isEdit) {
       setForm({
         nome: prospect.nome ?? '',
+        cargo: prospect.cargo ?? '',
         empresa: prospect.empresa ?? '',
         email: prospect.email ?? '',
         telefone: prospect.telefone ?? '',
+        website: prospect.website ?? '',
+        instagram: prospect.instagram ?? '',
+        linkedin: prospect.linkedin ?? '',
         segmento: prospect.segmento ?? '',
         status: prospect.status ?? 'novo',
       })
     } else {
       setForm({
         nome: '',
+        cargo: '',
         empresa: '',
         email: '',
         telefone: '',
+        website: '',
+        instagram: '',
+        linkedin: '',
         segmento: '',
         status: 'novo',
       })
@@ -82,9 +94,13 @@ export default function ProspectModal({ open, onClose, onSaved, prospect }) {
     try {
       const payload = {
         nome: form.nome,
+        cargo: form.cargo || null,
         empresa: form.empresa || null,
         email: form.email || null,
         telefone: form.telefone || null,
+        website: form.website || null,
+        instagram: form.instagram || null,
+        linkedin: form.linkedin || null,
         segmento: form.segmento || null,
         status: form.status,
       }
@@ -166,6 +182,15 @@ export default function ProspectModal({ open, onClose, onSaved, prospect }) {
 
         <div className="grid grid-cols-2 gap-3">
           <div>
+            <label className="label-uppercase block mb-2">Cargo</label>
+            <input
+              className="input"
+              value={form.cargo}
+              onChange={set('cargo')}
+              placeholder="Ex.: Head de Growth"
+            />
+          </div>
+          <div>
             <label className="label-uppercase block mb-2">E-mail</label>
             <input
               type="email"
@@ -175,6 +200,9 @@ export default function ProspectModal({ open, onClose, onSaved, prospect }) {
               placeholder="carla@techcorp.com"
             />
           </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="label-uppercase block mb-2">Telefone</label>
             <input
@@ -182,6 +210,36 @@ export default function ProspectModal({ open, onClose, onSaved, prospect }) {
               value={form.telefone}
               onChange={set('telefone')}
               placeholder="(11) 99999-0000"
+            />
+          </div>
+          <div>
+            <label className="label-uppercase block mb-2">Site</label>
+            <input
+              className="input"
+              value={form.website}
+              onChange={set('website')}
+              placeholder="https://empresa.com"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="label-uppercase block mb-2">Instagram</label>
+            <input
+              className="input"
+              value={form.instagram}
+              onChange={set('instagram')}
+              placeholder="@empresa ou URL"
+            />
+          </div>
+          <div>
+            <label className="label-uppercase block mb-2">LinkedIn</label>
+            <input
+              className="input"
+              value={form.linkedin}
+              onChange={set('linkedin')}
+              placeholder="URL do perfil/empresa"
             />
           </div>
         </div>

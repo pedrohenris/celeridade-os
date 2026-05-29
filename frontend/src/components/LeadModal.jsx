@@ -25,6 +25,9 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
     empresa: '',
     email: '',
     telefone: '',
+    website: '',
+    instagram: '',
+    linkedin: '',
     origem: '',
     temperatura: 'frio',
     status: 'novo',
@@ -46,6 +49,9 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
         empresa: lead.empresa ?? '',
         email: lead.email ?? '',
         telefone: lead.telefone ?? '',
+        website: lead.website ?? '',
+        instagram: lead.instagram ?? '',
+        linkedin: lead.linkedin ?? '',
         origem: lead.origem ?? '',
         temperatura: lead.temperatura ?? 'frio',
         status: lead.status ?? 'novo',
@@ -58,6 +64,9 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
         empresa: '',
         email: '',
         telefone: '',
+        website: '',
+        instagram: '',
+        linkedin: '',
         origem: '',
         temperatura: 'frio',
         status: 'novo',
@@ -113,6 +122,9 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
         empresa: form.empresa || null,
         email: form.email || null,
         telefone: form.telefone || null,
+        website: form.website || null,
+        instagram: form.instagram || null,
+        linkedin: form.linkedin || null,
         origem: form.origem || null,
         temperatura: form.temperatura,
         status: form.status,
@@ -228,6 +240,36 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
               value={form.telefone}
               onChange={set('telefone')}
               placeholder="(11) 99999-0000"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-3 gap-3">
+          <div>
+            <label className="label-uppercase block mb-2">Site</label>
+            <input
+              className="input"
+              value={form.website}
+              onChange={set('website')}
+              placeholder="https://empresa.com"
+            />
+          </div>
+          <div>
+            <label className="label-uppercase block mb-2">Instagram</label>
+            <input
+              className="input"
+              value={form.instagram}
+              onChange={set('instagram')}
+              placeholder="@empresa ou URL"
+            />
+          </div>
+          <div>
+            <label className="label-uppercase block mb-2">LinkedIn</label>
+            <input
+              className="input"
+              value={form.linkedin}
+              onChange={set('linkedin')}
+              placeholder="URL do perfil/empresa"
             />
           </div>
         </div>

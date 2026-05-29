@@ -10,6 +10,9 @@ export async function converterProspectParaLead(prospect) {
     empresa: prospect.empresa || null,
     email: prospect.email || null,
     telefone: prospect.telefone || null,
+    website: prospect.website || null,
+    instagram: prospect.instagram || null,
+    linkedin: prospect.linkedin || null,
     origem: prospect.segmento ? `Prospecção · ${prospect.segmento}` : 'Prospecção',
     status: 'novo',
     temperatura: 'morno', // já teve contato, merece "morno"

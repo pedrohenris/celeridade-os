@@ -75,7 +75,8 @@ export default function MovimentacaoModal({
         data: movimentacao.data ?? hoje(),
         categoria: movimentacao.categoria ?? '',
         forma_pagamento: movimentacao.forma_pagamento ?? 'dinheiro_proprio',
-        pago_por: movimentacao.pago_por ?? '',
+        // AI Start = pago_por null + forma 'caixa'; reconstituímos o sentinel ao editar
+        pago_por: movimentacao.pago_por ?? (movimentacao.forma_pagamento === 'caixa' ? 'aistart' : ''),
       })
     } else {
       setForm({
@@ -134,7 +135,9 @@ export default function MovimentacaoModal({
         data: form.data,
         categoria: form.categoria || null,
         forma_pagamento: isSaida ? form.forma_pagamento || null : null,
-        pago_por: isSaida && form.pago_por ? form.pago_por : null,
+        // 'aistart' é sentinel de UI — no banco vira null (pago_por é UUID de sócio).
+        // AI Start fica identificado por forma_pagamento = 'caixa' + pago_por null.
+        pago_por: isSaida && form.pago_por && form.pago_por !== 'aistart' ? form.pago_por : null,
       }
 
       const q = isEdit

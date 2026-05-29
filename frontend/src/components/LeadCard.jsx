@@ -2,6 +2,7 @@
 // Props: lead, deal (opcional), onClick, onDragStart, onDragEnd, dragging
 
 import { calcLeadScore, scoreColor, formatWhatsAppUrl } from '../lib/leadScore.js'
+import { dealEmRisco } from '../lib/salesIntelligence.js'
 import LinksContato from './LinksContato.jsx'
 
 const temperaturaStyle = {
@@ -30,6 +31,7 @@ export default function LeadCard({ lead, deal, onClick, onDragStart, onDragEnd, 
   const score = calcLeadScore(lead, deal)
   const color = scoreColor(score)
   const waUrl = formatWhatsAppUrl(lead.telefone)
+  const risco = dealEmRisco(lead, deal)
 
   return (
     <div
@@ -50,6 +52,16 @@ export default function LeadCard({ lead, deal, onClick, onDragStart, onDragEnd, 
           {tempLabel[lead.temperatura] ?? lead.temperatura}
         </span>
         <div className="flex items-center gap-1.5">
+          {/* Badge de risco */}
+          {risco.risco && (
+            <span
+              title={`Em risco: ${risco.motivo}`}
+              className="text-[10px] font-bold px-1.5 py-0.5 rounded-full leading-none"
+              style={{ background: '#FEF2F2', color: '#E2445C', border: '1px solid #FCA5A5' }}
+            >
+              ⚠
+            </span>
+          )}
           {/* Score badge */}
           <span
             title={`Score: ${score}/100`}

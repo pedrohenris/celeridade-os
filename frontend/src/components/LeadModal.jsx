@@ -4,6 +4,8 @@ import ConfirmModal from './ConfirmModal.jsx'
 import AgendarFollowupModal from './AgendarFollowupModal.jsx'
 import LeadTimeline from './LeadTimeline.jsx'
 import ComentarioThread from './ComentarioThread.jsx'
+import IAVendasPanel from './IAVendasPanel.jsx'
+import CadenciaModal from './CadenciaModal.jsx'
 import { supabase } from '../lib/supabase'
 import { calcLeadScore, scoreColor, scoreLabel, formatWhatsAppUrl } from '../lib/leadScore.js'
 
@@ -23,6 +25,7 @@ const PRODUTOS = ['SHIFT', 'IGNITE', 'OS', 'EDU']
 export default function LeadModal({ open, onClose, onSaved, lead, deal, initialOwner, pipeline = 'Principal' }) {
   const isEdit = Boolean(lead?.id)
   const [activeTab, setActiveTab] = useState('dados') // 'dados' | 'atividades' | 'comentarios'
+  const [cadenciaOpen, setCadenciaOpen] = useState(false)
 
   // Score calculado a partir do lead atual
   const score = isEdit ? calcLeadScore(lead, deal) : null
@@ -273,6 +276,16 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
         <ComentarioThread entidadeTipo="lead" entidadeId={lead?.id} />
       ) : (
       <form onSubmit={handleSubmit} className="space-y-4">
+        {/* Painel de IA de Vendas — só na edição */}
+        {isEdit && (
+          <IAVendasPanel
+            lead={lead}
+            deal={deal}
+            followups={followups}
+            onIniciarCadencia={() => setCadenciaOpen(true)}
+          />
+        )}
+
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="label-uppercase block mb-2">Nome*</label>
@@ -517,6 +530,14 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
         onSaved={onFollowupSaved}
         lead={lead}
         profiles={profiles}
+      />
+
+      {/* Modal de cadência */}
+      <CadenciaModal
+        open={cadenciaOpen}
+        onClose={() => setCadenciaOpen(false)}
+        lead={lead}
+        onAplicada={() => { setCadenciaOpen(false); onSaved?.({ lead, deal }) }}
       />
 
       {/* Confirmação de exclusão */}

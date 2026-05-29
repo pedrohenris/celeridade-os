@@ -7,6 +7,7 @@ import MovimentacoesTabela from '../components/MovimentacoesTabela.jsx'
 import ReembolsosPainel from '../components/ReembolsosPainel.jsx'
 import ContratosTabela from '../components/ContratosTabela.jsx'
 import MovimentacaoModal from '../components/MovimentacaoModal.jsx'
+import DREView from '../components/DREView.jsx'
 import { IconPlus, IconSearch } from '../components/Icons.jsx'
 
 export default function Financeiro() {
@@ -17,7 +18,7 @@ export default function Financeiro() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  const [tab, setTab] = useState('entradas') // 'entradas' | 'saidas' | 'reembolsos' | 'contratos'
+  const [tab, setTab] = useState('entradas') // 'entradas' | 'saidas' | 'reembolsos' | 'contratos' | 'dre'
   const [busca, setBusca] = useState('')
 
   // Modal
@@ -279,9 +280,14 @@ export default function Financeiro() {
             active={tab === 'contratos'}
             onClick={() => setTab('contratos')}
           />
+          <TabPill
+            label="📊 DRE"
+            active={tab === 'dre'}
+            onClick={() => setTab('dre')}
+          />
         </div>
 
-        {tab !== 'reembolsos' && (
+        {tab !== 'reembolsos' && tab !== 'dre' && (
           <div className="flex items-center gap-2 bg-surface-2 rounded-pill px-3.5 py-1.5 border border-border flex-1 min-w-[220px]">
             <IconSearch width={14} height={14} />
             <input
@@ -315,6 +321,12 @@ export default function Financeiro() {
           socios={socios}
           saidasPessoais={saidasPessoais}
           onChange={load}
+        />
+      ) : tab === 'dre' ? (
+        <DREView
+          parcelas={parcelas}
+          movimentacoes={movimentacoes}
+          contratos={contratos}
         />
       ) : (
         <ContratosTabela

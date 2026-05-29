@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import MetricCard from '../components/MetricCard.jsx'
+import BriefingDiario from '../components/BriefingDiario.jsx'
 import { IconCheck, IconClock, IconPlus } from '../components/Icons.jsx'
 import { fmtBRL, monthRange } from '../lib/formatters'
 
@@ -119,6 +120,9 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6">
+      {/* Briefing Diário */}
+      <BriefingDiario />
+
       {/* KPIs */}
       <section>
         <div className="flex items-center justify-between mb-4">

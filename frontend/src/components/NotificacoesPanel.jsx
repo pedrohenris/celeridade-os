@@ -1,0 +1,234 @@
+/**
+ * NotificacoesPanel.jsx — Painel de notificações persistentes com badge no Topbar.
+ * Lê da tabela `notificacoes` em tempo real via Supabase Realtime.
+ */
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { supabase } from '../lib/supabase'
+import { useAuth } from '../hooks/useAuth.jsx'
+import { IconBell } from './Icons.jsx'
+
+function fmtRel(iso) {
+  if (!iso) return ''
+  const diff = Date.now() - new Date(iso).getTime()
+  const min = Math.floor(diff / 60_000)
+  if (min < 1)  return 'agora'
+  if (min < 60) return `${min}m`
+  const h = Math.floor(min / 60)
+  if (h < 24)   return `${h}h`
+  return `${Math.floor(h / 24)}d`
+}
+
+const TIPO_ICON = {
+  tarefa_atribuida:  { icon: '📋', color: '#7C3AED' },
+  tarefa_vencendo:   { icon: '⏰', color: '#E2445C' },
+  followup_vencendo: { icon: '📞', color: '#FDAB3D' },
+  lead_transferido:  { icon: '🎯', color: '#3B82F6' },
+  mencao:            { icon: '💬', color: '#14B8A6' },
+  deal_fechado:      { icon: '🎉', color: '#00C875' },
+  deal_perdido:      { icon: '❌', color: '#E2445C' },
+  default:           { icon: '🔔', color: '#94A3B8' },
+}
+
+export default function NotificacoesPanel() {
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const panelRef = useRef(null)
+
+  const [open, setOpen] = useState(false)
+  const [notifs, setNotifs] = useState([])
+  const [loading, setLoading] = useState(true)
+
+  const naoLidas = notifs.filter(n => !n.lida).length
+
+  // Carrega notificações
+  async function load() {
+    if (!user?.id) return
+    setLoading(true)
+    const { data } = await supabase
+      .from('notificacoes')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(40)
+    setNotifs(data ?? [])
+    setLoading(false)
+  }
+
+  useEffect(() => { load() }, [user?.id])
+
+  // Realtime — ouve novas notificações do usuário atual
+  useEffect(() => {
+    if (!user?.id) return
+    const channel = supabase
+      .channel(`notifs:${user.id}`)
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'notificacoes',
+        filter: `user_id=eq.${user.id}`,
+      }, payload => {
+        setNotifs(prev => [payload.new, ...prev])
+      })
+      .subscribe()
+    return () => { supabase.removeChannel(channel) }
+  }, [user?.id])
+
+  // Fecha ao clicar fora
+  useEffect(() => {
+    if (!open) return
+    function handleClick(e) {
+      if (panelRef.current && !panelRef.current.contains(e.target)) setOpen(false)
+    }
+    window.addEventListener('mousedown', handleClick)
+    return () => window.removeEventListener('mousedown', handleClick)
+  }, [open])
+
+  async function marcarTodasLidas() {
+    if (!user?.id) return
+    await supabase.from('notificacoes').update({ lida: true })
+      .eq('user_id', user.id).eq('lida', false)
+    setNotifs(prev => prev.map(n => ({ ...n, lida: true })))
+  }
+
+  async function handleClick(notif) {
+    // Marca como lida
+    if (!notif.lida) {
+      await supabase.from('notificacoes').update({ lida: true }).eq('id', notif.id)
+      setNotifs(prev => prev.map(n => n.id === notif.id ? { ...n, lida: true } : n))
+    }
+    // Navega
+    if (notif.link) { navigate(notif.link); setOpen(false) }
+  }
+
+  const info = (tipo) => TIPO_ICON[tipo] ?? TIPO_ICON.default
+
+  return (
+    <div ref={panelRef} style={{ position: 'relative' }}>
+      {/* Botão sino */}
+      <button
+        onClick={() => setOpen(v => !v)}
+        aria-label="Notificações"
+        style={{
+          position: 'relative',
+          minWidth: 44, minHeight: 44, borderRadius: '50%',
+          border: `1px solid ${open ? '#3B82F6' : '#E2E8F0'}`,
+          backgroundColor: open ? '#EFF6FF' : '#FFFFFF',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          cursor: 'pointer', transition: 'all 0.12s',
+          color: open ? '#3B82F6' : '#94A3B8',
+        }}
+      >
+        <IconBell width={15} height={15} />
+        {naoLidas > 0 && (
+          <span style={{
+            position: 'absolute', top: 6, right: 6,
+            minWidth: 16, height: 16, borderRadius: 100,
+            background: '#E2445C', color: '#fff',
+            fontSize: 10, fontWeight: 700,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            padding: '0 4px', border: '2px solid #fff',
+          }}>
+            {naoLidas > 99 ? '99+' : naoLidas}
+          </span>
+        )}
+      </button>
+
+      {/* Painel dropdown */}
+      {open && (
+        <div style={{
+          position: 'absolute', top: 52, right: 0, zIndex: 300,
+          width: 360, maxHeight: '80vh',
+          background: '#fff', border: '1px solid #E2E8F0',
+          borderRadius: 16, boxShadow: '0 8px 32px rgba(15,23,42,0.12)',
+          overflow: 'hidden', display: 'flex', flexDirection: 'column',
+          fontFamily: 'Inter, sans-serif',
+        }}>
+          {/* Header */}
+          <div style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            padding: '14px 16px 10px', borderBottom: '1px solid #F1F5F9',
+          }}>
+            <div style={{ fontSize: 14, fontWeight: 700, color: '#0F172A' }}>
+              Notificações
+              {naoLidas > 0 && (
+                <span style={{
+                  marginLeft: 8, fontSize: 11, fontWeight: 700,
+                  background: '#EFF6FF', color: '#3B82F6',
+                  borderRadius: 100, padding: '1px 7px',
+                }}>{naoLidas} novas</span>
+              )}
+            </div>
+            {naoLidas > 0 && (
+              <button
+                onClick={marcarTodasLidas}
+                style={{ fontSize: 11, color: '#3B82F6', cursor: 'pointer', border: 'none', background: 'none', padding: 0 }}
+              >
+                Marcar todas como lidas
+              </button>
+            )}
+          </div>
+
+          {/* Lista */}
+          <div style={{ overflowY: 'auto', flex: 1 }}>
+            {loading ? (
+              <div style={{ padding: '24px 16px', textAlign: 'center', color: '#94A3B8', fontSize: 13 }}>
+                Carregando…
+              </div>
+            ) : notifs.length === 0 ? (
+              <div style={{ padding: '40px 16px', textAlign: 'center' }}>
+                <div style={{ fontSize: 32, marginBottom: 8 }}>🔔</div>
+                <div style={{ color: '#94A3B8', fontSize: 13 }}>Sem notificações por enquanto.</div>
+              </div>
+            ) : (
+              notifs.map(n => {
+                const { icon, color } = info(n.tipo)
+                return (
+                  <button
+                    key={n.id}
+                    onClick={() => handleClick(n)}
+                    style={{
+                      width: '100%', display: 'flex', gap: 12, padding: '10px 16px',
+                      textAlign: 'left', cursor: 'pointer', border: 'none',
+                      background: n.lida ? 'transparent' : '#F0F7FF',
+                      borderBottom: '1px solid #F1F5F9',
+                      transition: 'background 0.12s',
+                    }}
+                    onMouseEnter={e => { e.currentTarget.style.background = '#F8FAFC' }}
+                    onMouseLeave={e => { e.currentTarget.style.background = n.lida ? 'transparent' : '#F0F7FF' }}
+                  >
+                    <div style={{
+                      width: 34, height: 34, borderRadius: 10, flexShrink: 0,
+                      background: `${color}18`,
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      fontSize: 16,
+                    }}>{icon}</div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{
+                        fontSize: 12, fontWeight: n.lida ? 500 : 700,
+                        color: '#0F172A', marginBottom: 2,
+                        overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                      }}>{n.titulo}</div>
+                      {n.descricao && (
+                        <div style={{
+                          fontSize: 11, color: '#64748B',
+                          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                        }}>{n.descricao}</div>
+                      )}
+                      <div style={{ fontSize: 10, color: '#94A3B8', marginTop: 2 }}>
+                        {fmtRel(n.created_at)}
+                      </div>
+                    </div>
+                    {!n.lida && (
+                      <div style={{ width: 7, height: 7, borderRadius: '50%', background: '#3B82F6', marginTop: 6, flexShrink: 0 }} />
+                    )}
+                  </button>
+                )
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

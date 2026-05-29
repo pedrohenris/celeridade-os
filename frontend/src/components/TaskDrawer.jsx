@@ -4,6 +4,7 @@ import TaskFormDetalhes from './TaskFormDetalhes.jsx'
 import DocumentoEditor from './DocumentoEditor.jsx'
 import TaskAnexos from './TaskAnexos.jsx'
 import TaskLinks from './TaskLinks.jsx'
+import ComentarioThread from './ComentarioThread.jsx'
 import { IconX } from './Icons.jsx'
 
 // Drawer lateral para edição completa de task.
@@ -17,7 +18,7 @@ export default function TaskDrawer({
   sprints = [],
   initialStatus,
 }) {
-  const [aba, setAba] = useState('detalhes') // 'detalhes' | 'workspace'
+  const [aba, setAba] = useState('detalhes') // 'detalhes' | 'workspace' | 'comentarios'
   const [workspace, setWorkspace] = useState(null)
   const [modo, setModo] = useState('documento')
   const [loadingWs, setLoadingWs] = useState(false)
@@ -112,6 +113,13 @@ export default function TaskDrawer({
             disabled={!isEdit}
             title={!isEdit ? 'Salve a task primeiro' : undefined}
           />
+          <TabBtn
+            label="💬 Comentários"
+            active={aba === 'comentarios'}
+            onClick={() => setAba('comentarios')}
+            disabled={!isEdit}
+            title={!isEdit ? 'Salve a task primeiro' : undefined}
+          />
         </div>
 
         {/* Conteúdo */}
@@ -132,6 +140,10 @@ export default function TaskDrawer({
                 }}
                 onRequestClose={onClose}
               />
+            </div>
+          ) : aba === 'comentarios' ? (
+            <div className="p-5 overflow-y-auto flex-1">
+              <ComentarioThread entidadeTipo="task" entidadeId={taskId} />
             </div>
           ) : (
             <WorkspaceArea

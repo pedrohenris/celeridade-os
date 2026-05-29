@@ -3,6 +3,7 @@ import Modal from './Modal.jsx'
 import ConfirmModal from './ConfirmModal.jsx'
 import AgendarFollowupModal from './AgendarFollowupModal.jsx'
 import LeadTimeline from './LeadTimeline.jsx'
+import ComentarioThread from './ComentarioThread.jsx'
 import { supabase } from '../lib/supabase'
 import { calcLeadScore, scoreColor, scoreLabel, formatWhatsAppUrl } from '../lib/leadScore.js'
 
@@ -21,7 +22,7 @@ const PRODUTOS = ['SHIFT', 'IGNITE', 'OS', 'EDU']
 // Props: open, onClose, onSaved, lead (opcional), deal (opcional), initialOwner (UUID), pipeline (string)
 export default function LeadModal({ open, onClose, onSaved, lead, deal, initialOwner, pipeline = 'Principal' }) {
   const isEdit = Boolean(lead?.id)
-  const [activeTab, setActiveTab] = useState('dados') // 'dados' | 'atividades'
+  const [activeTab, setActiveTab] = useState('dados') // 'dados' | 'atividades' | 'comentarios'
 
   // Score calculado a partir do lead atual
   const score = isEdit ? calcLeadScore(lead, deal) : null
@@ -246,6 +247,7 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
           {[
             { key: 'dados', label: '📋 Dados' },
             { key: 'atividades', label: '📅 Atividades' },
+            { key: 'comentarios', label: '💬 Comentários' },
           ].map(t => (
             <button
               key={t.key}
@@ -267,6 +269,8 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
       {/* Aba Atividades */}
       {isEdit && activeTab === 'atividades' ? (
         <LeadTimeline lead={lead} />
+      ) : isEdit && activeTab === 'comentarios' ? (
+        <ComentarioThread entidadeTipo="lead" entidadeId={lead?.id} />
       ) : (
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-2 gap-3">

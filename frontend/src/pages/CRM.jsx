@@ -7,12 +7,15 @@ import LeadModal from '../components/LeadModal.jsx'
 import FecharDealModal from '../components/FecharDealModal.jsx'
 import GerenciarFunisModal from '../components/GerenciarFunisModal.jsx'
 import GerenciarProdutosModal from '../components/GerenciarProdutosModal.jsx'
+import ImportLeadsModal from '../components/ImportLeadsModal.jsx'
+import DashboardVendas from '../components/DashboardVendas.jsx'
 import MetricCard from '../components/MetricCard.jsx'
 import ConfirmModal from '../components/ConfirmModal.jsx'
 import { IconPlus, IconSearch } from '../components/Icons.jsx'
 
 import { fmtBRL, monthRange } from '../lib/formatters'
 import { toast } from '../lib/toast'
+import { registrarAtividade } from '../lib/leadScore.js'
 
 export default function CRM() {
   const { user, isAdmin, isSocio, isVendedor, isDiretora, isPrivileged } = useAuth()
@@ -42,10 +45,32 @@ export default function CRM() {
 
   // Modal de perda de lead (substitui prompt() nativo)
   const [lostModal, setLostModal] = useState({ open: false, lead: null, motivo: '', loading: false })
+  // Novos modais
+  const [importModal, setImportModal]         = useState(false)
+  const [crmView, setCrmView]                 = useState('pipeline') // 'pipeline' | 'dashboard'
+  // Atividades para cálculo de nudges (leads sem contato)
+  const [ultimasAtividades, setUltimasAtividades] = useState({}) // lead_id → last created_at
 
   useEffect(() => {
     load()
   }, [user?.id])
+
+  // Carrega última atividade por lead (para nudges)
+  useEffect(() => {
+    async function loadAtividades() {
+      const { data } = await supabase
+        .from('lead_atividades')
+        .select('lead_id, created_at')
+        .order('created_at', { ascending: false })
+      if (!data) return
+      const mapa = {}
+      for (const a of data) {
+        if (!mapa[a.lead_id]) mapa[a.lead_id] = a.created_at
+      }
+      setUltimasAtividades(mapa)
+    }
+    loadAtividades()
+  }, [leads.length])
 
   async function load() {
     if (!user) return
@@ -167,10 +192,19 @@ export default function CRM() {
     if (error) {
       console.error(error)
       toast.error(`Falha ao mover lead: ${error.message}`)
-      // Rollback otimista
       setLeads((prev) =>
         prev.map((l) => (l.id === lead.id ? { ...l, status: prevStatus } : l)),
       )
+    } else {
+      // Registrar atividade na timeline
+      await registrarAtividade(supabase, {
+        leadId: lead.id,
+        tipo: 'status_change',
+        descricao: `Status alterado de "${prevStatus}" para "${novoStatus}"`,
+        meta: { de: prevStatus, para: novoStatus },
+        userId: user?.id,
+      })
+      setUltimasAtividades(prev => ({ ...prev, [lead.id]: new Date().toISOString() }))
     }
   }
 
@@ -223,6 +257,17 @@ export default function CRM() {
     }
   }
 
+  // Nudges: leads sem atividade há 5+ dias (só ativos, não fechados/perdidos)
+  const nudges = useMemo(() => {
+    const cincoAgo = Date.now() - 5 * 86_400_000
+    return leadsFiltrados.filter(l => {
+      if (l.status === 'fechado' || l.status === 'perdido') return false
+      const ultima = ultimasAtividades[l.id]
+      if (!ultima) return new Date(l.created_at).getTime() < cincoAgo
+      return new Date(ultima).getTime() < cincoAgo
+    })
+  }, [leadsFiltrados, ultimasAtividades])
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -233,22 +278,38 @@ export default function CRM() {
             Pipeline de vendas — arraste para mover entre etapas. Fechar dispara automação.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap justify-end">
+          {/* Toggle pipeline / dashboard */}
+          <div className="flex gap-1 p-0.5 bg-surface-2 border border-border rounded-input">
+            {[
+              { key: 'pipeline', label: '⬛ Pipeline' },
+              { key: 'dashboard', label: '📊 Dashboard' },
+            ].map(v => (
+              <button
+                key={v.key}
+                onClick={() => setCrmView(v.key)}
+                className={[
+                  'px-3 py-1 rounded-input text-[12px] font-semibold transition-all',
+                  crmView === v.key ? 'bg-surface text-blue shadow-sm' : 'text-gray hover:text-white',
+                ].join(' ')}
+              >{v.label}</button>
+            ))}
+          </div>
+
           {(isAdmin || isSocio || isDiretora) && (
             <>
-              <button
-                className="btn-secondary text-[12px] px-3 py-1.5"
-                onClick={() => setFunisModal(true)}
-              >
+              <button className="btn-secondary text-[12px] px-3 py-1.5" onClick={() => setFunisModal(true)}>
                 ⚙️ Pipelines
               </button>
               {(isAdmin || isSocio) && (
-                <button
-                  className="btn-secondary text-[12px] px-3 py-1.5"
-                  onClick={() => setProdutosModal(true)}
-                >
-                  📦 Produtos
-                </button>
+                <>
+                  <button className="btn-secondary text-[12px] px-3 py-1.5" onClick={() => setProdutosModal(true)}>
+                    📦 Produtos
+                  </button>
+                  <button className="btn-secondary text-[12px] px-3 py-1.5" onClick={() => setImportModal(true)}>
+                    📥 Importar CSV
+                  </button>
+                </>
               )}
             </>
           )}
@@ -376,8 +437,44 @@ export default function CRM() {
         </div>
       )}
 
+      {/* 🔔 Nudges: leads sem contato há 5+ dias */}
+      {nudges.length > 0 && crmView === 'pipeline' && (
+        <div className="flex items-start gap-3 p-3 rounded-card border border-yellow/40 bg-yellow/10">
+          <span className="text-lg shrink-0">⏰</span>
+          <div className="flex-1 min-w-0">
+            <div className="text-[13px] font-semibold text-yellow mb-0.5">
+              {nudges.length} lead{nudges.length > 1 ? 's' : ''} sem contato há 5+ dias
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {nudges.slice(0, 8).map(l => (
+                <button
+                  key={l.id}
+                  onClick={() => setLeadModal({ open: true, lead: l })}
+                  className="text-[11px] px-2 py-0.5 rounded-full border border-yellow/40 text-yellow hover:bg-yellow/20 transition-colors"
+                >
+                  {l.nome}{l.empresa ? ` · ${l.empresa}` : ''}
+                </button>
+              ))}
+              {nudges.length > 8 && (
+                <span className="text-[11px] text-yellow/70">+{nudges.length - 8} mais</span>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Dashboard de Vendas */}
+      {crmView === 'dashboard' && (
+        <DashboardVendas
+          leads={leads}
+          deals={deals}
+          funis={funis}
+          pipeline={pipelineAtivo}
+        />
+      )}
+
       {/* Pipeline */}
-      {loading ? (
+      {crmView === 'pipeline' && (loading ? (
         <div className="flex gap-4">
           {[0, 1, 2, 3, 4, 5].map((i) => (
             <div key={i} className="card w-[280px] h-[400px] animate-pulse shrink-0" />
@@ -394,9 +491,16 @@ export default function CRM() {
           onCloseRequest={handleCloseRequest}
           onLostRequest={handleLostRequest}
         />
-      )}
+      ))}
 
       {/* Modais */}
+      <ImportLeadsModal
+        open={importModal}
+        onClose={() => setImportModal(false)}
+        onImported={load}
+        pipeline={pipelineAtivo}
+      />
+
       <LeadModal
         open={leadModal.open}
         lead={leadModal.lead}

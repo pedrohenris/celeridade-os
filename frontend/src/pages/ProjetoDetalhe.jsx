@@ -6,6 +6,7 @@ import KanbanBoard from '../components/KanbanBoard.jsx'
 import TaskDrawer from '../components/TaskDrawer.jsx'
 import SprintModal from '../components/SprintModal.jsx'
 import ProjetoModal from '../components/ProjetoModal.jsx'
+import EquipeProjeto from '../components/EquipeProjeto.jsx'
 import { IconPlus } from '../components/Icons.jsx'
 
 // Lazy load das abas pesadas (Financeiro / Miro Board)
@@ -41,6 +42,7 @@ const ABAS = [
   { key: 'cotacoes',   label: 'Cotações',    emoji: '📊' },
   { key: 'pagamentos', label: 'Pagamentos',  emoji: '📅' },
   { key: 'roadmap',    label: 'Roadmap',     emoji: '🗺️' },
+  { key: 'equipe',     label: 'Equipe',      emoji: '👥' },
   { key: 'miro',       label: 'Celeridade Board',  emoji: '🎨' },
 ]
 
@@ -243,6 +245,10 @@ export default function ProjetoDetalhe() {
         <Suspense fallback={<TabLoader />}>
           <RoadmapTimeline projetoId={id} projetoNome={projeto.nome} projetoCliente={projeto.cliente} />
         </Suspense>
+      )}
+
+      {aba === 'equipe' && (
+        <EquipeProjeto projetoId={id} />
       )}
 
       {aba === 'miro' && (

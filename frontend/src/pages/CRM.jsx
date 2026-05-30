@@ -9,6 +9,7 @@ import GerenciarFunisModal from '../components/GerenciarFunisModal.jsx'
 import GerenciarProdutosModal from '../components/GerenciarProdutosModal.jsx'
 import ImportLeadsModal from '../components/ImportLeadsModal.jsx'
 import DashboardVendas from '../components/DashboardVendas.jsx'
+import GerenciarAutomacoesModal from '../components/GerenciarAutomacoesModal.jsx'
 import MetricCard from '../components/MetricCard.jsx'
 import ConfirmModal from '../components/ConfirmModal.jsx'
 import { IconPlus, IconSearch } from '../components/Icons.jsx'
@@ -16,6 +17,8 @@ import { IconPlus, IconSearch } from '../components/Icons.jsx'
 import { fmtBRL, monthRange } from '../lib/formatters'
 import { toast } from '../lib/toast'
 import { registrarAtividade } from '../lib/leadScore.js'
+import { exportarLeads } from '../lib/exportar.js'
+import { aplicarAutomacoes } from '../lib/automacoes.js'
 
 export default function CRM() {
   const { user, isAdmin, isSocio, isVendedor, isDiretora, isPrivileged } = useAuth()
@@ -47,6 +50,7 @@ export default function CRM() {
   const [lostModal, setLostModal] = useState({ open: false, lead: null, motivo: '', loading: false })
   // Novos modais
   const [importModal, setImportModal]         = useState(false)
+  const [automacoesModal, setAutomacoesModal] = useState(false)
   const [crmView, setCrmView]                 = useState('pipeline') // 'pipeline' | 'dashboard'
   // Atividades para cálculo de nudges (leads sem contato)
   const [ultimasAtividades, setUltimasAtividades] = useState({}) // lead_id → last created_at
@@ -205,6 +209,16 @@ export default function CRM() {
         userId: user?.id,
       })
       setUltimasAtividades(prev => ({ ...prev, [lead.id]: new Date().toISOString() }))
+
+      // Dispara automações (Workflow Builder)
+      const n = await aplicarAutomacoes({
+        gatilho: 'lead_status_change',
+        lead: { ...lead, status: novoStatus },
+        de: prevStatus,
+        para: novoStatus,
+        userId: user?.id,
+      })
+      if (n > 0) toast.success(`${n} automação(ões) executada(s)`)
     }
   }
 
@@ -301,6 +315,9 @@ export default function CRM() {
               <button className="btn-secondary text-[12px] px-3 py-1.5" onClick={() => setFunisModal(true)}>
                 ⚙️ Pipelines
               </button>
+              <button className="btn-secondary text-[12px] px-3 py-1.5" onClick={() => setAutomacoesModal(true)}>
+                🤖 Automações
+              </button>
               {(isAdmin || isSocio) && (
                 <>
                   <button className="btn-secondary text-[12px] px-3 py-1.5" onClick={() => setProdutosModal(true)}>
@@ -311,6 +328,13 @@ export default function CRM() {
                   </button>
                 </>
               )}
+              <button
+                className="btn-secondary text-[12px] px-3 py-1.5"
+                onClick={() => exportarLeads(leadsFiltrados, dealsByLead)}
+                title="Exportar leads filtrados para CSV/Excel"
+              >
+                ⬇ Exportar
+              </button>
             </>
           )}
           <button className="btn-primary" onClick={() => setLeadModal({ open: true, lead: null, initialOwner: isVendedor ? user?.id : undefined })}>
@@ -499,6 +523,11 @@ export default function CRM() {
         onClose={() => setImportModal(false)}
         onImported={load}
         pipeline={pipelineAtivo}
+      />
+
+      <GerenciarAutomacoesModal
+        open={automacoesModal}
+        onClose={() => setAutomacoesModal(false)}
       />
 
       <LeadModal

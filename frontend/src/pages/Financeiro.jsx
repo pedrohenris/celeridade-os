@@ -8,6 +8,7 @@ import ReembolsosPainel from '../components/ReembolsosPainel.jsx'
 import ContratosTabela from '../components/ContratosTabela.jsx'
 import MovimentacaoModal from '../components/MovimentacaoModal.jsx'
 import DREView from '../components/DREView.jsx'
+import { exportarMovimentacoes } from '../lib/exportar.js'
 import { IconPlus, IconSearch } from '../components/Icons.jsx'
 
 export default function Financeiro() {
@@ -224,6 +225,13 @@ export default function Financeiro() {
           </p>
         </div>
         <div className="flex gap-2">
+          <button
+            className="btn-secondary"
+            onClick={() => exportarMovimentacoes(movimentacoes, sociosById)}
+            title="Exportar movimentações para CSV/Excel"
+          >
+            ⬇ Exportar
+          </button>
           <button className="btn-secondary" onClick={abrirNovaEntrada}>
             <IconPlus width={14} height={14} /> Entrada
           </button>

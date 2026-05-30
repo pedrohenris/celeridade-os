@@ -8,6 +8,39 @@ import Lightbox from 'yet-another-react-lightbox'
 import 'yet-another-react-lightbox/styles.css'
 import { createEvent, updateEvent, deleteEvent } from '../lib/googleCalendar.js'
 import { publishIGPhoto, publishIGReel, getIGInsights } from '../lib/metaGraph.js'
+import { gerarCopyIA } from '../lib/iaMarketing.js'
+import { toast } from '../lib/toast'
+
+// Botão "✨ Gerar com IA" — chama a Edge Function e devolve o texto via onResult
+function BotaoIA({ campo, local, onResult, tom }) {
+  const [loading, setLoading] = useState(false)
+  async function gerar() {
+    if (!local?.titulo) { toast.error('Preencha o título primeiro — a IA usa ele como base.'); return }
+    setLoading(true)
+    try {
+      const texto = await gerarCopyIA({
+        campo,
+        titulo: local.titulo,
+        tipo: local.tipo,
+        canal: local.canal,
+        pilar: local.pilar,
+        tom,
+      })
+      if (texto) { onResult(texto); toast.success('Gerado com IA ✨') }
+    } catch (e) {
+      toast.error(e.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+  return (
+    <button type="button" onClick={gerar} disabled={loading}
+      className="text-[11px] font-semibold px-2 py-0.5 rounded-full border transition-colors disabled:opacity-50"
+      style={{ borderColor: '#7C3AED55', color: '#7C3AED', background: '#7C3AED10' }}>
+      {loading ? '✨ Gerando…' : '✨ Gerar com IA'}
+    </button>
+  )
+}
 
 // ─── constantes ──────────────────────────────────────────────────────────────
 const TIPOS = ['post','reels','stories','carrossel','video_curto','video_longo','email','artigo']
@@ -63,7 +96,21 @@ function useFieldSave(conteudoId, field, initialValue, delay = 900) {
     }, delay)
   }, [conteudoId, field, delay])
 
-  return { val, onChange, status }
+  // Define o valor programaticamente (ex: geração por IA) e salva já, sem debounce/guard
+  const setValue = useCallback((newVal) => {
+    setVal(newVal)
+    mounted.current = true
+    if (!conteudoId) return
+    clearTimeout(timer.current)
+    setStatus('saving')
+    ;(async () => {
+      const { error } = await supabase.from('conteudos').update({ [field]: newVal || null, updated_at: new Date().toISOString() }).eq('id', conteudoId)
+      setStatus(error ? 'error' : 'saved')
+      if (!error) setTimeout(() => setStatus('idle'), 2000)
+    })()
+  }, [conteudoId, field])
+
+  return { val, onChange, status, setValue }
 }
 
 // ─── componente principal ────────────────────────────────────────────────────
@@ -356,14 +403,20 @@ function ProducaoTab({ local, setLocal, conteudoId, isEdit, savingMeta, onSalvar
           <div className="label-uppercase text-blue-light">Roteiro e Copy</div>
 
           <div>
-            <label className="label-uppercase block mb-2">Roteiro completo</label>
+            <div className="flex items-center justify-between mb-2">
+              <label className="label-uppercase">Roteiro completo</label>
+              <BotaoIA campo="roteiro" local={local} onResult={roteiro.setValue} />
+            </div>
             <p className="text-[10px] text-gray mb-2">Estrutura do vídeo ou conteúdo</p>
             <textarea className="input min-h-[140px] font-mono text-[12px]" value={roteiro.val} onChange={roteiro.onChange}
               placeholder={'0:00 — Gancho\n0:15 — Desenvolvimento\n0:45 — CTA'} />
           </div>
 
           <div>
-            <label className="label-uppercase block mb-2">Copy / Narração principal</label>
+            <div className="flex items-center justify-between mb-2">
+              <label className="label-uppercase">Copy / Narração principal</label>
+              <BotaoIA campo="copy" local={local} onResult={copy.setValue} />
+            </div>
             <textarea className="input min-h-[100px]" value={copy.val} onChange={copy.onChange}
               placeholder="Texto principal ou narração…" />
           </div>
@@ -371,15 +424,21 @@ function ProducaoTab({ local, setLocal, conteudoId, isEdit, savingMeta, onSalvar
           <div>
             <div className="flex items-center justify-between mb-2">
               <label className="label-uppercase">Legenda final</label>
-              <button type="button" onClick={() => navigator.clipboard.writeText(legenda.val)}
-                className="text-[11px] text-blue-light hover:underline">Copiar</button>
+              <div className="flex items-center gap-2">
+                <BotaoIA campo="legenda" local={local} onResult={legenda.setValue} />
+                <button type="button" onClick={() => { navigator.clipboard.writeText(legenda.val); toast.success('Legenda copiada') }}
+                  className="text-[11px] text-blue-light hover:underline">Copiar</button>
+              </div>
             </div>
             <textarea className="input min-h-[80px]" value={legenda.val} onChange={legenda.onChange}
               placeholder="Legenda com emojis e hashtags para publicar…" />
           </div>
 
           <div>
-            <label className="label-uppercase block mb-2">Hashtags</label>
+            <div className="flex items-center justify-between mb-2">
+              <label className="label-uppercase">Hashtags</label>
+              <BotaoIA campo="hashtags" local={local} onResult={hashtags.setValue} />
+            </div>
             <input className="input" value={hashtags.val} onChange={hashtags.onChange}
               placeholder="#ia #chatgpt #empreendedorismo…" />
             {hashtags.val && (

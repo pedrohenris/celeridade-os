@@ -116,7 +116,7 @@ export default function PipelineBoard({
               onDragOver={(e) => handleDragOver(e, col.key)}
               onDrop={(e) => handleDrop(e, col.key)}
               className={[
-                'rounded-card border transition-colors w-[280px] shrink-0',
+                'rounded-card border transition-colors w-[86vw] max-w-[300px] sm:w-[280px] shrink-0',
                 isTarget ? 'border-blue bg-blue/5' : 'border-border bg-surface',
               ].join(' ')}
             >
@@ -129,10 +129,10 @@ export default function PipelineBoard({
                 </div>
                 <button
                   onClick={() => onAddLead?.(col.key)}
-                  className="text-gray hover:text-white transition-colors"
+                  className="text-gray hover:text-white transition-colors p-2 -m-1 min-w-[40px] min-h-[40px] flex items-center justify-center"
                   title="Novo lead"
                 >
-                  <IconPlus width={14} height={14} />
+                  <IconPlus width={16} height={16} />
                 </button>
               </div>
 

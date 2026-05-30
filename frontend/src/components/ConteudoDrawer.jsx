@@ -837,13 +837,15 @@ function PosTab({ conteudo, local, setLocal, onSalvarLink, onSalvarKPI, onSaved,
       {/* ── Link do post ──────────────────────────────────────────────────── */}
       <div className="space-y-3">
         <div className="label-uppercase text-blue-light">Link do post</div>
-        <div className="flex gap-2">
+        <div className="flex flex-col sm:flex-row gap-2">
           <input className="input flex-1" placeholder="https://instagram.com/p/..." value={link}
             onChange={e => setLink(e.target.value)} />
-          <button onClick={handleLinkSave} disabled={savingLink} className="btn-primary whitespace-nowrap">
-            {savingLink ? 'Salvando…' : 'Salvar'}
-          </button>
-          {link && <a href={link} target="_blank" rel="noreferrer" className="btn-secondary whitespace-nowrap">Abrir</a>}
+          <div className="flex gap-2">
+            <button onClick={handleLinkSave} disabled={savingLink} className="btn-primary whitespace-nowrap flex-1 sm:flex-none">
+              {savingLink ? 'Salvando…' : 'Salvar'}
+            </button>
+            {link && <a href={link} target="_blank" rel="noreferrer" className="btn-secondary whitespace-nowrap flex-1 sm:flex-none text-center">Abrir</a>}
+          </div>
         </div>
         {local?.data_postagem_real && (
           <div className="text-[11px] text-gray">Postado em: {fmtData(local.data_postagem_real)}</div>

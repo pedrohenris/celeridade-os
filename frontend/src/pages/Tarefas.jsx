@@ -230,7 +230,7 @@ export default function Tarefas() {
             <button
               onClick={() => setVisualizacao('lista')}
               className={[
-                'px-3 py-1.5 rounded-md text-[12px] font-semibold transition-all flex items-center gap-1.5',
+                'px-3 py-2 rounded-md text-[12px] font-semibold transition-all flex items-center gap-1.5',
                 visualizacao === 'lista' ? 'bg-surface text-white shadow-sm' : 'text-gray hover:text-white',
               ].join(' ')}
             >
@@ -239,7 +239,7 @@ export default function Tarefas() {
             <button
               onClick={() => setVisualizacao('kanban')}
               className={[
-                'px-3 py-1.5 rounded-md text-[12px] font-semibold transition-all flex items-center gap-1.5',
+                'px-3 py-2 rounded-md text-[12px] font-semibold transition-all flex items-center gap-1.5',
                 visualizacao === 'kanban' ? 'bg-surface text-white shadow-sm' : 'text-gray hover:text-white',
               ].join(' ')}
             >
@@ -253,7 +253,7 @@ export default function Tarefas() {
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         <KpiBig label="Hoje"       valor={kpis.hoje}      cor="#3B82F6" emoji="☀️" />
         <KpiBig label="Semana"     valor={kpis.semana}    cor="#8B5CF6" emoji="📅" />
         <KpiBig label="Atrasadas"  valor={kpis.atrasadas} cor="#EF4444" emoji="⚠️" alerta={kpis.atrasadas > 0} />
@@ -273,7 +273,7 @@ export default function Tarefas() {
           />
           {isPrivileged && (
             <select
-              className="input text-[13px] w-auto"
+              className="input text-[13px] w-full sm:w-auto"
               value={filtroResp}
               onChange={e => setFiltroResp(e.target.value)}
             >

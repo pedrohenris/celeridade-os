@@ -38,6 +38,7 @@ const mesKey = (iso) => (iso ? iso.slice(0, 7) : null)
 
 export default function DREView({ parcelas = [], movimentacoes = [], contratos = [] }) {
   const meses = useMemo(() => ultimosMeses(6), [])
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 640
 
   const dados = useMemo(() => {
     const entradas = {}, saidas = {}
@@ -110,7 +111,7 @@ export default function DREView({ parcelas = [], movimentacoes = [], contratos =
   const doughnutOpts = {
     responsive: true, maintainAspectRatio: false,
     plugins: {
-      legend: { position: 'right', labels: { font: { size: 10 }, usePointStyle: true, pointStyle: 'circle', padding: 8 } },
+      legend: { position: isMobile ? 'bottom' : 'right', labels: { font: { size: 10 }, usePointStyle: true, pointStyle: 'circle', padding: 8 } },
       tooltip: { callbacks: { label: (ctx) => `${ctx.label}: ${fmtBRL(ctx.raw)}` } },
     },
     cutout: '60%',
@@ -176,7 +177,7 @@ export default function DREView({ parcelas = [], movimentacoes = [], contratos =
           {porCategoria.length === 0 ? (
             <div className="text-center text-gray text-[12px] py-10">Nenhuma saída registrada nos últimos 6 meses.</div>
           ) : (
-            <div style={{ height: 240 }}>
+            <div style={{ height: isMobile ? 320 : 240 }}>
               <Doughnut data={doughnutData} options={doughnutOpts} />
             </div>
           )}

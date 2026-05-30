@@ -53,7 +53,8 @@ export default function GerenciarUsuarios() {
         <div className="card h-40 animate-pulse" />
       ) : (
         <div className="card overflow-hidden">
-          <table className="w-full text-[13px]">
+          <div className="overflow-x-auto">
+          <table className="w-full text-[13px] min-w-[600px]">
             <thead className="bg-surface-2 text-gray">
               <tr>
                 <th className="text-left px-4 py-3 label-uppercase font-normal">Usuário</th>
@@ -106,6 +107,7 @@ export default function GerenciarUsuarios() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 

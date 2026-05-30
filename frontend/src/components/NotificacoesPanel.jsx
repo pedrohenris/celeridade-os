@@ -138,7 +138,7 @@ export default function NotificacoesPanel() {
       {open && (
         <div style={{
           position: 'absolute', top: 52, right: 0, zIndex: 300,
-          width: 360, maxHeight: '80vh',
+          width: 'min(360px, calc(100vw - 24px))', maxHeight: '80vh',
           background: '#fff', border: '1px solid #E2E8F0',
           borderRadius: 16, boxShadow: '0 8px 32px rgba(15,23,42,0.12)',
           overflow: 'hidden', display: 'flex', flexDirection: 'column',

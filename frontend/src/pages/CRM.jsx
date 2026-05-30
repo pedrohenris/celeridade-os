@@ -285,14 +285,14 @@ export default function CRM() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-col lg:flex-row lg:flex-wrap items-stretch lg:items-start justify-between gap-3">
         <div>
           <h2 className="font-display font-bold text-xl">CRM / Vendas</h2>
           <p className="text-sm text-gray">
             Pipeline de vendas — arraste para mover entre etapas. Fechar dispara automação.
           </p>
         </div>
-        <div className="flex items-center gap-2 flex-wrap justify-end">
+        <div className="flex items-center gap-2 flex-wrap lg:justify-end">
           {/* Toggle pipeline / dashboard */}
           <div className="flex gap-1 p-0.5 bg-surface-2 border border-border rounded-input">
             {[
@@ -303,7 +303,7 @@ export default function CRM() {
                 key={v.key}
                 onClick={() => setCrmView(v.key)}
                 className={[
-                  'px-3 py-1 rounded-input text-[12px] font-semibold transition-all',
+                  'px-3 py-2 rounded-input text-[12px] font-semibold transition-all',
                   crmView === v.key ? 'bg-surface text-blue shadow-sm' : 'text-gray hover:text-white',
                 ].join(' ')}
               >{v.label}</button>
@@ -312,32 +312,32 @@ export default function CRM() {
 
           {(isAdmin || isSocio || isDiretora) && (
             <>
-              <button className="btn-secondary text-[12px] px-3 py-1.5" onClick={() => setFunisModal(true)}>
-                ⚙️ Pipelines
+              <button className="btn-secondary text-[12px] px-3 py-2 min-h-[40px]" onClick={() => setFunisModal(true)} title="Pipelines">
+                ⚙️ <span className="hidden sm:inline">Pipelines</span>
               </button>
-              <button className="btn-secondary text-[12px] px-3 py-1.5" onClick={() => setAutomacoesModal(true)}>
-                🤖 Automações
+              <button className="btn-secondary text-[12px] px-3 py-2 min-h-[40px]" onClick={() => setAutomacoesModal(true)} title="Automações">
+                🤖 <span className="hidden sm:inline">Automações</span>
               </button>
               {(isAdmin || isSocio) && (
                 <>
-                  <button className="btn-secondary text-[12px] px-3 py-1.5" onClick={() => setProdutosModal(true)}>
-                    📦 Produtos
+                  <button className="btn-secondary text-[12px] px-3 py-2 min-h-[40px]" onClick={() => setProdutosModal(true)} title="Produtos">
+                    📦 <span className="hidden sm:inline">Produtos</span>
                   </button>
-                  <button className="btn-secondary text-[12px] px-3 py-1.5" onClick={() => setImportModal(true)}>
-                    📥 Importar CSV
+                  <button className="btn-secondary text-[12px] px-3 py-2 min-h-[40px]" onClick={() => setImportModal(true)} title="Importar CSV">
+                    📥 <span className="hidden sm:inline">Importar CSV</span>
                   </button>
                 </>
               )}
               <button
-                className="btn-secondary text-[12px] px-3 py-1.5"
+                className="btn-secondary text-[12px] px-3 py-2 min-h-[40px]"
                 onClick={() => exportarLeads(leadsFiltrados, dealsByLead)}
                 title="Exportar leads filtrados para CSV/Excel"
               >
-                ⬇ Exportar
+                ⬇ <span className="hidden sm:inline">Exportar</span>
               </button>
             </>
           )}
-          <button className="btn-primary" onClick={() => setLeadModal({ open: true, lead: null, initialOwner: isVendedor ? user?.id : undefined })}>
+          <button className="btn-primary min-h-[40px]" onClick={() => setLeadModal({ open: true, lead: null, initialOwner: isVendedor ? user?.id : undefined })}>
             <IconPlus width={14} height={14} /> Novo lead
           </button>
         </div>
@@ -406,7 +406,7 @@ export default function CRM() {
           />
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 flex-wrap">
           <span className="label-uppercase mr-1">Temperatura</span>
           {['todos', 'frio', 'morno', 'quente'].map((t) => (
             <FilterPill
@@ -418,7 +418,7 @@ export default function CRM() {
           ))}
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 flex-wrap">
           <span className="label-uppercase mr-1">Produto</span>
           <FilterPill
             label="Todos"

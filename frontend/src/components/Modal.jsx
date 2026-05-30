@@ -18,12 +18,12 @@ export default function Modal({ open, onClose, title, children, footer, size = '
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm overflow-y-auto"
       onMouseDown={(e) => { mouseDownOnBackdrop.current = e.target === e.currentTarget }}
       onClick={(e) => { if (e.target === e.currentTarget && mouseDownOnBackdrop.current) onClose?.(); mouseDownOnBackdrop.current = false }}
     >
       <div
-        className={`card w-full ${maxW} p-6 max-h-[90vh] overflow-y-auto`}
+        className={`card w-full ${maxW} p-4 sm:p-6 my-4 sm:my-0 max-h-[92vh] overflow-y-auto`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-5 gap-3">
@@ -45,7 +45,7 @@ export default function Modal({ open, onClose, title, children, footer, size = '
           </button>
         </div>
         <div>{children}</div>
-        {footer && <div className="mt-6 flex justify-end gap-2">{footer}</div>}
+        {footer && <div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">{footer}</div>}
       </div>
     </div>
   )

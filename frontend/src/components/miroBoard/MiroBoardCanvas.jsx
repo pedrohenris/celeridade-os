@@ -981,7 +981,7 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
       style={{ background: '#F8FAFC' }}>
 
       {/* ── Toolbar ────────────────────────────────────────────────────── */}
-      <div className="flex items-center gap-1 px-3 py-2 border-b border-border flex-wrap bg-surface">
+      <div className="flex items-center gap-1 px-3 py-2 border-b border-border overflow-x-auto lg:flex-wrap lg:overflow-visible bg-surface">
         {/* Tools */}
         {TOOLS.map((t) => (
           <button key={t.key} title={t.label}
@@ -1100,7 +1100,7 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
 
       {/* ── Painel contextual ──────────────────────────────────────────── */}
       {someSelected && (
-        <div className="flex items-center gap-2 px-3 py-2 border-b border-border bg-blue/5 flex-wrap">
+        <div className="flex items-center gap-2 px-3 py-2 border-b border-border bg-blue/5 overflow-x-auto lg:flex-wrap lg:overflow-visible">
           <span className="text-[11px] font-bold text-blue uppercase tracking-wider">
             {selectedIds.length > 1 ? `${selectedIds.length} selecionados` : selectedEl?.type ?? ''}
           </span>

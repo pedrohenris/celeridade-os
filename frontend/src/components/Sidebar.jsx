@@ -63,7 +63,7 @@ const GROUP_LABELS = {
   admin:     'Administração',
 }
 
-export default function Sidebar() {
+export default function Sidebar({ isMobile = false, mobileOpen = false, onClose }) {
   const { user, profile, role, signOut } = useAuth()
   const navigate = useNavigate()
 
@@ -82,16 +82,51 @@ export default function Sidebar() {
     ? profile.nome.split(' ').map(p => p[0]).slice(0, 2).join('').toUpperCase()
     : (user?.email ?? 'U').split('@')[0].slice(0, 2).toUpperCase()
 
+  // Estilo do container — coluna fixa no desktop, drawer deslizante no mobile
+  const asideStyle = isMobile
+    ? {
+        width: 270, minWidth: 270, height: '100vh',
+        position: 'fixed', top: 0, left: 0, zIndex: 200,
+        display: 'flex', flexDirection: 'column',
+        backgroundColor: '#FFFFFF', borderRight: '1px solid #E2E8F0',
+        fontFamily: 'Inter, sans-serif',
+        transform: mobileOpen ? 'translateX(0)' : 'translateX(-100%)',
+        transition: 'transform 0.25s ease', boxShadow: mobileOpen ? '4px 0 24px rgba(15,23,42,0.18)' : 'none',
+      }
+    : {
+        width: 250, minWidth: 250, height: '100vh', position: 'sticky', top: 0,
+        display: 'flex', flexDirection: 'column',
+        backgroundColor: '#FFFFFF', borderRight: '1px solid #E2E8F0',
+        fontFamily: 'Inter, sans-serif',
+      }
+
   return (
-    <aside style={{
-      width: 250, minWidth: 250, height: '100vh', position: 'sticky', top: 0,
-      display: 'flex', flexDirection: 'column',
-      backgroundColor: '#FFFFFF', borderRight: '1px solid #E2E8F0',
-      fontFamily: 'Inter, sans-serif',
-    }}>
+    <>
+      {/* Backdrop — só no mobile com drawer aberto */}
+      {isMobile && mobileOpen && (
+        <div
+          onClick={onClose}
+          style={{ position: 'fixed', inset: 0, zIndex: 199, background: 'rgba(15,23,42,0.45)', backdropFilter: 'blur(2px)' }}
+        />
+      )}
+
+    <aside style={asideStyle}>
 
       {/* Logo */}
-      <div style={{ padding: '18px 20px 14px', borderBottom: '1px solid #F1F5F9' }}>
+      <div style={{ padding: '18px 20px 14px', borderBottom: '1px solid #F1F5F9', position: 'relative' }}>
+        {/* Botão fechar — só no mobile */}
+        {isMobile && (
+          <button
+            onClick={onClose}
+            aria-label="Fechar menu"
+            style={{
+              position: 'absolute', top: 14, right: 14,
+              width: 32, height: 32, borderRadius: 8, border: '1px solid #E2E8F0',
+              background: '#fff', cursor: 'pointer', color: '#64748B',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, lineHeight: 1,
+            }}
+          >×</button>
+        )}
         <img
           src={LOGO_CELERIDADE_TEXTO}
           alt="Celeridade OS"
@@ -132,6 +167,7 @@ export default function Sidebar() {
               <NavLink
                 key={to}
                 to={to}
+                onClick={() => { if (isMobile) onClose?.() }}
                 style={({ isActive }) => ({
                   display: 'flex', alignItems: 'center', gap: 9,
                   padding: '8px 12px', borderRadius: 8, marginBottom: 1,
@@ -249,5 +285,6 @@ export default function Sidebar() {
         </div>
       </div>
     </aside>
+    </>
   )
 }

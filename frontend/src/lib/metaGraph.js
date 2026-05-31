@@ -126,6 +126,20 @@ export async function rehydrateMetaAccount(supabase, userId) {
   const expiresAt = data.expires_at ? new Date(data.expires_at).getTime() : 0
   if (expiresAt && expiresAt < Date.now()) return null   // token realmente expirado → reconectar
 
+  // Valida o token de verdade na Meta — pode ter sido invalidado (troca de senha, etc.)
+  // mesmo com expires_at no futuro.
+  try {
+    const r = await fetch(`${IG_BASE}/me?fields=id,username&access_token=${data.page_token}`)
+    const j = await r.json()
+    if (j.error) {
+      // Token morto: não reidrata a sessão → header mostra "Conectar".
+      // Mantém a conta ativa para a aba Instagram exibir o CTA de reconexão contextual.
+      return null
+    }
+  } catch {
+    // Falha de rede: não invalida; segue com o token do banco
+  }
+
   const expiresInDays = expiresAt ? Math.max(1, Math.round((expiresAt - Date.now()) / 86_400_000)) : 55
   saveMetaAccount({
     pageToken:  data.page_token,

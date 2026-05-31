@@ -12,7 +12,15 @@ import {
 } from 'chart.js'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth.jsx'
-import { getIGProfile, getRecentIGPosts, getMediaInsightsFull } from '../lib/metaGraph'
+import {
+  getIGProfile, getRecentIGPosts, getMediaInsightsFull,
+  requestFBLogin, resolveIGAccount, saveMetaAccount,
+} from '../lib/metaGraph'
+
+// Detecta erro de token invalidado pelo Meta (troca de senha, sessão revogada, etc.)
+function isTokenInvalido(msg = '') {
+  return /access token|session has been invalidated|OAuthException|code 190|expired/i.test(String(msg))
+}
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, ArcElement, Tooltip, Legend)
 
@@ -198,8 +206,38 @@ export default function InstagramInsights() {
   const [loadingIns,   setLoadingIns]   = useState(false)
   const [conteudos,    setConteudos]    = useState([])
   const [lastFetch,    setLastFetch]    = useState(null)
+  const [reconectando, setReconectando] = useState(false)
 
   const insightsFetchId = useRef(0)
+
+  // Reconecta o Instagram (token foi invalidado pelo Meta) — re-autoriza e atualiza o token
+  async function reconectar() {
+    setReconectando(true)
+    setPostsError('')
+    try {
+      const userToken = await requestFBLogin()
+      const acc = await resolveIGAccount(userToken)
+      saveMetaAccount({
+        pageToken: acc.pageToken, igUserId: acc.igUserId, igUsername: acc.igUsername,
+        pageId: acc.pageId, pageName: acc.pageName,
+      })
+      if (user?.id) {
+        await supabase.from('meta_accounts').upsert({
+          user_id: user.id, ig_user_id: acc.igUserId, ig_name: acc.igUsername,
+          page_token: acc.pageToken,
+          expires_at: new Date(Date.now() + 55 * 24 * 60 * 60 * 1000).toISOString(),
+          is_active: true, updated_at: new Date().toISOString(),
+        }, { onConflict: 'user_id,ig_user_id' })
+      }
+      await loadAccounts()
+      // Recarrega com o token novo
+      setSelected(s => s ? { ...s, page_token: acc.pageToken, ig_user_id: acc.igUserId, ig_name: acc.igUsername } : s)
+    } catch (e) {
+      setPostsError(e.message ?? 'Falha ao reconectar')
+    } finally {
+      setReconectando(false)
+    }
+  }
 
   // ── Carrega dados ───────────────────────────────────────────────────────────
 
@@ -497,9 +535,32 @@ export default function InstagramInsights() {
           ) : null}
 
           {postsError && (
-            <div className="text-[12px] text-red bg-red/10 border border-red/20 rounded-card p-3">
-              ⚠️ {postsError}
-            </div>
+            isTokenInvalido(postsError) ? (
+              <div className="card p-4 border-l-4 border-yellow bg-yellow/5">
+                <div className="flex items-start gap-3 flex-wrap">
+                  <span className="text-xl">⚠️</span>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[13px] font-bold text-[#92400E] mb-0.5">Conexão do Instagram expirou</div>
+                    <p className="text-[12px] text-gray">
+                      O token foi invalidado pelo Meta (geralmente após troca de senha do Instagram/Facebook
+                      ou por segurança). É preciso reconectar para voltar a sincronizar os dados.
+                    </p>
+                  </div>
+                  <button
+                    onClick={reconectar}
+                    disabled={reconectando}
+                    className="text-[12px] font-semibold px-4 py-2 rounded-input text-white disabled:opacity-60"
+                    style={{ background: 'linear-gradient(135deg,#F58529,#DD2A7B,#8134AF)' }}
+                  >
+                    {reconectando ? 'Reconectando…' : '🔄 Reconectar Instagram'}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="text-[12px] text-red bg-red/10 border border-red/20 rounded-card p-3">
+                ⚠️ {postsError}
+              </div>
+            )
           )}
 
           {/* Painel de status da sincronização — sempre visível */}

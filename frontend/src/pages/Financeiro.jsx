@@ -8,6 +8,7 @@ import ReembolsosPainel from '../components/ReembolsosPainel.jsx'
 import ContratosTabela from '../components/ContratosTabela.jsx'
 import MovimentacaoModal from '../components/MovimentacaoModal.jsx'
 import DREView from '../components/DREView.jsx'
+import CaktoPanel from '../components/CaktoPanel.jsx'
 import { exportarMovimentacoes } from '../lib/exportar.js'
 import { IconPlus, IconSearch } from '../components/Icons.jsx'
 
@@ -293,9 +294,14 @@ export default function Financeiro() {
             active={tab === 'dre'}
             onClick={() => setTab('dre')}
           />
+          <TabPill
+            label="💳 Cakto"
+            active={tab === 'cakto'}
+            onClick={() => setTab('cakto')}
+          />
         </div>
 
-        {tab !== 'reembolsos' && tab !== 'dre' && (
+        {tab !== 'reembolsos' && tab !== 'dre' && tab !== 'cakto' && (
           <div className="flex items-center gap-2 bg-surface-2 rounded-pill px-3.5 py-1.5 border border-border flex-1 min-w-[220px]">
             <IconSearch width={14} height={14} />
             <input
@@ -336,6 +342,8 @@ export default function Financeiro() {
           movimentacoes={movimentacoes}
           contratos={contratos}
         />
+      ) : tab === 'cakto' ? (
+        <CaktoPanel />
       ) : (
         <ContratosTabela
           contratos={contratosFiltrados}

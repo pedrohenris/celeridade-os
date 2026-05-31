@@ -97,6 +97,47 @@ export function clearMetaAccount() {
     .forEach(k => sessionStorage.removeItem(k))
 }
 
+/**
+ * Reidrata a conta Meta a partir do Supabase (meta_accounts) quando a sessionStorage
+ * estiver vazia — o token de longa duração (≈55 dias) sobrevive ao fechar o navegador.
+ * Corrige o "Instagram desconectado" toda vez que reabre o app.
+ *
+ * @param {object} supabase  cliente Supabase
+ * @param {string} userId
+ * @returns {Promise<object|null>} conta reidratada (ou null se ausente/expirada)
+ */
+export async function rehydrateMetaAccount(supabase, userId) {
+  // Já tem token válido na sessão?
+  const existing = getStoredMetaAccount()
+  if (existing?.pageToken && existing.expiresAt && existing.expiresAt > Date.now()) return existing
+  if (!userId) return null
+
+  const { data } = await supabase
+    .from('meta_accounts')
+    .select('ig_user_id, ig_name, page_token, expires_at, is_active')
+    .eq('user_id', userId)
+    .eq('is_active', true)
+    .order('updated_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
+  if (!data?.page_token) return null
+
+  const expiresAt = data.expires_at ? new Date(data.expires_at).getTime() : 0
+  if (expiresAt && expiresAt < Date.now()) return null   // token realmente expirado → reconectar
+
+  const expiresInDays = expiresAt ? Math.max(1, Math.round((expiresAt - Date.now()) / 86_400_000)) : 55
+  saveMetaAccount({
+    pageToken:  data.page_token,
+    igUserId:   data.ig_user_id,
+    igUsername: data.ig_name,
+    pageId:     null,
+    pageName:   data.ig_name,
+    expiresInDays,
+  })
+  return getStoredMetaAccount()
+}
+
 // ─── OAuth com PKCE ───────────────────────────────────────────────────────────
 
 /**

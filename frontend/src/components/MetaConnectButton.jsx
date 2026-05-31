@@ -14,6 +14,7 @@ import {
   getStoredMetaAccount,
   saveMetaAccount,
   clearMetaAccount,
+  rehydrateMetaAccount,
 } from '../lib/metaGraph'
 
 export default function MetaConnectButton({ onAccountChange }) {
@@ -24,16 +25,33 @@ export default function MetaConnectButton({ onAccountChange }) {
   const [error,   setError]   = useState('')
 
   useEffect(() => {
-    const stored = getStoredMetaAccount()
-    const st     = getMetaTokenStatus()
-    setStatus(st)
-    if (st === 'connected' && stored) {
-      setAccount(stored)
-      onAccountChange?.(stored)
-    } else {
-      setStatus('disconnected')
-    }
-  }, [])
+    let cancel = false
+    ;(async () => {
+      let stored = getStoredMetaAccount()
+      let st     = getMetaTokenStatus()
+
+      // Sessão vazia (navegador foi fechado) → tenta reidratar do Supabase
+      if (st !== 'connected' && user?.id) {
+        try {
+          const acc = await rehydrateMetaAccount(supabase, user.id)
+          if (acc) { stored = acc; st = 'connected' }
+        } catch { /* segue com status atual */ }
+      }
+      if (cancel) return
+
+      if (st === 'connected' && stored) {
+        setAccount(stored)
+        setStatus('connected')
+        onAccountChange?.(stored)
+      } else if (st === 'expired') {
+        setStatus('expired')
+      } else {
+        setStatus('disconnected')
+      }
+    })()
+    return () => { cancel = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id])
 
   async function handleConnect() {
     setWorking(true)

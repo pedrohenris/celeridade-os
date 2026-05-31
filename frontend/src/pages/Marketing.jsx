@@ -13,12 +13,19 @@ import InstagramInsights from '../components/InstagramInsights.jsx'
 import { IconPlus } from '../components/Icons.jsx'
 
 const ABAS = [
-  { id: 'kanban',      emoji: '🗂',  label: 'Kanban'         },
-  { id: 'calendario',  emoji: '📅',  label: 'Calendário'     },
-  { id: 'tabela',      emoji: '📋',  label: 'Todos'          },
-  { id: 'canais',      emoji: '📡',  label: 'Canais'         },
-  { id: 'performance', emoji: '📊',  label: 'Performance'    },
-  { id: 'instagram',   emoji: '📸',  label: 'Instagram'      },
+  // Planejar — onde o conteúdo é criado e organizado
+  { id: 'kanban',      emoji: '🗂',  label: 'Kanban',     grupo: 'plan' },
+  { id: 'calendario',  emoji: '📅',  label: 'Calendário', grupo: 'plan' },
+  { id: 'tabela',      emoji: '📋',  label: 'Lista',      grupo: 'plan' },
+  // Analisar — resultados e referência de canais
+  { id: 'performance', emoji: '📊',  label: 'Desempenho', grupo: 'analise' },
+  { id: 'instagram',   emoji: '📸',  label: 'Instagram',  grupo: 'analise' },
+  { id: 'canais',      emoji: '📡',  label: 'Canais',     grupo: 'analise' },
+]
+
+const GRUPOS = [
+  { key: 'plan',    label: 'Planejar' },
+  { key: 'analise', label: 'Analisar' },
 ]
 
 const monthRange = () => {
@@ -128,16 +135,19 @@ export default function Marketing() {
         <div>
           <h2 className="font-display font-bold text-xl">📣 Marketing / Conteúdo</h2>
           <p className="text-sm text-gray">
-            Sistema operacional de conteúdo — planejamento, produção e performance.
+            Sistema operacional de conteúdo — planeje, produza e analise.
           </p>
         </div>
-        <div className="flex items-center gap-3 flex-wrap">
-          <MetaConnectButton onAccountChange={setMetaAccount} />
-          <GoogleCalendarButton onTokenChange={setGoogleToken} />
-          <button className="btn-primary" onClick={() => openDrawer(null)}>
-            <IconPlus width={14} height={14} /> Novo conteúdo
-          </button>
-        </div>
+        <button className="btn-primary" onClick={() => openDrawer(null)}>
+          <IconPlus width={14} height={14} /> Novo conteúdo
+        </button>
+      </div>
+
+      {/* Conexões — agrupadas e identificadas */}
+      <div className="flex items-center gap-2 flex-wrap justify-end">
+        <span className="text-[11px] text-gray font-semibold mr-1">🔗 Conexões</span>
+        <MetaConnectButton onAccountChange={setMetaAccount} />
+        <GoogleCalendarButton onTokenChange={setGoogleToken} />
       </div>
 
       {/* KPIs */}
@@ -168,23 +178,31 @@ export default function Marketing() {
         />
       </div>
 
-      {/* Sub-nav */}
+      {/* Sub-nav agrupada: Planejar | Analisar */}
       <div className="card p-2 overflow-x-auto">
-        <div className="flex gap-1 min-w-max">
-          {ABAS.map(a => (
-            <button
-              key={a.id}
-              onClick={() => setAba(a.id)}
-              className={[
-                'flex items-center gap-1.5 text-[12px] px-3 py-2 rounded-input border transition-colors whitespace-nowrap',
-                aba === a.id
-                  ? 'bg-blue text-white border-blue'
-                  : 'bg-surface-2 text-gray border-border hover:text-white',
-              ].join(' ')}
-            >
-              <span>{a.emoji}</span>
-              <span>{a.label}</span>
-            </button>
+        <div className="flex items-center gap-3 min-w-max">
+          {GRUPOS.map((g, gi) => (
+            <div key={g.key} className="flex items-center gap-2">
+              {gi > 0 && <div className="w-px h-7 bg-border mx-1" />}
+              <span className="text-[10px] font-bold uppercase tracking-wider text-gray px-1 shrink-0">
+                {g.label}
+              </span>
+              {ABAS.filter(a => a.grupo === g.key).map(a => (
+                <button
+                  key={a.id}
+                  onClick={() => setAba(a.id)}
+                  className={[
+                    'flex items-center gap-1.5 text-[12px] px-3 py-2 rounded-input border transition-colors whitespace-nowrap',
+                    aba === a.id
+                      ? 'bg-blue text-white border-blue'
+                      : 'bg-surface-2 text-gray border-border hover:text-white',
+                  ].join(' ')}
+                >
+                  <span>{a.emoji}</span>
+                  <span>{a.label}</span>
+                </button>
+              ))}
+            </div>
           ))}
         </div>
       </div>

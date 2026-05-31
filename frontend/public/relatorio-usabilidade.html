@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Relatório de Usabilidade — Celeridade OS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --blue:#3B82F6; --purple:#7C3AED; --teal:#14B8A6;
+    --green:#00C875; --yellow:#FDAB3D; --orange:#FB923C; --red:#E2445C;
+    --ink:#0F172A; --gray:#64748B; --line:#E2E8F0; --surface:#FFFFFF; --surface2:#F8FAFC;
+  }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; font-family:'Inter',system-ui,sans-serif; color:var(--ink);
+    background:linear-gradient(135deg,#EFF6FF 0%,#F5F3FF 50%,#F0FDFA 100%);
+    background-attachment:fixed; min-height:100vh;
+  }
+  .wrap { max-width:920px; margin:0 auto; padding:24px 16px 80px; }
+
+  /* Toolbar */
+  .toolbar {
+    position:sticky; top:0; z-index:50; display:flex; flex-wrap:wrap; gap:8px; align-items:center;
+    background:rgba(255,255,255,0.85); backdrop-filter:blur(8px);
+    border:1px solid var(--line); border-radius:14px; padding:10px 14px; margin-bottom:20px;
+    box-shadow:0 4px 16px rgba(15,23,42,0.06);
+  }
+  .toolbar .brand { font-weight:800; font-size:15px; margin-right:auto; display:flex; align-items:center; gap:8px; }
+  .toolbar .brand .dot { width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,var(--blue),var(--purple));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:13px; }
+  .toolbar .saved { font-size:11px; color:var(--gray); margin-right:6px; }
+
+  button { font-family:inherit; cursor:pointer; border:none; border-radius:9px; font-weight:600; transition:all .15s; }
+  .btn { padding:9px 14px; font-size:13px; }
+  .btn-primary { background:var(--blue); color:#fff; }
+  .btn-primary:hover { background:#2563EB; }
+  .btn-pdf { background:linear-gradient(135deg,var(--blue),var(--purple)); color:#fff; }
+  .btn-pdf:hover { filter:brightness(1.05); }
+  .btn-ghost { background:transparent; color:var(--gray); border:1px solid var(--line); }
+  .btn-ghost:hover { background:var(--surface2); color:var(--ink); }
+  .btn-add { background:var(--surface); color:var(--blue); border:1px dashed rgba(59,130,246,.5); width:100%; padding:12px; font-size:13px; }
+  .btn-add:hover { background:rgba(59,130,246,.05); }
+
+  /* Document sheet */
+  .sheet { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:28px; box-shadow:0 8px 32px rgba(15,23,42,0.07); }
+
+  .doc-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; border-bottom:2px solid var(--line); padding-bottom:16px; margin-bottom:22px; }
+  .doc-head h1 { font-size:21px; margin:0 0 4px; font-weight:800; }
+  .doc-head .sub { font-size:12px; color:var(--gray); }
+  .doc-head .badge { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--purple); background:#F5F3FF; padding:4px 10px; border-radius:100px; white-space:nowrap; }
+
+  section { margin-bottom:26px; }
+  h2 { font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--blue); margin:0 0 12px; display:flex; align-items:center; gap:7px; }
+  h2 .n { width:20px;height:20px;border-radius:6px;background:#EFF6FF;display:inline-flex;align-items:center;justify-content:center;font-size:11px; }
+
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .grid3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
+  .field label { display:block; font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:.05em; color:var(--gray); margin-bottom:5px; }
+  input, select, textarea {
+    width:100%; font-family:inherit; font-size:13px; color:var(--ink);
+    border:1px solid var(--line); border-radius:9px; padding:9px 11px; background:var(--surface); outline:none; transition:border-color .15s;
+  }
+  input:focus, select:focus, textarea:focus { border-color:var(--blue); box-shadow:0 0 0 3px rgba(59,130,246,.1); }
+  textarea { resize:vertical; min-height:48px; line-height:1.5; }
+
+  /* Resumo counters */
+  .counters { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px; }
+  .counter { flex:1; min-width:90px; border:1px solid var(--line); border-radius:12px; padding:12px; text-align:center; }
+  .counter .num { font-size:26px; font-weight:800; line-height:1; }
+  .counter .lbl { font-size:10px; color:var(--gray); margin-top:4px; text-transform:uppercase; letter-spacing:.04em; }
+
+  /* Item cards */
+  .item { border:1px solid var(--line); border-left:4px solid var(--gray); border-radius:12px; padding:14px; margin-bottom:12px; background:var(--surface); }
+  .item-head { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+  .item-head .id { font-weight:800; font-size:14px; color:var(--ink); white-space:nowrap; }
+  .item-head .spacer { flex:1; }
+  .item-head select { width:auto; min-width:120px; font-size:12px; padding:6px 9px; }
+  .item .rm { background:transparent; color:#CBD5E1; border:1px solid var(--line); width:30px; height:30px; border-radius:8px; font-size:16px; line-height:1; flex-shrink:0; }
+  .item .rm:hover { background:#FEF2F2; color:var(--red); border-color:#FCA5A5; }
+  .item-body { display:grid; gap:10px; }
+
+  .hint { font-size:11px; color:var(--gray); background:var(--surface2); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:14px; }
+  .hint.no-print-tip { border-color:#FDE68A; background:#FFFBEB; color:#92400E; }
+
+  .footer-note { text-align:center; font-size:11px; color:var(--gray); margin-top:30px; }
+
+  @media (max-width:640px) {
+    .grid2,.grid3 { grid-template-columns:1fr; }
+    .sheet { padding:18px; }
+    .item-head { flex-wrap:wrap; }
+  }
+
+  /* ============ PRINT / PDF ============ */
+  @media print {
+    @page { size:A4; margin:14mm 12mm; }
+    body { background:#fff !important; }
+    .wrap { max-width:none; padding:0; }
+    .toolbar, .btn-add, .item .rm, .hint.no-print-tip, .no-print { display:none !important; }
+    .sheet { border:none; box-shadow:none; border-radius:0; padding:0; }
+    section, .item { break-inside:avoid; }
+    input, select, textarea { border:none !important; padding:2px 0 !important; box-shadow:none !important; -webkit-appearance:none; appearance:none; background:transparent !important; }
+    select { background-image:none !important; }
+    textarea { min-height:0 !important; }
+    .field label { color:#475569 !important; }
+    .counter, .item { border-color:#CBD5E1 !important; }
+    /* força impressão das cores */
+    * { -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
+    .doc-head { border-color:#0F172A !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Toolbar (não sai no PDF) -->
+  <div class="toolbar">
+    <div class="brand"><span class="dot">C</span> Relatório de Usabilidade</div>
+    <span class="saved" id="savedAt"></span>
+    <button class="btn btn-ghost" onclick="limpar()">🗑 Limpar</button>
+    <button class="btn btn-ghost" onclick="exportarJSON()">💾 Salvar arquivo</button>
+    <label class="btn btn-ghost" style="display:inline-flex;align-items:center;gap:6px;">
+      📂 Abrir arquivo
+      <input type="file" accept="application/json" style="display:none" onchange="importarJSON(event)" />
+    </label>
+    <button class="btn btn-pdf" onclick="gerarPDF()">⬇ Gerar PDF</button>
+  </div>
+
+  <div class="hint no-print-tip">
+    💡 Preencha o formulário e clique em <b>“Gerar PDF”</b> → na janela de impressão escolha <b>“Salvar como PDF”</b>.
+    Seus dados ficam salvos automaticamente neste navegador. Use <b>“Salvar arquivo”</b> para guardar/enviar e <b>“Abrir arquivo”</b> para retomar depois.
+  </div>
+
+  <div class="sheet">
+
+    <!-- Cabeçalho do documento -->
+    <div class="doc-head">
+      <div>
+        <h1>🧪 Relatório de Testes de Usabilidade</h1>
+        <div class="sub">Celeridade OS by AI Start · <span id="urlProd">https://frontend-iota-lovat-53.vercel.app</span></div>
+      </div>
+      <div class="badge">Modelo v1</div>
+    </div>
+
+    <!-- 1. Identificação -->
+    <section>
+      <h2><span class="n">1</span> Identificação da rodada</h2>
+      <div class="grid3">
+        <div class="field"><label>Testador(a)</label><input data-meta="testador" placeholder="Ex.: Nathalia" /></div>
+        <div class="field"><label>Papel / Role testado</label>
+          <select data-meta="role">
+            <option value="">— selecione —</option>
+            <option>Admin</option><option>Sócio</option><option>Diretora Comercial</option><option>Vendedor</option>
+          </select>
+        </div>
+        <div class="field"><label>Data do teste</label><input type="date" data-meta="data" /></div>
+        <div class="field"><label>Dispositivo</label>
+          <select data-meta="dispositivo">
+            <option value="">— selecione —</option>
+            <option>Desktop</option><option>Notebook</option><option>Celular</option><option>Tablet</option>
+          </select>
+        </div>
+        <div class="field"><label>Navegador / SO</label><input data-meta="navegador" placeholder="Ex.: Chrome / Windows 11" /></div>
+        <div class="field"><label>Duração</label><input data-meta="duracao" placeholder="Ex.: 45 min" /></div>
+      </div>
+      <div class="field" style="margin-top:12px;"><label>Fluxos testados</label><textarea data-meta="fluxos" placeholder="Ex.: criar lead → mover no pipeline → fechar deal → ver no financeiro"></textarea></div>
+    </section>
+
+    <!-- 2. Resumo executivo -->
+    <section>
+      <h2><span class="n">2</span> Resumo executivo</h2>
+      <div class="counters">
+        <div class="counter"><div class="num" id="cTotal" style="color:var(--ink)">0</div><div class="lbl">Total</div></div>
+        <div class="counter"><div class="num" id="cCrit" style="color:var(--red)">0</div><div class="lbl">🔴 Crítico</div></div>
+        <div class="counter"><div class="num" id="cAlto" style="color:var(--orange)">0</div><div class="lbl">🟠 Alto</div></div>
+        <div class="counter"><div class="num" id="cMed" style="color:var(--yellow)">0</div><div class="lbl">🟡 Médio</div></div>
+        <div class="counter"><div class="num" id="cBaixo" style="color:var(--green)">0</div><div class="lbl">🟢 Baixo</div></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>Impressão geral (0–10)</label><input data-meta="nota" placeholder="Ex.: 8" /></div>
+        <div class="field"><label>O que funcionou bem</label><input data-meta="bom" placeholder="Pontos positivos" /></div>
+      </div>
+      <div class="field" style="margin-top:12px;"><label>Top 3 prioridades para corrigir</label><textarea data-meta="prioridades" placeholder="1. ...&#10;2. ...&#10;3. ..."></textarea></div>
+    </section>
+
+    <!-- 3. Itens -->
+    <section>
+      <h2><span class="n">3</span> Itens encontrados</h2>
+      <div class="hint">
+        <b>Tipo:</b> 🐞 Bug · ✨ Melhoria · 💡 Sugestão · 🎨 UI · ⚡ Performance · ❓ Dúvida &nbsp;|&nbsp;
+        <b>Severidade:</b> 🔴 Crítico (bloqueia) · 🟠 Alto · 🟡 Médio · 🟢 Baixo
+      </div>
+      <div id="itens"></div>
+      <button class="btn-add" onclick="addItem()">+ Adicionar item</button>
+    </section>
+
+    <div class="footer-note">
+      Celeridade OS by AI Start · Relatório de Usabilidade · gerado em <span id="hoje"></span>
+    </div>
+  </div>
+</div>
+
+<!-- Template de item (oculto) -->
+<template id="tplItem">
+  <div class="item">
+    <div class="item-head">
+      <span class="id">#01</span>
+      <span class="spacer"></span>
+      <select data-field="modulo" title="Módulo">
+        <option value="">Módulo…</option>
+        <option>Dashboard</option><option>CRM / Vendas</option><option>Prospecção</option><option>Onboarding</option>
+        <option>Projetos</option><option>Tarefas</option><option>Financeiro</option><option>Marketing</option>
+        <option>Boards</option><option>Memória</option><option>Contexto</option><option>Ranking</option>
+        <option>Usuários</option><option>Perfil</option><option>Notificações</option><option>Busca (⌘K)</option>
+        <option>Login / Acesso</option><option>Mobile</option><option>Outro</option>
+      </select>
+      <select data-field="tipo" title="Tipo">
+        <option value="">Tipo…</option>
+        <option>🐞 Bug</option><option>✨ Melhoria</option><option>💡 Sugestão</option>
+        <option>🎨 UI/Visual</option><option>⚡ Performance</option><option>❓ Dúvida</option>
+      </select>
+      <select data-field="severidade" class="sev" title="Severidade" onchange="onSevChange(this)">
+        <option value="">Sev…</option>
+        <option value="Crítico">🔴 Crítico</option>
+        <option value="Alto">🟠 Alto</option>
+        <option value="Médio">🟡 Médio</option>
+        <option value="Baixo">🟢 Baixo</option>
+      </select>
+      <select data-field="status" title="Status">
+        <option>Aberto</option><option>Em análise</option><option>Em correção</option>
+        <option>Corrigido</option><option>Validado ✅</option><option>Não será feito</option><option>Duplicado</option>
+      </select>
+      <button class="rm" title="Remover" onclick="removeItem(this)">×</button>
+    </div>
+    <div class="item-body">
+      <div class="field"><label>Título curto</label><input data-field="titulo" placeholder="Resumo do problema em uma frase" /></div>
+      <div class="grid2">
+        <div class="field"><label>O que aconteceu (atual)</label><textarea data-field="atual" placeholder="Descreva o comportamento observado"></textarea></div>
+        <div class="field"><label>O que deveria acontecer (esperado)</label><textarea data-field="esperado" placeholder="Comportamento esperado"></textarea></div>
+      </div>
+      <div class="field"><label>Como reproduzir (passo a passo)</label><textarea data-field="passos" placeholder="1. ...&#10;2. ...&#10;3. ..."></textarea></div>
+      <div class="grid2">
+        <div class="field"><label>Dispositivo / Navegador</label><input data-field="dispositivo" placeholder="Ex.: Celular / Chrome" /></div>
+        <div class="field"><label>Evidência (link do print/vídeo)</label><input data-field="evidencia" placeholder="Cole o link aqui" /></div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+const SEV_COLOR = { 'Crítico':'#E2445C','Alto':'#FB923C','Médio':'#FDAB3D','Baixo':'#00C875','':'#CBD5E1' };
+const KEY = 'celeridade_usab_v1';
+const itensEl = document.getElementById('itens');
+let saveTimer = null;
+
+document.getElementById('hoje').textContent = new Date().toLocaleDateString('pt-BR');
+
+function onSevChange(sel){
+  const item = sel.closest('.item');
+  item.style.borderLeftColor = SEV_COLOR[sel.value] ?? '#CBD5E1';
+  recount();
+}
+
+function renumber(){
+  [...itensEl.querySelectorAll('.item')].forEach((it,i)=>{
+    it.querySelector('.id').textContent = '#' + String(i+1).padStart(2,'0');
+  });
+}
+
+function recount(){
+  let total=0,crit=0,alto=0,med=0,baixo=0;
+  itensEl.querySelectorAll('.item').forEach(it=>{
+    total++;
+    const v = it.querySelector('[data-field="severidade"]').value;
+    if(v==='Crítico')crit++; else if(v==='Alto')alto++; else if(v==='Médio')med++; else if(v==='Baixo')baixo++;
+  });
+  cTotal.textContent=total; cCrit.textContent=crit; cAlto.textContent=alto; cMed.textContent=med; cBaixo.textContent=baixo;
+}
+
+function addItem(data){
+  const node = document.getElementById('tplItem').content.firstElementChild.cloneNode(true);
+  itensEl.appendChild(node);
+  if(data){
+    node.querySelectorAll('[data-field]').forEach(f=>{ if(data[f.dataset.field]!=null) f.value = data[f.dataset.field]; });
+    const sev = node.querySelector('[data-field="severidade"]');
+    node.style.borderLeftColor = SEV_COLOR[sev.value] ?? '#CBD5E1';
+  }
+  node.querySelectorAll('input,select,textarea').forEach(el=>{
+    el.addEventListener('input', scheduleSave);
+    el.addEventListener('change', scheduleSave);
+  });
+  renumber(); recount();
+}
+
+function removeItem(btn){
+  btn.closest('.item').remove();
+  renumber(); recount(); scheduleSave();
+}
+
+/* ---- persistência ---- */
+function collect(){
+  const meta={};
+  document.querySelectorAll('[data-meta]').forEach(el=> meta[el.dataset.meta]=el.value);
+  const itens=[...itensEl.querySelectorAll('.item')].map(it=>{
+    const o={}; it.querySelectorAll('[data-field]').forEach(f=> o[f.dataset.field]=f.value); return o;
+  });
+  return { meta, itens, savedAt:new Date().toISOString() };
+}
+function apply(state){
+  if(!state) return;
+  Object.entries(state.meta||{}).forEach(([k,v])=>{ const el=document.querySelector('[data-meta="'+k+'"]'); if(el) el.value=v; });
+  itensEl.innerHTML='';
+  (state.itens||[]).forEach(addItem);
+  if((state.itens||[]).length===0) addItem();
+  recount();
+}
+function scheduleSave(){ clearTimeout(saveTimer); saveTimer=setTimeout(save,400); }
+function save(){
+  const st=collect();
+  try{ localStorage.setItem(KEY, JSON.stringify(st)); }catch(e){}
+  const t=new Date();
+  document.getElementById('savedAt').textContent='salvo '+t.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+}
+function limpar(){
+  if(!confirm('Limpar todo o formulário? Essa ação não pode ser desfeita.')) return;
+  localStorage.removeItem(KEY);
+  document.querySelectorAll('[data-meta]').forEach(el=> el.value='');
+  itensEl.innerHTML=''; addItem(); recount();
+  document.getElementById('savedAt').textContent='';
+}
+function exportarJSON(){
+  const st=collect();
+  const nome = 'usabilidade-'+(st.meta.data||new Date().toISOString().slice(0,10))+'-'+((st.meta.testador||'').toLowerCase().replace(/\s+/g,'_')||'relatorio')+'.json';
+  const blob=new Blob([JSON.stringify(st,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=nome; a.click(); URL.revokeObjectURL(a.href);
+}
+function importarJSON(ev){
+  const file=ev.target.files[0]; if(!file) return;
+  const r=new FileReader();
+  r.onload=()=>{ try{ apply(JSON.parse(r.result)); save(); }catch(e){ alert('Arquivo inválido.'); } };
+  r.readAsText(file); ev.target.value='';
+}
+function gerarPDF(){ save(); window.print(); }
+
+/* ---- init ---- */
+(function init(){
+  let st=null;
+  try{ st=JSON.parse(localStorage.getItem(KEY)); }catch(e){}
+  if(st && (st.itens?.length || Object.values(st.meta||{}).some(Boolean))){ apply(st); }
+  else { addItem(); }
+  if(!document.querySelector('[data-meta="data"]').value){
+    document.querySelector('[data-meta="data"]').value = new Date().toISOString().slice(0,10);
+  }
+})();
+</script>
+</body>
+</html>

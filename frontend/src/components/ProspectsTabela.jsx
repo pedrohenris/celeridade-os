@@ -51,6 +51,7 @@ export default function ProspectsTabela({ prospects, onEdit, onChange }) {
               <th className="text-left px-4 py-2.5 label-uppercase font-normal">Nome</th>
               <th className="text-left px-4 py-2.5 label-uppercase font-normal">Empresa</th>
               <th className="text-left px-4 py-2.5 label-uppercase font-normal">Segmento</th>
+              <th className="text-left px-4 py-2.5 label-uppercase font-normal">Origem</th>
               <th className="text-left px-4 py-2.5 label-uppercase font-normal">Contato</th>
               <th className="text-left px-4 py-2.5 label-uppercase font-normal">Links</th>
               <th className="text-center px-4 py-2.5 label-uppercase font-normal">Status</th>
@@ -66,6 +67,16 @@ export default function ProspectsTabela({ prospects, onEdit, onChange }) {
                   <td className="px-4 py-3 text-white">{p.nome}</td>
                   <td className="px-4 py-3 text-gray">{p.empresa ?? '—'}</td>
                   <td className="px-4 py-3 text-gray">{p.segmento ?? '—'}</td>
+                  <td className="px-4 py-3">
+                    {p.origem
+                      ? <span className="badge bg-purple/10 text-purple text-[11px]">{p.origem}</span>
+                      : <span className="text-gray text-[12px]">—</span>}
+                    {p.created_at && (
+                      <div className="text-[10px] text-gray mt-1">
+                        {new Date(p.created_at).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: '2-digit' })}
+                      </div>
+                    )}
+                  </td>
                   <td className="px-4 py-3 text-gray">
                     {p.email && <div className="text-[12px]">{p.email}</div>}
                     {p.telefone && <div className="text-[11px]">{p.telefone}</div>}

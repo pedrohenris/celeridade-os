@@ -105,7 +105,7 @@ export default function Prospeccao() {
         website: prospect.website || null,
         instagram: prospect.instagram || null,
         linkedin: prospect.linkedin || null,
-        origem: prospect.segmento ? `Prospecção · ${prospect.segmento}` : 'Prospecção',
+        origem: prospect.origem || (prospect.segmento ? `Prospecção · ${prospect.segmento}` : 'Prospecção'),
         temperatura: 'morno',
         status: 'novo',
         pipeline: 'Principal',
@@ -441,6 +441,7 @@ function ProspectosPublicosTabela({ prospects, onAdquirir }) {
             <th className="text-left px-4 py-3 label-uppercase font-normal">Prospect</th>
             <th className="text-left px-4 py-3 label-uppercase font-normal">Empresa</th>
             <th className="text-left px-4 py-3 label-uppercase font-normal">Segmento</th>
+            <th className="text-left px-4 py-3 label-uppercase font-normal">Origem</th>
             <th className="text-left px-4 py-3 label-uppercase font-normal">Contato</th>
             <th className="text-left px-4 py-3 label-uppercase font-normal">Links</th>
             <th className="text-right px-4 py-3 label-uppercase font-normal">Ação</th>
@@ -455,6 +456,16 @@ function ProspectosPublicosTabela({ prospects, onAdquirir }) {
               </td>
               <td className="px-4 py-3 text-gray">{p.empresa ?? '—'}</td>
               <td className="px-4 py-3 text-gray">{p.segmento ?? '—'}</td>
+              <td className="px-4 py-3">
+                {p.origem
+                  ? <span className="badge bg-purple/10 text-purple text-[11px]">{p.origem}</span>
+                  : <span className="text-gray text-[12px]">—</span>}
+                {p.created_at && (
+                  <div className="text-[10px] text-gray mt-1">
+                    {new Date(p.created_at).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: '2-digit' })}
+                  </div>
+                )}
+              </td>
               <td className="px-4 py-3">
                 <div className="text-[11px] text-gray space-y-0.5">
                   {p.email && <div>{p.email}</div>}

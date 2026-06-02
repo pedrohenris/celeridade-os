@@ -81,13 +81,46 @@ export default function Prospeccao() {
   async function handleAdquirir(prospect) {
     setAdquirindo(true)
     try {
-      // Filtro extra de segurança: só atualiza se owner_id ainda for null
-      const { error } = await supabase
+      // 1. Reserva o prospect (só se ainda estiver livre) — trava de corrida
+      const { data: reservado, error: upErr } = await supabase
         .from('prospects')
-        .update({ owner_id: user.id, adquirido_em: new Date().toISOString() })
+        .update({ owner_id: user.id, adquirido_em: new Date().toISOString(), status: 'convertido' })
         .eq('id', prospect.id)
         .is('owner_id', null)
-      if (error) throw error
+        .select()
+      if (upErr) throw upErr
+      if (!reservado || reservado.length === 0) {
+        toast.error('Este prospect já foi adquirido por outra pessoa.')
+        setAdquirirModal({ open: false, prospect: null })
+        load()
+        return
+      }
+
+      // 2. Cria o LEAD no CRM do vendedor (é isso que aparece na aba CRM)
+      const leadPayload = {
+        nome: prospect.nome,
+        empresa: prospect.empresa || null,
+        email: prospect.email || null,
+        telefone: prospect.telefone || null,
+        website: prospect.website || null,
+        instagram: prospect.instagram || null,
+        linkedin: prospect.linkedin || null,
+        origem: prospect.segmento ? `Prospecção · ${prospect.segmento}` : 'Prospecção',
+        temperatura: 'morno',
+        status: 'novo',
+        pipeline: 'Principal',
+        owner_id: user.id,
+      }
+      const { error: leadErr } = await supabase.from('leads').insert(leadPayload)
+      if (leadErr) {
+        // Reverte a reserva do prospect para não ficar "convertido" sem lead
+        await supabase.from('prospects')
+          .update({ owner_id: null, adquirido_em: null, status: 'novo' })
+          .eq('id', prospect.id)
+        throw new Error(`Falha ao criar o lead: ${leadErr.message}`)
+      }
+
+      toast.success(`"${prospect.nome}" adquirido! Veja no seu CRM.`)
       setAdquirirModal({ open: false, prospect: null })
       load()
     } catch (e) {

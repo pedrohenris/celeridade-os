@@ -18,7 +18,7 @@ const STATUS_OPCOES = [
   { v: 'perdido', l: 'Perdido' },
 ]
 
-const PRODUTOS = ['SHIFT', 'IGNITE', 'OS', 'EDU']
+const PRODUTOS = ['GROWTH TECH', 'CELERIDADE OS', 'EDU']
 
 // Modal de criação/edição de lead + upsert do deal associado
 // Props: open, onClose, onSaved, lead (opcional), deal (opcional), initialOwner (UUID), pipeline (string)

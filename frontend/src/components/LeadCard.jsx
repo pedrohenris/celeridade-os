@@ -14,10 +14,13 @@ const temperaturaStyle = {
 const tempLabel = { frio: 'Frio', morno: 'Morno', quente: 'Quente' }
 
 const produtoColor = {
+  'GROWTH TECH':  'bg-blue/15 text-blue-light',
+  'CELERIDADE OS':'bg-purple/15 text-purple',
+  EDU:            'bg-green/15 text-green',
+  // legado (registros antigos)
   SHIFT: 'bg-blue/15 text-blue-light',
   IGNITE: 'bg-yellow/15 text-yellow',
   OS: 'bg-green/15 text-green',
-  EDU: 'bg-white/10 text-gray',
 }
 
 function fmtBRLCompact(v) {

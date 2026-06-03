@@ -88,6 +88,15 @@ export default function MeuPerfil() {
     setUploading(false)
   }
 
+  async function handleRemoverFoto() {
+    if (!profile?.avatar_url) return
+    if (!confirm('Remover sua foto de perfil? Você voltará a exibir a inicial do seu nome.')) return
+    setUploading(true)
+    await supabase.from('profiles').update({ avatar_url: null }).eq('id', user.id)
+    refreshProfile()
+    setUploading(false)
+  }
+
   const metas = profile?.metas ?? {}
   const metaKeys = Object.keys(metas).filter(k => k.endsWith('_meta'))
 
@@ -116,6 +125,16 @@ export default function MeuPerfil() {
           >
             {uploading ? '…' : '✎'}
           </button>
+          {profile?.avatar_url && (
+            <button
+              onClick={handleRemoverFoto}
+              disabled={uploading}
+              className="absolute -top-1 -right-1 h-6 w-6 rounded-full bg-red text-white text-[12px] leading-none flex items-center justify-center hover:bg-red/80 transition-colors"
+              title="Remover foto"
+            >
+              ×
+            </button>
+          )}
           <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleFoto} />
         </div>
 

@@ -25,6 +25,12 @@ body,
   height: 100%;
 }
 
+/* Força tema claro nos controles nativos (inputs, selects, date pickers) —
+   evita que o navegador em modo escuro escureça campos e suma com o texto digitado. */
+:root {
+  color-scheme: light;
+}
+
 /* Anti-overflow horizontal global (mobile) */
 html, body {
   max-width: 100%;

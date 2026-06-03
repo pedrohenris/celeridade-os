@@ -3,7 +3,7 @@ import Modal from './Modal.jsx'
 import { fecharDealEAutomatizar } from '../lib/dealAutomation'
 import { fmtBRL } from '../lib/formatters'
 
-const PRODUTOS = ['SHIFT', 'IGNITE', 'OS', 'EDU']
+const PRODUTOS = ['GROWTH TECH', 'CELERIDADE OS', 'EDU']
 
 const hoje = () => new Date().toISOString().slice(0, 10)
 
@@ -14,7 +14,7 @@ export default function FecharDealModal({ open, onClose, onSuccess, lead, deal }
     cliente: '',
     titulo: '',
     valor: '',
-    produto: 'SHIFT',
+    produto: 'GROWTH TECH',
     dataFechamento: hoje(),
     dataInicio: hoje(),
     numParcelas: 1,
@@ -28,7 +28,7 @@ export default function FecharDealModal({ open, onClose, onSuccess, lead, deal }
   useEffect(() => {
     if (!open || !lead) return
     const cliente = lead.empresa || lead.nome || ''
-    const produto = deal?.produto || 'SHIFT'
+    const produto = deal?.produto || 'GROWTH TECH'
     setForm({
       cliente,
       titulo: `${produto} — ${cliente}`,

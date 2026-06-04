@@ -26,6 +26,7 @@ const ROLE_BADGE = {
   socio:               { label: 'Sócio',   bg: '#F5F3FF', color: '#7C3AED' },
   diretora_comercial:  { label: 'Diretora', bg: '#FFF7ED', color: '#EA580C' },
   vendedor:            { label: 'Vendedor', bg: '#F0FDFA', color: '#14B8A6' },
+  social_media:        { label: 'Mídias Sociais', bg: '#FDF2F8', color: '#DB2777' },
 }
 
 function IconSettings({ width = 16, height = 16 }) {
@@ -46,7 +47,7 @@ const ALL_NAV = [
   { to: '/onboarding',        label: 'Onboarding',   icon: IconOnboarding, group: 'clientes'  },
   { to: '/projetos',          label: 'Projetos',     icon: IconProjects,   group: 'operacoes' },
   { to: '/financeiro',        label: 'Financeiro',   icon: IconFinance,    group: 'operacoes' },
-  { to: '/marketing',         label: 'Marketing',    icon: IconMarketing,  group: 'conteudo'  },
+  { to: '/celeridade-marketing', label: 'Celeridade Marketing', icon: IconMarketing, group: 'conteudo', newTab: true },
   { to: '/celeridade-boards', label: 'Boards',       icon: IconBoard,      group: 'conteudo'  },
   { to: '/memoria',           label: 'Memória',      icon: IconContexto,   group: 'empresa'   },
   { to: '/contexto',          label: 'Contexto',     icon: IconEstrategia, group: 'empresa'   },
@@ -163,7 +164,32 @@ export default function Sidebar({ isMobile = false, mobileOpen = false, onClose 
               {groupLabel}
             </div>
 
-            {items.map(({ to, label, icon: Icon }) => (
+            {items.map(({ to, label, icon: Icon, newTab }) => (
+              newTab ? (
+                // Item que abre em NOVA ABA (ex: Celeridade Marketing standalone)
+                <a
+                  key={to}
+                  href={to}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => { if (isMobile) onClose?.() }}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 9,
+                    padding: '8px 12px', borderRadius: 8, marginBottom: 1,
+                    fontSize: 13, fontWeight: 500, color: '#64748B',
+                    backgroundColor: 'transparent', borderLeft: '3px solid transparent',
+                    textDecoration: 'none', transition: 'all 0.12s ease',
+                  }}
+                  onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#FDF2F8'; e.currentTarget.style.color = '#DB2777' }}
+                  onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#64748B' }}
+                >
+                  <span style={{ color: '#DB2777', display: 'flex', flexShrink: 0 }}>
+                    <Icon width={16} height={16} />
+                  </span>
+                  <span style={{ flex: 1 }}>{label}</span>
+                  <span style={{ fontSize: 11, color: '#CBD5E1' }}>↗</span>
+                </a>
+              ) : (
               <NavLink
                 key={to}
                 to={to}
@@ -201,6 +227,7 @@ export default function Sidebar({ isMobile = false, mobileOpen = false, onClose 
                   </>
                 )}
               </NavLink>
+              )
             ))}
           </div>
         ))}

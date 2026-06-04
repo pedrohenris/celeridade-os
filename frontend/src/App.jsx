@@ -23,6 +23,7 @@ const CelerBoardDetalhe = lazy(() => import('./pages/CelerBoardDetalhe.jsx'))
 const MeuPerfil       = lazy(() => import('./pages/MeuPerfil.jsx'))
 const GerenciarUsuarios = lazy(() => import('./pages/GerenciarUsuarios.jsx'))
 const RankingComercial  = lazy(() => import('./pages/Ranking.jsx'))
+const CeleridadeMarketing = lazy(() => import('./pages/CeleridadeMarketing.jsx'))
 const MetaOAuthCallback = lazy(() => import('./pages/MetaOAuthCallback.jsx'))
 const NotFound        = lazy(() => import('./pages/NotFound.jsx'))
 
@@ -66,6 +67,16 @@ export default function App() {
             <Route path="/ranking"         element={<RoleRoute path="/ranking"><RankingComercial /></RoleRoute>} />
             <Route path="/config/usuarios" element={<RoleRoute path="/config/usuarios"><GerenciarUsuarios /></RoleRoute>} />
           </Route>
+
+          {/* Celeridade Marketing — página standalone (abre em nova aba, sem o layout do ERP) */}
+          <Route
+            path="/celeridade-marketing"
+            element={
+              <ProtectedRoute>
+                <RoleRoute path="/celeridade-marketing"><CeleridadeMarketing /></RoleRoute>
+              </ProtectedRoute>
+            }
+          />
 
           {/* Callback OAuth Meta — rota pública, sem proteção */}
           <Route path="/oauth/meta" element={<MetaOAuthCallback />} />

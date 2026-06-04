@@ -25,6 +25,7 @@ const ROLE_STYLE = {
   socio:              { label: 'Sócio',             bg: '#F5F3FF', color: '#7C3AED' },
   vendedor:           { label: 'Vendedor',           bg: '#F0FDFA', color: '#14B8A6' },
   diretora_comercial: { label: 'Diretora Comercial', bg: '#FFF7ED', color: '#EA580C' },
+  social_media:       { label: 'Mídias Sociais',     bg: '#FDF2F8', color: '#DB2777' },
 }
 
 export default function Topbar({ onSearchOpen, isMobile = false, onMenuClick }) {

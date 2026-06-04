@@ -2,10 +2,11 @@ import { Navigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth.jsx'
 
 const MENU_PERMISSIONS = {
-  admin:               ['/dashboard','/tarefas','/crm','/projetos','/onboarding','/financeiro','/marketing','/memoria','/contexto','/celeridade-boards','/prospeccao','/perfil','/config/usuarios','/ranking'],
-  socio:               ['/dashboard','/tarefas','/crm','/projetos','/onboarding','/financeiro','/marketing','/memoria','/contexto','/celeridade-boards','/prospeccao','/perfil','/ranking'],
+  admin:               ['/dashboard','/tarefas','/crm','/projetos','/onboarding','/financeiro','/marketing','/celeridade-marketing','/memoria','/contexto','/celeridade-boards','/prospeccao','/perfil','/config/usuarios','/ranking'],
+  socio:               ['/dashboard','/tarefas','/crm','/projetos','/onboarding','/financeiro','/marketing','/celeridade-marketing','/memoria','/contexto','/celeridade-boards','/prospeccao','/perfil','/ranking'],
   diretora_comercial:  ['/tarefas','/crm','/celeridade-boards','/prospeccao','/perfil','/ranking'],
   vendedor:            ['/tarefas','/crm','/celeridade-boards','/prospeccao','/perfil'],
+  social_media:        ['/tarefas','/celeridade-marketing','/marketing','/celeridade-boards','/perfil'],
 }
 
 /**
@@ -28,7 +29,9 @@ export default function RoleRoute({ path, children }) {
 
   const allowed = MENU_PERMISSIONS[role] ?? []
   if (!allowed.includes(path)) {
-    return <Navigate to="/crm" replace />
+    // Redireciona para a 1ª rota permitida do role (evita loop p/ quem não tem /crm)
+    const fallback = allowed[0] ?? '/perfil'
+    return <Navigate to={fallback} replace />
   }
 
   return children

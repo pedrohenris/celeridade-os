@@ -3,18 +3,20 @@ import { supabase } from '../lib/supabase'
 import Modal from '../components/Modal.jsx'
 import { IconPlus } from '../components/Icons.jsx'
 
-const ROLE_OPT = ['admin', 'socio', 'diretora_comercial', 'vendedor']
+const ROLE_OPT = ['admin', 'socio', 'diretora_comercial', 'vendedor', 'social_media']
 const ROLE_CLS = {
   admin:              'bg-blue/20 text-blue-light',
   socio:              'bg-yellow/20 text-yellow',
   diretora_comercial: 'bg-orange-100 text-orange-600',
   vendedor:           'bg-green/20 text-green',
+  social_media:       'bg-pink-100 text-pink-600',
 }
 const ROLE_LABEL = {
   admin:              'Admin',
   socio:              'Sócio',
   diretora_comercial: 'Diretora Comercial',
   vendedor:           'Vendedor',
+  social_media:       'Mídias Sociais',
 }
 
 export default function GerenciarUsuarios() {

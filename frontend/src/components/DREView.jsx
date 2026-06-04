@@ -17,7 +17,7 @@ function fmtBRL(v) {
 }
 
 const MESES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez']
-const CAT_COLORS = ['#3B82F6','#7C3AED','#14B8A6','#FDAB3D','#00C875','#E2445C','#EC4899','#06B6D4','#64748B','#F59E0B']
+const CAT_COLORS = ['#2222FF','#7C3CFF','#14B8A6','#FFD000','#19C37D','#FF4D6D','#EC4899','#06B6D4','#72758A','#E6B800']
 
 // Gera as chaves dos últimos N meses: [{ key:'2026-01', label:'Jan/26' }]
 function ultimosMeses(n) {
@@ -82,8 +82,8 @@ export default function DREView({ parcelas = [], movimentacoes = [], contratos =
   const barData = {
     labels: meses.map(m => m.label),
     datasets: [
-      { label: 'Entradas', data: meses.map(m => dados.entradas[m.key]), backgroundColor: '#00C875', borderRadius: 4 },
-      { label: 'Saídas', data: meses.map(m => dados.saidas[m.key]), backgroundColor: '#E2445C', borderRadius: 4 },
+      { label: 'Entradas', data: meses.map(m => dados.entradas[m.key]), backgroundColor: '#19C37D', borderRadius: 4 },
+      { label: 'Saídas', data: meses.map(m => dados.saidas[m.key]), backgroundColor: '#FF4D6D', borderRadius: 4 },
     ],
   }
 
@@ -122,10 +122,10 @@ export default function DREView({ parcelas = [], movimentacoes = [], contratos =
       {/* Resumo */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
-          { label: 'Entradas (6m)', value: fmtBRL(dados.totEntradas), color: '#00C875' },
-          { label: 'Saídas (6m)', value: fmtBRL(dados.totSaidas), color: '#E2445C' },
-          { label: 'Lucro (6m)', value: fmtBRL(dados.lucro), color: dados.lucro >= 0 ? '#00C875' : '#E2445C' },
-          { label: 'Margem', value: `${dados.margem}%`, color: dados.margem >= 0 ? '#3B82F6' : '#E2445C' },
+          { label: 'Entradas (6m)', value: fmtBRL(dados.totEntradas), color: '#19C37D' },
+          { label: 'Saídas (6m)', value: fmtBRL(dados.totSaidas), color: '#FF4D6D' },
+          { label: 'Lucro (6m)', value: fmtBRL(dados.lucro), color: dados.lucro >= 0 ? '#19C37D' : '#FF4D6D' },
+          { label: 'Margem', value: `${dados.margem}%`, color: dados.margem >= 0 ? '#2222FF' : '#FF4D6D' },
         ].map(k => (
           <div key={k.label} className="card p-3 border-l-2" style={{ borderColor: k.color }}>
             <div className="text-[11px] text-gray label-uppercase mb-1">{k.label}</div>
@@ -160,7 +160,7 @@ export default function DREView({ parcelas = [], movimentacoes = [], contratos =
                   <div className="flex-1 h-5 rounded-input bg-surface-2 overflow-hidden">
                     <div
                       className="h-full rounded-input flex items-center justify-end pr-2 transition-all"
-                      style={{ width: `${Math.max(pct, 8)}%`, background: res >= 0 ? '#00C87533' : '#E2445C33', borderRight: `2px solid ${res >= 0 ? '#00C875' : '#E2445C'}` }}
+                      style={{ width: `${Math.max(pct, 8)}%`, background: res >= 0 ? '#19C37D33' : '#FF4D6D33', borderRight: `2px solid ${res >= 0 ? '#19C37D' : '#FF4D6D'}` }}
                     >
                       <span className="text-[10px] font-bold" style={{ color: res >= 0 ? '#16A34A' : '#DC2626' }}>{fmtBRL(res)}</span>
                     </div>

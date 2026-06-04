@@ -21,7 +21,7 @@ function Avatar({ nome, size = 28 }) {
     <div
       style={{
         width: size, height: size, borderRadius: '50%', flexShrink: 0,
-        background: 'linear-gradient(135deg, #3B82F6, #7C3AED)',
+        background: 'linear-gradient(135deg, #2222FF, #7C3CFF)',
         color: '#fff', display: 'flex', alignItems: 'center',
         justifyContent: 'center', fontSize: size * 0.38, fontWeight: 700,
         fontFamily: 'Inter, sans-serif',
@@ -45,7 +45,7 @@ function RenderTexto({ texto, profilesMap }) {
             <span
               key={i}
               style={{
-                background: '#EFF6FF', color: '#3B82F6',
+                background: '#EFF6FF', color: '#2222FF',
                 borderRadius: 4, padding: '0 3px', fontWeight: 600,
               }}
             >{p}</span>
@@ -197,7 +197,7 @@ export default function ComentarioThread({ entidadeTipo, entidadeId }) {
                 <Avatar nome={autor?.nome ?? '?'} size={28} />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-baseline gap-2 mb-0.5">
-                    <span className="text-[12px] font-semibold text-[#0F172A]">
+                    <span className="text-[12px] font-semibold text-[#11121A]">
                       {autor?.nome ?? 'Usuário'}
                     </span>
                     <span className="text-[10px] text-gray">{fmtDateTime(c.created_at)}</span>

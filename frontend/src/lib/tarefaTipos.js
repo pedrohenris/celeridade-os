@@ -4,22 +4,22 @@
  */
 
 export const TIPOS_TAREFA = {
-  projeto:       { label: 'Projeto',     emoji: '📋', cor: '#3B82F6', desc: 'Task do Kanban de um projeto' },
+  projeto:       { label: 'Projeto',     emoji: '📋', cor: '#2222FF', desc: 'Task do Kanban de um projeto' },
   crm_followup:  { label: 'Follow-up',   emoji: '📞', cor: '#10B981', desc: 'Próximo contato com lead/cliente' },
   avulsa:        { label: 'Avulsa',      emoji: '✨', cor: '#8B5CF6', desc: 'Tarefa pontual, sem projeto' },
 }
 
 export const STATUS_TAREFA = {
   pendente:    { label: 'Pendente',    cor: '#94A3B8', emoji: '⚪' },
-  em_andamento:{ label: 'Em andamento',cor: '#3B82F6', emoji: '🔵' },
+  em_andamento:{ label: 'Em andamento',cor: '#2222FF', emoji: '🔵' },
   bloqueado:   { label: 'Bloqueado',   cor: '#EF4444', emoji: '🔴' },
   concluido:   { label: 'Concluído',   cor: '#10B981', emoji: '🟢' },
 }
 
 export const PRIORIDADES = {
   baixa:    { label: 'Baixa',    cor: '#94A3B8', emoji: '↓' },
-  media:    { label: 'Média',    cor: '#3B82F6', emoji: '→' },
-  alta:     { label: 'Alta',     cor: '#F59E0B', emoji: '↑' },
+  media:    { label: 'Média',    cor: '#2222FF', emoji: '→' },
+  alta:     { label: 'Alta',     cor: '#E6B800', emoji: '↑' },
   urgente:  { label: 'Urgente',  cor: '#EF4444', emoji: '⚡' },
 }
 

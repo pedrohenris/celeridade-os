@@ -204,9 +204,9 @@ export default function Memoria() {
 
       {/* KPIs */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-        <KpiCard label="Total de eventos" value={kpis.total}    icon="📅" color="#3B82F6" />
+        <KpiCard label="Total de eventos" value={kpis.total}    icon="📅" color="#2222FF" />
         <KpiCard label="Este mês"         value={kpis.esteMes}  icon="⚡" color="#8B5CF6" />
-        <KpiCard label="Leads"            value={kpis.leads}    icon="🎯" color="#F59E0B" />
+        <KpiCard label="Leads"            value={kpis.leads}    icon="🎯" color="#E6B800" />
         <KpiCard label="Clientes"         value={kpis.clientes} icon="💎" color="#10B981" />
         <KpiCard
           label="Receitas"

@@ -56,7 +56,7 @@ function MarkdownText({ text }) {
           const content = line.replace(/^[-•*]\s/, '')
           return (
             <div key={i} style={{ display: 'flex', gap: 8, marginBottom: 2 }}>
-              <span style={{ color: '#3B82F6', fontWeight: 700, flexShrink: 0 }}>·</span>
+              <span style={{ color: '#2222FF', fontWeight: 700, flexShrink: 0 }}>·</span>
               <span dangerouslySetInnerHTML={{ __html: formatInline(content) }} />
             </div>
           )
@@ -68,7 +68,7 @@ function MarkdownText({ text }) {
           const content = line.replace(/^\d+\.\s/, '')
           return (
             <div key={i} style={{ display: 'flex', gap: 8, marginBottom: 2 }}>
-              <span style={{ color: '#3B82F6', fontWeight: 700, flexShrink: 0, minWidth: 16 }}>{num}.</span>
+              <span style={{ color: '#2222FF', fontWeight: 700, flexShrink: 0, minWidth: 16 }}>{num}.</span>
               <span dangerouslySetInnerHTML={{ __html: formatInline(content) }} />
             </div>
           )
@@ -76,10 +76,10 @@ function MarkdownText({ text }) {
 
         // Título com ###
         if (/^###\s/.test(line)) {
-          return <div key={i} style={{ fontWeight: 700, fontSize: 13, color: '#0F172A', marginTop: 10, marginBottom: 4 }}>{line.replace(/^###\s/, '')}</div>
+          return <div key={i} style={{ fontWeight: 700, fontSize: 13, color: '#11121A', marginTop: 10, marginBottom: 4 }}>{line.replace(/^###\s/, '')}</div>
         }
         if (/^##\s/.test(line)) {
-          return <div key={i} style={{ fontWeight: 700, fontSize: 14, color: '#0F172A', marginTop: 12, marginBottom: 4 }}>{line.replace(/^##\s/, '')}</div>
+          return <div key={i} style={{ fontWeight: 700, fontSize: 14, color: '#11121A', marginTop: 12, marginBottom: 4 }}>{line.replace(/^##\s/, '')}</div>
         }
 
         return (
@@ -176,14 +176,14 @@ export default function MemoriaAI() {
           style={{
             position: 'fixed', bottom: 28, right: 28,
             width: 52, height: 52, borderRadius: '50%',
-            background: 'linear-gradient(135deg, #3B82F6, #7C3AED)',
+            background: 'linear-gradient(135deg, #2222FF, #7C3CFF)',
             border: 'none', cursor: 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            color: 'white', boxShadow: '0 4px 20px rgba(59,130,246,0.45)',
+            color: 'white', boxShadow: '0 4px 20px rgba(34,34,255,0.45)',
             transition: 'all 0.2s', zIndex: 1000,
           }}
-          onMouseEnter={e => { e.currentTarget.style.transform = 'scale(1.08)'; e.currentTarget.style.boxShadow = '0 6px 28px rgba(59,130,246,0.55)' }}
-          onMouseLeave={e => { e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.boxShadow = '0 4px 20px rgba(59,130,246,0.45)' }}
+          onMouseEnter={e => { e.currentTarget.style.transform = 'scale(1.08)'; e.currentTarget.style.boxShadow = '0 6px 28px rgba(34,34,255,0.55)' }}
+          onMouseLeave={e => { e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.boxShadow = '0 4px 20px rgba(34,34,255,0.45)' }}
         >
           <IconSparkle />
         </button>
@@ -196,7 +196,7 @@ export default function MemoriaAI() {
           width: 420, height: 580,
           background: '#FFFFFF',
           borderRadius: 16,
-          border: '1px solid #E2E8F0',
+          border: '1px solid #E8E9F2',
           boxShadow: '0 20px 60px rgba(0,0,0,0.15), 0 4px 16px rgba(0,0,0,0.08)',
           display: 'flex', flexDirection: 'column',
           zIndex: 1000,
@@ -212,14 +212,14 @@ export default function MemoriaAI() {
           }}>
             <div style={{
               width: 34, height: 34, borderRadius: 10,
-              background: 'linear-gradient(135deg, #3B82F6, #7C3AED)',
+              background: 'linear-gradient(135deg, #2222FF, #7C3CFF)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               color: 'white', flexShrink: 0,
             }}>
               <IconSparkle />
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: '#0F172A' }}>Assistente de Memória</div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: '#11121A' }}>Assistente de Memória</div>
               <div style={{ fontSize: 11, color: '#94A3B8' }}>Baseado em {temHistorico ? 'seus eventos registrados' : '54 eventos · Llama 3.3 70B'}</div>
             </div>
             <div style={{ display: 'flex', gap: 6 }}>
@@ -228,11 +228,11 @@ export default function MemoriaAI() {
                   onClick={limpar}
                   title="Limpar conversa"
                   style={{
-                    padding: '4px 8px', borderRadius: 6, border: '1px solid #E2E8F0',
+                    padding: '4px 8px', borderRadius: 6, border: '1px solid #E8E9F2',
                     background: 'transparent', cursor: 'pointer', fontSize: 11,
                     color: '#94A3B8', transition: 'all 0.12s',
                   }}
-                  onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#F8FAFC'; e.currentTarget.style.color = '#64748B' }}
+                  onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#F6F7FB'; e.currentTarget.style.color = '#72758A' }}
                   onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#94A3B8' }}
                 >
                   Limpar
@@ -242,12 +242,12 @@ export default function MemoriaAI() {
                 onClick={() => setOpen(false)}
                 style={{
                   width: 28, height: 28, borderRadius: 8,
-                  border: '1px solid #E2E8F0', background: 'transparent',
+                  border: '1px solid #E8E9F2', background: 'transparent',
                   cursor: 'pointer', color: '#94A3B8',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   transition: 'all 0.12s',
                 }}
-                onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#FEF2F2'; e.currentTarget.style.color = '#E2445C' }}
+                onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#FEF2F2'; e.currentTarget.style.color = '#FF4D6D' }}
                 onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#94A3B8' }}
               >
                 <IconClose />
@@ -274,12 +274,12 @@ export default function MemoriaAI() {
                       onClick={() => enviar(s)}
                       style={{
                         textAlign: 'left', padding: '9px 12px', borderRadius: 10,
-                        border: '1px solid #E2E8F0', background: '#F8FAFC',
+                        border: '1px solid #E8E9F2', background: '#F6F7FB',
                         cursor: 'pointer', fontSize: 12, color: '#475569',
                         transition: 'all 0.12s', lineHeight: 1.4,
                       }}
                       onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#EFF6FF'; e.currentTarget.style.borderColor = '#BFDBFE'; e.currentTarget.style.color = '#1D4ED8' }}
-                      onMouseLeave={e => { e.currentTarget.style.backgroundColor = '#F8FAFC'; e.currentTarget.style.borderColor = '#E2E8F0'; e.currentTarget.style.color = '#475569' }}
+                      onMouseLeave={e => { e.currentTarget.style.backgroundColor = '#F6F7FB'; e.currentTarget.style.borderColor = '#E8E9F2'; e.currentTarget.style.color = '#475569' }}
                     >
                       {s}
                     </button>
@@ -300,7 +300,7 @@ export default function MemoriaAI() {
                 {msg.role === 'assistant' && (
                   <div style={{
                     width: 24, height: 24, borderRadius: 8, flexShrink: 0,
-                    background: 'linear-gradient(135deg, #3B82F6, #7C3AED)',
+                    background: 'linear-gradient(135deg, #2222FF, #7C3CFF)',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                     marginRight: 8, marginTop: 2, color: 'white',
                   }}>
@@ -312,9 +312,9 @@ export default function MemoriaAI() {
                   padding: '10px 13px',
                   borderRadius: msg.role === 'user' ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
                   background: msg.role === 'user'
-                    ? 'linear-gradient(135deg, #3B82F6, #6366F1)'
-                    : '#F8FAFC',
-                  border: msg.role === 'user' ? 'none' : '1px solid #E2E8F0',
+                    ? 'linear-gradient(135deg, #2222FF, #6366F1)'
+                    : '#F6F7FB',
+                  border: msg.role === 'user' ? 'none' : '1px solid #E8E9F2',
                 }}>
                   {msg.role === 'user' ? (
                     <p style={{ margin: 0, fontSize: 13, color: 'white', lineHeight: 1.5 }}>{msg.content}</p>
@@ -330,7 +330,7 @@ export default function MemoriaAI() {
               <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                 <div style={{
                   width: 24, height: 24, borderRadius: 8, flexShrink: 0,
-                  background: 'linear-gradient(135deg, #3B82F6, #7C3AED)',
+                  background: 'linear-gradient(135deg, #2222FF, #7C3CFF)',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   color: 'white',
                 }}>
@@ -338,13 +338,13 @@ export default function MemoriaAI() {
                 </div>
                 <div style={{
                   padding: '12px 14px', borderRadius: '16px 16px 16px 4px',
-                  background: '#F8FAFC', border: '1px solid #E2E8F0',
+                  background: '#F6F7FB', border: '1px solid #E8E9F2',
                   display: 'flex', gap: 5, alignItems: 'center',
                 }}>
                   {[0, 1, 2].map(d => (
                     <div key={d} style={{
                       width: 7, height: 7, borderRadius: '50%',
-                      background: '#3B82F6',
+                      background: '#2222FF',
                       animation: 'pulse-dot 1.2s ease-in-out infinite',
                       animationDelay: `${d * 0.2}s`,
                     }} />
@@ -374,13 +374,13 @@ export default function MemoriaAI() {
           }}>
             <div style={{
               display: 'flex', gap: 8, alignItems: 'flex-end',
-              background: '#F8FAFC', borderRadius: 12,
-              border: '1.5px solid #E2E8F0',
+              background: '#F6F7FB', borderRadius: 12,
+              border: '1.5px solid #E8E9F2',
               padding: '8px 8px 8px 12px',
               transition: 'border-color 0.12s',
             }}
-              onFocusCapture={e => e.currentTarget.style.borderColor = '#3B82F6'}
-              onBlurCapture={e => e.currentTarget.style.borderColor = '#E2E8F0'}
+              onFocusCapture={e => e.currentTarget.style.borderColor = '#2222FF'}
+              onBlurCapture={e => e.currentTarget.style.borderColor = '#E8E9F2'}
             >
               <textarea
                 ref={inputRef}
@@ -397,7 +397,7 @@ export default function MemoriaAI() {
                 disabled={loading}
                 style={{
                   flex: 1, background: 'transparent', border: 'none', outline: 'none',
-                  fontSize: 13, color: '#0F172A', resize: 'none',
+                  fontSize: 13, color: '#11121A', resize: 'none',
                   fontFamily: 'Inter, sans-serif', lineHeight: 1.5,
                   maxHeight: 100, overflowY: 'auto',
                 }}
@@ -408,8 +408,8 @@ export default function MemoriaAI() {
                 style={{
                   width: 34, height: 34, borderRadius: 9,
                   background: input.trim() && !loading
-                    ? 'linear-gradient(135deg, #3B82F6, #6366F1)'
-                    : '#E2E8F0',
+                    ? 'linear-gradient(135deg, #2222FF, #6366F1)'
+                    : '#E8E9F2',
                   border: 'none', cursor: input.trim() && !loading ? 'pointer' : 'default',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   color: input.trim() && !loading ? 'white' : '#94A3B8',

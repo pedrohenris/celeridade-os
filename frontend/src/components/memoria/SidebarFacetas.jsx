@@ -22,7 +22,7 @@ function Faceta({ titulo, emoji, items, valorAtivo, onClick }) {
               'w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-left transition-colors',
               valorAtivo === (item.id ?? item.value)
                 ? 'bg-blue text-white'
-                : 'hover:bg-surface-2 text-[#0F172A]',
+                : 'hover:bg-surface-2 text-[#11121A]',
             ].join(' ')}
           >
             <span className="text-[12px] truncate">{item.label}</span>

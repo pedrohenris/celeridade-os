@@ -107,8 +107,8 @@ export default function AgendarFollowupModal({ open, onClose, onSaved, lead, pro
             {lead.temperatura && (
               <span className="text-[10px] px-1.5 py-0.5 rounded font-semibold"
                 style={{
-                  background: lead.temperatura === 'quente' ? '#EF444415' : lead.temperatura === 'morno' ? '#F59E0B15' : '#3B82F615',
-                  color:      lead.temperatura === 'quente' ? '#EF4444' : lead.temperatura === 'morno' ? '#F59E0B' : '#3B82F6',
+                  background: lead.temperatura === 'quente' ? '#EF444415' : lead.temperatura === 'morno' ? '#E6B80015' : '#2222FF15',
+                  color:      lead.temperatura === 'quente' ? '#EF4444' : lead.temperatura === 'morno' ? '#E6B800' : '#2222FF',
                 }}>
                 {lead.temperatura}
               </span>

@@ -191,7 +191,7 @@ export default function GerenciarAutomacoesModal({ open, onClose }) {
                   <span className={['absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all', r.ativo ? 'left-[18px]' : 'left-0.5'].join(' ')} />
                 </button>
                 <div className="flex-1 min-w-0">
-                  <div className="text-[13px] font-medium text-[#0F172A] truncate">{r.nome}</div>
+                  <div className="text-[13px] font-medium text-[#11121A] truncate">{r.nome}</div>
                   <div className="text-[11px] text-gray truncate">
                     {r.condicao?.para ? `→ ${r.condicao.para}` : 'qualquer status'}
                     {r.condicao?.temperatura ? ` · ${r.condicao.temperatura}` : ''}

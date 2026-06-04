@@ -5,9 +5,9 @@
 import { useState, useEffect, useRef } from 'react'
 
 const TENDENCIA = {
-  subindo:  { icon: '↑', color: '#00C875', label: 'Subindo'   },
-  caindo:   { icon: '↓', color: '#E2445C', label: 'Caindo'    },
-  estavel:  { icon: '→', color: '#FDAB3D', label: 'Estável'   },
+  subindo:  { icon: '↑', color: '#19C37D', label: 'Subindo'   },
+  caindo:   { icon: '↓', color: '#FF4D6D', label: 'Caindo'    },
+  estavel:  { icon: '→', color: '#FFD000', label: 'Estável'   },
 }
 
 function MiniLineChart({ historico = [] }) {
@@ -23,7 +23,7 @@ function MiniLineChart({ historico = [] }) {
     const range = max - min || 1
 
     ctx.clearRect(0, 0, w, h)
-    ctx.strokeStyle = '#3B82F6'
+    ctx.strokeStyle = '#2222FF'
     ctx.lineWidth = 2
     ctx.lineJoin = 'round'
     ctx.lineCap = 'round'
@@ -39,8 +39,8 @@ function MiniLineChart({ historico = [] }) {
 
     // Gradient fill
     const grad = ctx.createLinearGradient(0, 0, 0, h)
-    grad.addColorStop(0, 'rgba(59,130,246,0.15)')
-    grad.addColorStop(1, 'rgba(59,130,246,0)')
+    grad.addColorStop(0, 'rgba(34,34,255,0.15)')
+    grad.addColorStop(1, 'rgba(34,34,255,0)')
     ctx.fillStyle = grad
     ctx.beginPath()
     values.forEach((v, i) => {
@@ -89,7 +89,7 @@ export default function KPICard({ kpi, historico = [], onUpdate, onDelete }) {
   if (editando) {
     return (
       <div className="card" style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <div style={{ fontSize: 11, fontWeight: 700, color: '#3B82F6', letterSpacing: '0.07em', textTransform: 'uppercase' }}>
+        <div style={{ fontSize: 11, fontWeight: 700, color: '#2222FF', letterSpacing: '0.07em', textTransform: 'uppercase' }}>
           Editar KPI
         </div>
         <input
@@ -97,29 +97,29 @@ export default function KPICard({ kpi, historico = [], onUpdate, onDelete }) {
           placeholder="Nome do KPI"
           value={form.nome}
           onChange={(e) => setForm((v) => ({ ...v, nome: e.target.value }))}
-          style={{ fontSize: 13, padding: '6px 10px', border: '1.5px solid #3B82F6', borderRadius: 7, color: '#0F172A', outline: 'none', fontFamily: 'Inter, sans-serif' }}
+          style={{ fontSize: 13, padding: '6px 10px', border: '1.5px solid #2222FF', borderRadius: 7, color: '#11121A', outline: 'none', fontFamily: 'Inter, sans-serif' }}
         />
         <input
           placeholder="Descrição"
           value={form.descricao ?? ''}
           onChange={(e) => setForm((v) => ({ ...v, descricao: e.target.value }))}
-          style={{ fontSize: 12, padding: '6px 10px', border: '1.5px solid #E2E8F0', borderRadius: 7, color: '#0F172A', outline: 'none', fontFamily: 'Inter, sans-serif' }}
+          style={{ fontSize: 12, padding: '6px 10px', border: '1.5px solid #E8E9F2', borderRadius: 7, color: '#11121A', outline: 'none', fontFamily: 'Inter, sans-serif' }}
         />
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6 }}>
           <div>
             <label style={{ fontSize: 10, color: '#94A3B8', fontWeight: 600 }}>Valor atual</label>
             <input type="number" value={form.valor_atual ?? ''} onChange={(e) => setForm((v) => ({ ...v, valor_atual: e.target.value }))}
-              style={{ width: '100%', fontSize: 12, padding: '5px 8px', border: '1.5px solid #E2E8F0', borderRadius: 7, color: '#0F172A', outline: 'none', marginTop: 2 }} />
+              style={{ width: '100%', fontSize: 12, padding: '5px 8px', border: '1.5px solid #E8E9F2', borderRadius: 7, color: '#11121A', outline: 'none', marginTop: 2 }} />
           </div>
           <div>
             <label style={{ fontSize: 10, color: '#94A3B8', fontWeight: 600 }}>Meta</label>
             <input type="number" value={form.meta ?? ''} onChange={(e) => setForm((v) => ({ ...v, meta: e.target.value }))}
-              style={{ width: '100%', fontSize: 12, padding: '5px 8px', border: '1.5px solid #E2E8F0', borderRadius: 7, color: '#0F172A', outline: 'none', marginTop: 2 }} />
+              style={{ width: '100%', fontSize: 12, padding: '5px 8px', border: '1.5px solid #E8E9F2', borderRadius: 7, color: '#11121A', outline: 'none', marginTop: 2 }} />
           </div>
           <div>
             <label style={{ fontSize: 10, color: '#94A3B8', fontWeight: 600 }}>Unidade</label>
             <input value={form.unidade ?? ''} onChange={(e) => setForm((v) => ({ ...v, unidade: e.target.value }))}
-              style={{ width: '100%', fontSize: 12, padding: '5px 8px', border: '1.5px solid #E2E8F0', borderRadius: 7, color: '#0F172A', outline: 'none', marginTop: 2 }} />
+              style={{ width: '100%', fontSize: 12, padding: '5px 8px', border: '1.5px solid #E8E9F2', borderRadius: 7, color: '#11121A', outline: 'none', marginTop: 2 }} />
           </div>
         </div>
         <div style={{ display: 'flex', gap: 6 }}>
@@ -128,7 +128,7 @@ export default function KPICard({ kpi, historico = [], onUpdate, onDelete }) {
             <button key={t} onClick={() => setForm((v) => ({ ...v, tendencia: t }))}
               style={{
                 padding: '3px 10px', borderRadius: 100, fontSize: 11, fontWeight: 600, cursor: 'pointer',
-                border: form.tendencia === t ? '2px solid currentColor' : '2px solid #E2E8F0',
+                border: form.tendencia === t ? '2px solid currentColor' : '2px solid #E8E9F2',
                 background: form.tendencia === t ? TENDENCIA[t].color + '15' : 'transparent',
                 color: TENDENCIA[t].color,
               }}>
@@ -138,13 +138,13 @@ export default function KPICard({ kpi, historico = [], onUpdate, onDelete }) {
         </div>
         <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
           <button onClick={() => { if (confirm('Excluir este KPI?')) onDelete?.(kpi.id) }}
-            style={{ background: '#FEF2F2', color: '#E2445C', border: 'none', borderRadius: 7, padding: '6px 12px', fontSize: 12, cursor: 'pointer', fontWeight: 600 }}>
+            style={{ background: '#FEF2F2', color: '#FF4D6D', border: 'none', borderRadius: 7, padding: '6px 12px', fontSize: 12, cursor: 'pointer', fontWeight: 600 }}>
             Excluir
           </button>
-          <button onClick={() => setEditando(false)} style={{ background: '#F1F5F9', color: '#64748B', border: 'none', borderRadius: 7, padding: '6px 12px', fontSize: 12, cursor: 'pointer', fontWeight: 600 }}>
+          <button onClick={() => setEditando(false)} style={{ background: '#F1F5F9', color: '#72758A', border: 'none', borderRadius: 7, padding: '6px 12px', fontSize: 12, cursor: 'pointer', fontWeight: 600 }}>
             Cancelar
           </button>
-          <button onClick={salvar} disabled={saving} style={{ background: '#3B82F6', color: '#fff', border: 'none', borderRadius: 7, padding: '6px 14px', fontSize: 12, cursor: 'pointer', fontWeight: 600 }}>
+          <button onClick={salvar} disabled={saving} style={{ background: '#2222FF', color: '#fff', border: 'none', borderRadius: 7, padding: '6px 14px', fontSize: 12, cursor: 'pointer', fontWeight: 600 }}>
             {saving ? 'Salvando…' : 'Salvar'}
           </button>
         </div>
@@ -159,7 +159,7 @@ export default function KPICard({ kpi, historico = [], onUpdate, onDelete }) {
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: '#0F172A', marginBottom: 2 }}>{kpi.nome}</div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: '#11121A', marginBottom: 2 }}>{kpi.nome}</div>
           {kpi.descricao && <div style={{ fontSize: 11, color: '#94A3B8', lineHeight: 1.4 }}>{kpi.descricao}</div>}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -174,17 +174,17 @@ export default function KPICard({ kpi, historico = [], onUpdate, onDelete }) {
 
       {/* Valor e meta */}
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-        <span style={{ fontSize: 22, fontWeight: 800, color: '#0F172A', lineHeight: 1 }}>
+        <span style={{ fontSize: 22, fontWeight: 800, color: '#11121A', lineHeight: 1 }}>
           {kpi.valor_atual ?? '—'}
         </span>
-        {kpi.unidade && <span style={{ fontSize: 13, color: '#64748B', fontWeight: 500 }}>{kpi.unidade}</span>}
+        {kpi.unidade && <span style={{ fontSize: 13, color: '#72758A', fontWeight: 500 }}>{kpi.unidade}</span>}
         {kpi.meta && (
           <span style={{ fontSize: 12, color: '#94A3B8', marginLeft: 4 }}>/ {kpi.meta}{kpi.unidade ? ` ${kpi.unidade}` : ''}</span>
         )}
         {pct !== null && (
           <span style={{
             marginLeft: 'auto', fontSize: 12, fontWeight: 700,
-            color: pct >= 100 ? '#00C875' : pct >= 70 ? '#3B82F6' : pct >= 40 ? '#FDAB3D' : '#E2445C',
+            color: pct >= 100 ? '#19C37D' : pct >= 70 ? '#2222FF' : pct >= 40 ? '#FFD000' : '#FF4D6D',
           }}>
             {pct}%
           </span>
@@ -197,7 +197,7 @@ export default function KPICard({ kpi, historico = [], onUpdate, onDelete }) {
           <div style={{
             height: '100%', borderRadius: 100,
             width: `${pct}%`,
-            background: pct >= 100 ? '#00C875' : pct >= 70 ? '#3B82F6' : pct >= 40 ? '#FDAB3D' : '#E2445C',
+            background: pct >= 100 ? '#19C37D' : pct >= 70 ? '#2222FF' : pct >= 40 ? '#FFD000' : '#FF4D6D',
             transition: 'width 0.5s ease',
           }} />
         </div>

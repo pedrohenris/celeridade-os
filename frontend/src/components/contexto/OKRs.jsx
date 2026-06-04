@@ -97,19 +97,19 @@ export default function OKRs() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {/* Header de ações */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, color: '#64748B', cursor: 'pointer' }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, color: '#72758A', cursor: 'pointer' }}>
           <input
             type="checkbox"
             checked={showInativos}
             onChange={(e) => setShowInativos(e.target.checked)}
-            style={{ accentColor: '#3B82F6' }}
+            style={{ accentColor: '#2222FF' }}
           />
           Ver versões anteriores
         </label>
         <button
           onClick={() => setAddingOKR(true)}
           style={{
-            background: '#3B82F6', color: '#fff', border: 'none', borderRadius: 8,
+            background: '#2222FF', color: '#fff', border: 'none', borderRadius: 8,
             padding: '7px 16px', fontSize: 12, fontWeight: 600, cursor: 'pointer',
           }}
         >
@@ -119,8 +119,8 @@ export default function OKRs() {
 
       {/* Form novo OKR */}
       {addingOKR && (
-        <div style={{ background: '#EFF6FF', border: '2px dashed #3B82F6', borderRadius: 12, padding: '16px 18px' }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: '#3B82F6', letterSpacing: '0.07em', textTransform: 'uppercase', marginBottom: 10 }}>
+        <div style={{ background: '#EFF6FF', border: '2px dashed #2222FF', borderRadius: 12, padding: '16px 18px' }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: '#2222FF', letterSpacing: '0.07em', textTransform: 'uppercase', marginBottom: 10 }}>
             Novo Período OKR
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -129,20 +129,20 @@ export default function OKRs() {
               placeholder="Período (ex: Q2 2026)"
               value={novoOKR.periodo}
               onChange={(e) => setNovoOKR((v) => ({ ...v, periodo: e.target.value }))}
-              style={{ fontSize: 13, padding: '8px 12px', border: '1.5px solid #3B82F6', borderRadius: 8, color: '#0F172A', outline: 'none', fontFamily: 'Inter, sans-serif' }}
+              style={{ fontSize: 13, padding: '8px 12px', border: '1.5px solid #2222FF', borderRadius: 8, color: '#11121A', outline: 'none', fontFamily: 'Inter, sans-serif' }}
             />
             <textarea
               placeholder="Qual é o objetivo principal deste período?"
               value={novoOKR.objetivo}
               onChange={(e) => setNovoOKR((v) => ({ ...v, objetivo: e.target.value }))}
               rows={2}
-              style={{ fontSize: 13, padding: '8px 12px', border: '1.5px solid #E2E8F0', borderRadius: 8, color: '#0F172A', outline: 'none', resize: 'vertical', fontFamily: 'Inter, sans-serif' }}
+              style={{ fontSize: 13, padding: '8px 12px', border: '1.5px solid #E8E9F2', borderRadius: 8, color: '#11121A', outline: 'none', resize: 'vertical', fontFamily: 'Inter, sans-serif' }}
             />
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-              <button onClick={() => setAddingOKR(false)} style={{ background: '#F1F5F9', color: '#64748B', border: 'none', borderRadius: 8, padding: '7px 16px', fontSize: 12, cursor: 'pointer', fontWeight: 600 }}>
+              <button onClick={() => setAddingOKR(false)} style={{ background: '#F1F5F9', color: '#72758A', border: 'none', borderRadius: 8, padding: '7px 16px', fontSize: 12, cursor: 'pointer', fontWeight: 600 }}>
                 Cancelar
               </button>
-              <button onClick={handleAddOKR} style={{ background: '#3B82F6', color: '#fff', border: 'none', borderRadius: 8, padding: '7px 16px', fontSize: 12, cursor: 'pointer', fontWeight: 600 }}>
+              <button onClick={handleAddOKR} style={{ background: '#2222FF', color: '#fff', border: 'none', borderRadius: 8, padding: '7px 16px', fontSize: 12, cursor: 'pointer', fontWeight: 600 }}>
                 Criar OKR
               </button>
             </div>

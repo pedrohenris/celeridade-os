@@ -5,9 +5,9 @@ import { IconPlus } from './Icons.jsx'
 // Fallback hardcoded caso funis ainda não tenham carregado do banco
 const COLUNAS_PADRAO = [
   { key: 'novo',       label: 'Novo',       cor: '#94A3B8' },
-  { key: 'contato',    label: 'Contato',    cor: '#3B82F6' },
+  { key: 'contato',    label: 'Contato',    cor: '#2222FF' },
   { key: 'proposta',   label: 'Proposta',   cor: '#8B5CF6' },
-  { key: 'negociacao', label: 'Negociação', cor: '#F59E0B' },
+  { key: 'negociacao', label: 'Negociação', cor: '#E6B800' },
   { key: 'fechado',    label: 'Fechado',    cor: '#10B981' },
   { key: 'perdido',    label: 'Perdido',    cor: '#EF4444' },
 ]

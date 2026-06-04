@@ -111,7 +111,7 @@ export default function TarefaCard({ tarefa, responsavelNome, projetoNome, leadN
           {tarefa.data_vencimento && (
             <span className={[
               'inline-flex items-center gap-1',
-              atrasada ? 'text-red font-semibold' : hoje ? 'text-[#3B82F6] font-semibold' : '',
+              atrasada ? 'text-red font-semibold' : hoje ? 'text-[#2222FF] font-semibold' : '',
             ].join(' ')}>
               📅 {fmtData(tarefa.data_vencimento)}
               {atrasada && ' · atrasada'}
@@ -135,7 +135,7 @@ export default function TarefaCard({ tarefa, responsavelNome, projetoNome, leadN
             <Link
               to={`/projetos/${tarefa.projeto_id}`}
               onClick={e => e.stopPropagation()}
-              className="inline-flex items-center gap-1 hover:text-[#3B82F6]"
+              className="inline-flex items-center gap-1 hover:text-[#2222FF]"
             >
               📋 {projetoNome}
             </Link>

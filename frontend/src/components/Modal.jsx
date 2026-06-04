@@ -27,19 +27,19 @@ export default function Modal({ open, onClose, title, children, footer, size = '
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-5 gap-3">
-          <h3 className="font-display font-bold text-lg" style={{ color: '#0F172A' }}>{title}</h3>
+          <h3 className="font-display font-bold text-lg" style={{ color: '#11121A' }}>{title}</h3>
           <button
             onClick={onClose}
             aria-label="Fechar"
             style={{
               minWidth: 44, minHeight: 44, borderRadius: 8,
-              border: '1px solid #E2E8F0', background: 'transparent',
+              border: '1px solid #E8E9F2', background: 'transparent',
               cursor: 'pointer', color: '#94A3B8',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               fontSize: 20, lineHeight: 1, flexShrink: 0, transition: 'all 0.12s',
             }}
-            onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#FEF2F2'; e.currentTarget.style.color = '#E2445C'; e.currentTarget.style.borderColor = '#FCA5A5' }}
-            onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#94A3B8'; e.currentTarget.style.borderColor = '#E2E8F0' }}
+            onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#FEF2F2'; e.currentTarget.style.color = '#FF4D6D'; e.currentTarget.style.borderColor = '#FCA5A5' }}
+            onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#94A3B8'; e.currentTarget.style.borderColor = '#E8E9F2' }}
           >
             ×
           </button>

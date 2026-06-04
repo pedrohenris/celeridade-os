@@ -4,26 +4,26 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Azul Monday.com
-        blue: { DEFAULT: '#3B82F6', dark: '#2563EB', light: '#60A5FA' },
-        // Amarelo/laranja status
-        yellow: { DEFAULT: '#FDAB3D', dark: '#F59E0B' },
-        // Body background → muito claro
-        black: { DEFAULT: '#F1F5F9' },
+        // Azul AI Start (design system Celeridade)
+        blue: { DEFAULT: '#2222FF', dark: '#0707A9', light: '#5B5BFF' },
+        // Amarelo de marca
+        yellow: { DEFAULT: '#FFD000', dark: '#E6B800' },
+        // Body background → claro com leve tom
+        black: { DEFAULT: '#F6F7FB' },
         // Superfícies → branco e cinza clarinho
-        surface: { DEFAULT: '#FFFFFF', 2: '#F8FAFC' },
-        // Texto principal → azul-escuro (dark navy)
-        white: { DEFAULT: '#0F172A' },
+        surface: { DEFAULT: '#FFFFFF', 2: '#F6F7FB' },
+        // Texto principal → quase preto (ink)
+        white: { DEFAULT: '#11121A' },
         // Texto secundário
-        gray: { DEFAULT: '#64748B' },
+        gray: { DEFAULT: '#72758A' },
         // Status
-        green: { DEFAULT: '#00C875' },
-        red: { DEFAULT: '#E2445C' },
-        // Bordas → cinza claro visível
-        border: { DEFAULT: '#E2E8F0' },
+        green: { DEFAULT: '#19C37D' },
+        red: { DEFAULT: '#FF4D6D' },
+        // Bordas
+        border: { DEFAULT: '#E8E9F2' },
         // Extras
         teal: { DEFAULT: '#14B8A6' },
-        purple: { DEFAULT: '#7C3AED' },
+        purple: { DEFAULT: '#7C3CFF' },
       },
       fontFamily: {
         display: ['Inter', 'sans-serif'],
@@ -31,13 +31,13 @@ export default {
         sans: ['Inter', 'sans-serif'],
       },
       borderRadius: {
-        card: '12px',
-        input: '8px',
+        card: '18px',
+        input: '13px',
         pill: '100px',
       },
       boxShadow: {
-        card: '0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04)',
-        'card-hover': '0 4px 16px rgba(0,0,0,0.12)',
+        card: '0 12px 40px rgba(17,18,26,0.06)',
+        'card-hover': '0 20px 60px rgba(17,18,26,0.10)',
       },
     },
   },

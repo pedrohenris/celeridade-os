@@ -91,7 +91,7 @@ export default function CelerBoardDetalhe() {
                 value={board.projeto_id ?? ''}
                 onChange={(e) => vincularProjeto(e.target.value)}
                 className="bg-surface-2 border border-border rounded-pill px-3 py-0.5 text-[11px]"
-                style={{ color: '#0F172A' }}
+                style={{ color: '#11121A' }}
               >
                 <option value="">📌 Avulso</option>
                 {projetos.map((p) => (

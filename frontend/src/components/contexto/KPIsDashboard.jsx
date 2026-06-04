@@ -6,10 +6,10 @@ import { supabase } from '../../lib/supabase'
 import KPICard from './KPICard.jsx'
 
 const AREAS = [
-  { key: 'comercial',  label: 'Comercial',   cor: '#3B82F6' },
-  { key: 'financeiro', label: 'Financeiro',  cor: '#00C875' },
-  { key: 'marketing',  label: 'Marketing',   cor: '#7C3AED' },
-  { key: 'operacoes',  label: 'Operações',   cor: '#FDAB3D' },
+  { key: 'comercial',  label: 'Comercial',   cor: '#2222FF' },
+  { key: 'financeiro', label: 'Financeiro',  cor: '#19C37D' },
+  { key: 'marketing',  label: 'Marketing',   cor: '#7C3CFF' },
+  { key: 'operacoes',  label: 'Operações',   cor: '#FFD000' },
   { key: 'produto',    label: 'Produto',     cor: '#14B8A6' },
 ]
 
@@ -108,9 +108,9 @@ export default function KPIsDashboard() {
             onClick={() => setArea(a.key)}
             style={{
               padding: '6px 16px', borderRadius: 100, fontSize: 12, fontWeight: 600,
-              border: area === a.key ? `2px solid ${a.cor}` : '2px solid #E2E8F0',
+              border: area === a.key ? `2px solid ${a.cor}` : '2px solid #E8E9F2',
               background: area === a.key ? `${a.cor}15` : '#FFFFFF',
-              color: area === a.key ? a.cor : '#64748B',
+              color: area === a.key ? a.cor : '#72758A',
               cursor: 'pointer', transition: 'all 0.15s',
             }}
           >
@@ -121,15 +121,15 @@ export default function KPIsDashboard() {
 
       {/* Header da área */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div style={{ fontSize: 14, fontWeight: 700, color: '#0F172A' }}>
+        <div style={{ fontSize: 14, fontWeight: 700, color: '#11121A' }}>
           KPIs de {areaAtual?.label}
-          <span style={{ fontSize: 12, fontWeight: 400, color: '#64748B', marginLeft: 8 }}>
+          <span style={{ fontSize: 12, fontWeight: 400, color: '#72758A', marginLeft: 8 }}>
             {kpis.length} indicador{kpis.length !== 1 ? 'es' : ''}
           </span>
         </div>
         <button
           onClick={() => setAdding(true)}
-          style={{ background: areaAtual?.cor ?? '#3B82F6', color: '#fff', border: 'none', borderRadius: 8, padding: '7px 16px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
+          style={{ background: areaAtual?.cor ?? '#2222FF', color: '#fff', border: 'none', borderRadius: 8, padding: '7px 16px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
         >
           + Novo KPI
         </button>
@@ -137,26 +137,26 @@ export default function KPIsDashboard() {
 
       {/* Form novo KPI */}
       {adding && (
-        <div style={{ background: '#F8FAFC', border: `2px dashed ${areaAtual?.cor ?? '#3B82F6'}`, borderRadius: 12, padding: '16px 18px' }}>
+        <div style={{ background: '#F6F7FB', border: `2px dashed ${areaAtual?.cor ?? '#2222FF'}`, borderRadius: 12, padding: '16px 18px' }}>
           <div style={{ fontSize: 11, fontWeight: 700, color: areaAtual?.cor, letterSpacing: '0.07em', textTransform: 'uppercase', marginBottom: 10 }}>
             Novo KPI — {areaAtual?.label}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
             <input placeholder="Nome do KPI*" value={novoKPI.nome} onChange={(e) => setNovoKPI((v) => ({ ...v, nome: e.target.value }))} autoFocus
-              style={{ gridColumn: '1/-1', fontSize: 13, padding: '7px 10px', border: `1.5px solid ${areaAtual?.cor}`, borderRadius: 7, color: '#0F172A', outline: 'none', fontFamily: 'Inter, sans-serif' }} />
+              style={{ gridColumn: '1/-1', fontSize: 13, padding: '7px 10px', border: `1.5px solid ${areaAtual?.cor}`, borderRadius: 7, color: '#11121A', outline: 'none', fontFamily: 'Inter, sans-serif' }} />
             <input placeholder="Descrição" value={novoKPI.descricao} onChange={(e) => setNovoKPI((v) => ({ ...v, descricao: e.target.value }))}
-              style={{ gridColumn: '1/-1', fontSize: 12, padding: '6px 10px', border: '1.5px solid #E2E8F0', borderRadius: 7, color: '#0F172A', outline: 'none', fontFamily: 'Inter, sans-serif' }} />
+              style={{ gridColumn: '1/-1', fontSize: 12, padding: '6px 10px', border: '1.5px solid #E8E9F2', borderRadius: 7, color: '#11121A', outline: 'none', fontFamily: 'Inter, sans-serif' }} />
             <input placeholder="Valor atual" type="number" value={novoKPI.valor_atual} onChange={(e) => setNovoKPI((v) => ({ ...v, valor_atual: e.target.value }))}
-              style={{ fontSize: 12, padding: '6px 10px', border: '1.5px solid #E2E8F0', borderRadius: 7, color: '#0F172A', outline: 'none' }} />
+              style={{ fontSize: 12, padding: '6px 10px', border: '1.5px solid #E8E9F2', borderRadius: 7, color: '#11121A', outline: 'none' }} />
             <input placeholder="Meta" type="number" value={novoKPI.meta} onChange={(e) => setNovoKPI((v) => ({ ...v, meta: e.target.value }))}
-              style={{ fontSize: 12, padding: '6px 10px', border: '1.5px solid #E2E8F0', borderRadius: 7, color: '#0F172A', outline: 'none' }} />
+              style={{ fontSize: 12, padding: '6px 10px', border: '1.5px solid #E8E9F2', borderRadius: 7, color: '#11121A', outline: 'none' }} />
             <input placeholder="Unidade (ex: R$, leads, %)" value={novoKPI.unidade} onChange={(e) => setNovoKPI((v) => ({ ...v, unidade: e.target.value }))}
-              style={{ fontSize: 12, padding: '6px 10px', border: '1.5px solid #E2E8F0', borderRadius: 7, color: '#0F172A', outline: 'none' }} />
+              style={{ fontSize: 12, padding: '6px 10px', border: '1.5px solid #E8E9F2', borderRadius: 7, color: '#11121A', outline: 'none' }} />
             <input placeholder="Frequência (ex: mensal)" value={novoKPI.frequencia} onChange={(e) => setNovoKPI((v) => ({ ...v, frequencia: e.target.value }))}
-              style={{ fontSize: 12, padding: '6px 10px', border: '1.5px solid #E2E8F0', borderRadius: 7, color: '#0F172A', outline: 'none' }} />
+              style={{ fontSize: 12, padding: '6px 10px', border: '1.5px solid #E8E9F2', borderRadius: 7, color: '#11121A', outline: 'none' }} />
           </div>
           <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', marginTop: 10 }}>
-            <button onClick={() => setAdding(false)} style={{ background: '#F1F5F9', color: '#64748B', border: 'none', borderRadius: 7, padding: '6px 14px', fontSize: 12, cursor: 'pointer', fontWeight: 600 }}>Cancelar</button>
+            <button onClick={() => setAdding(false)} style={{ background: '#F1F5F9', color: '#72758A', border: 'none', borderRadius: 7, padding: '6px 14px', fontSize: 12, cursor: 'pointer', fontWeight: 600 }}>Cancelar</button>
             <button onClick={handleAddKPI} style={{ background: areaAtual?.cor, color: '#fff', border: 'none', borderRadius: 7, padding: '6px 16px', fontSize: 12, cursor: 'pointer', fontWeight: 600 }}>Criar KPI</button>
           </div>
         </div>

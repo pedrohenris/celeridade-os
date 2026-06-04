@@ -8,9 +8,9 @@ import Modal from './Modal.jsx'
 import { supabase } from '../lib/supabase'
 
 const EMOJIS = ['📦','⚡','🔥','⚙️','🎓','💡','🚀','💎','🌟','🎯','🛠️','✨']
-const CORES  = ['#3B82F6','#8B5CF6','#F59E0B','#10B981','#EF4444','#EC4899','#06B6D4','#F97316']
+const CORES  = ['#2222FF','#8B5CF6','#E6B800','#10B981','#EF4444','#EC4899','#06B6D4','#F97316']
 
-const VAZIO = { nome: '', descricao: '', preco_base: '', cor: '#3B82F6', emoji: '📦', ativo: true }
+const VAZIO = { nome: '', descricao: '', preco_base: '', cor: '#2222FF', emoji: '📦', ativo: true }
 
 export default function GerenciarProdutosModal({ open, onClose, onSaved }) {
   const [produtos, setProdutos]   = useState([])

@@ -102,7 +102,7 @@ function PostCard({ post, ins = {}, conteudo }) {
         )}
 
         {/* Data (bottom-right) */}
-        <div className="absolute bottom-2 right-2 bg-white/95 text-[10px] font-medium px-2 py-0.5 rounded text-[#0F172A]">
+        <div className="absolute bottom-2 right-2 bg-white/95 text-[10px] font-medium px-2 py-0.5 rounded text-[#11121A]">
           {fmtDate(post.timestamp)}
         </div>
       </div>
@@ -110,7 +110,7 @@ function PostCard({ post, ins = {}, conteudo }) {
       {/* Corpo do card */}
       <div className="p-3 space-y-2">
         {/* Caption */}
-        <div className="text-[12px] font-semibold text-[#0F172A] line-clamp-2 leading-snug min-h-[2.5rem]">
+        <div className="text-[12px] font-semibold text-[#11121A] line-clamp-2 leading-snug min-h-[2.5rem]">
           {caption}
         </div>
 
@@ -124,9 +124,9 @@ function PostCard({ post, ins = {}, conteudo }) {
 
         {/* Métricas em linha */}
         <div className="grid grid-cols-4 gap-1 pt-2 border-t border-border">
-          <Metric icon="👁"  label="Alcance" val={hasIns ? fmt(ins.reach) : '—'} color="#3B82F6" />
+          <Metric icon="👁"  label="Alcance" val={hasIns ? fmt(ins.reach) : '—'} color="#2222FF" />
           <Metric icon="❤️" label="Engaj."  val={hasIns ? fmt(ins.total_interactions) : '—'} color="#DD2A7B" />
-          <Metric icon="🔖" label="Salvos"  val={hasIns ? fmt(ins.saved) : '—'} color="#7C3AED" />
+          <Metric icon="🔖" label="Salvos"  val={hasIns ? fmt(ins.saved) : '—'} color="#7C3CFF" />
           <Metric icon="📊" label="Taxa"    val={engPct ? `${engPct}%` : '—'} color="#14B8A6" />
         </div>
       </div>
@@ -384,7 +384,7 @@ export default function InstagramInsights() {
       {
         label: 'Alcance',
         data: byDate.map(p => p.ins.reach ?? 0),
-        backgroundColor: 'rgba(59,130,246,0.85)',
+        backgroundColor: 'rgba(34,34,255,0.85)',
         borderRadius: 5,
         borderSkipped: false,
       },
@@ -414,7 +414,7 @@ export default function InstagramInsights() {
 
   const donutLabels = ['Reels', 'Carrossel', 'Imagem'].filter((_, i) => [reelCount, carouselCount, imageCount][i] > 0)
   const donutValues = [reelCount, carouselCount, imageCount].filter(v => v > 0)
-  const donutColors = ['#DD2A7B', '#3B82F6', '#14B8A6']
+  const donutColors = ['#DD2A7B', '#2222FF', '#14B8A6']
 
   const donutData = {
     labels: donutLabels,
@@ -471,7 +471,7 @@ export default function InstagramInsights() {
                   {(acc.ig_name ?? 'IG')[0].toUpperCase()}
                 </div>
                 <div>
-                  <div className="text-[13px] font-semibold text-[#0F172A]">{acc.ig_name ?? `ID ${acc.ig_user_id}`}</div>
+                  <div className="text-[13px] font-semibold text-[#11121A]">{acc.ig_name ?? `ID ${acc.ig_user_id}`}</div>
                   <div className="text-[10px] text-gray">
                     {profile && selected?.ig_user_id === acc.ig_user_id && profile.followers_count
                       ? `${fmt(profile.followers_count)} seguidores`
@@ -634,7 +634,7 @@ export default function InstagramInsights() {
               label="Alcance total"
               value={fmt(totalReach)}
               icon="👁"
-              color="#3B82F6"
+              color="#2222FF"
               sub={`${posts.length} posts analisados`}
               loading={loadingIns}
             />
@@ -658,7 +658,7 @@ export default function InstagramInsights() {
               label="Salvamentos"
               value={fmt(totalSaved)}
               icon="🔖"
-              color="#7C3AED"
+              color="#7C3CFF"
               sub={totalImp > 0 ? `${fmt(totalImp)} impressões` : ''}
               loading={loadingIns}
             />

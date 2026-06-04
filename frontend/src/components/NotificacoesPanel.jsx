@@ -20,13 +20,14 @@ function fmtRel(iso) {
 }
 
 const TIPO_ICON = {
-  tarefa_atribuida:  { icon: '📋', color: '#7C3AED' },
-  tarefa_vencendo:   { icon: '⏰', color: '#E2445C' },
-  followup_vencendo: { icon: '📞', color: '#FDAB3D' },
-  lead_transferido:  { icon: '🎯', color: '#3B82F6' },
+  tarefa_atribuida:  { icon: '📋', color: '#7C3CFF' },
+  tarefa_vencendo:   { icon: '⏰', color: '#FF4D6D' },
+  followup_vencendo: { icon: '📞', color: '#FFD000' },
+  lead_transferido:  { icon: '🎯', color: '#2222FF' },
   mencao:            { icon: '💬', color: '#14B8A6' },
-  deal_fechado:      { icon: '🎉', color: '#00C875' },
-  deal_perdido:      { icon: '❌', color: '#E2445C' },
+  deal_fechado:      { icon: '🎉', color: '#19C37D' },
+  deal_perdido:      { icon: '❌', color: '#FF4D6D' },
+  aprovacao_conteudo:{ icon: '📣', color: '#7C3CFF' },
   default:           { icon: '🔔', color: '#94A3B8' },
 }
 
@@ -112,11 +113,11 @@ export default function NotificacoesPanel() {
         style={{
           position: 'relative',
           minWidth: 44, minHeight: 44, borderRadius: '50%',
-          border: `1px solid ${open ? '#3B82F6' : '#E2E8F0'}`,
+          border: `1px solid ${open ? '#2222FF' : '#E8E9F2'}`,
           backgroundColor: open ? '#EFF6FF' : '#FFFFFF',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           cursor: 'pointer', transition: 'all 0.12s',
-          color: open ? '#3B82F6' : '#94A3B8',
+          color: open ? '#2222FF' : '#94A3B8',
         }}
       >
         <IconBell width={15} height={15} />
@@ -124,7 +125,7 @@ export default function NotificacoesPanel() {
           <span style={{
             position: 'absolute', top: 6, right: 6,
             minWidth: 16, height: 16, borderRadius: 100,
-            background: '#E2445C', color: '#fff',
+            background: '#FF4D6D', color: '#fff',
             fontSize: 10, fontWeight: 700,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             padding: '0 4px', border: '2px solid #fff',
@@ -139,7 +140,7 @@ export default function NotificacoesPanel() {
         <div style={{
           position: 'absolute', top: 52, right: 0, zIndex: 300,
           width: 'min(360px, calc(100vw - 24px))', maxHeight: '80vh',
-          background: '#fff', border: '1px solid #E2E8F0',
+          background: '#fff', border: '1px solid #E8E9F2',
           borderRadius: 16, boxShadow: '0 8px 32px rgba(15,23,42,0.12)',
           overflow: 'hidden', display: 'flex', flexDirection: 'column',
           fontFamily: 'Inter, sans-serif',
@@ -149,12 +150,12 @@ export default function NotificacoesPanel() {
             display: 'flex', alignItems: 'center', justifyContent: 'space-between',
             padding: '14px 16px 10px', borderBottom: '1px solid #F1F5F9',
           }}>
-            <div style={{ fontSize: 14, fontWeight: 700, color: '#0F172A' }}>
+            <div style={{ fontSize: 14, fontWeight: 700, color: '#11121A' }}>
               Notificações
               {naoLidas > 0 && (
                 <span style={{
                   marginLeft: 8, fontSize: 11, fontWeight: 700,
-                  background: '#EFF6FF', color: '#3B82F6',
+                  background: '#EFF6FF', color: '#2222FF',
                   borderRadius: 100, padding: '1px 7px',
                 }}>{naoLidas} novas</span>
               )}
@@ -162,7 +163,7 @@ export default function NotificacoesPanel() {
             {naoLidas > 0 && (
               <button
                 onClick={marcarTodasLidas}
-                style={{ fontSize: 11, color: '#3B82F6', cursor: 'pointer', border: 'none', background: 'none', padding: 0 }}
+                style={{ fontSize: 11, color: '#2222FF', cursor: 'pointer', border: 'none', background: 'none', padding: 0 }}
               >
                 Marcar todas como lidas
               </button>
@@ -194,7 +195,7 @@ export default function NotificacoesPanel() {
                       borderBottom: '1px solid #F1F5F9',
                       transition: 'background 0.12s',
                     }}
-                    onMouseEnter={e => { e.currentTarget.style.background = '#F8FAFC' }}
+                    onMouseEnter={e => { e.currentTarget.style.background = '#F6F7FB' }}
                     onMouseLeave={e => { e.currentTarget.style.background = n.lida ? 'transparent' : '#F0F7FF' }}
                   >
                     <div style={{
@@ -206,12 +207,12 @@ export default function NotificacoesPanel() {
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{
                         fontSize: 12, fontWeight: n.lida ? 500 : 700,
-                        color: '#0F172A', marginBottom: 2,
+                        color: '#11121A', marginBottom: 2,
                         overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                       }}>{n.titulo}</div>
                       {n.descricao && (
                         <div style={{
-                          fontSize: 11, color: '#64748B',
+                          fontSize: 11, color: '#72758A',
                           overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                         }}>{n.descricao}</div>
                       )}
@@ -220,7 +221,7 @@ export default function NotificacoesPanel() {
                       </div>
                     </div>
                     {!n.lida && (
-                      <div style={{ width: 7, height: 7, borderRadius: '50%', background: '#3B82F6', marginTop: 6, flexShrink: 0 }} />
+                      <div style={{ width: 7, height: 7, borderRadius: '50%', background: '#2222FF', marginTop: 6, flexShrink: 0 }} />
                     )}
                   </button>
                 )

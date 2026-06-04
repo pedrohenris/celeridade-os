@@ -55,7 +55,7 @@ export default function SwotQuadrante({ titulo, cor, bgCor, items = [], onAdd, o
               onBlur={() => saveEdit(item)}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); saveEdit(item) } if (e.key === 'Escape') setEditandoId(null) }}
               style={{
-                flex: 1, resize: 'none', fontSize: 12, color: '#0F172A',
+                flex: 1, resize: 'none', fontSize: 12, color: '#11121A',
                 border: `2px solid ${cor}`, borderRadius: 6, padding: '4px 8px',
                 background: '#fff', outline: 'none', lineHeight: 1.4,
               }}
@@ -95,7 +95,7 @@ export default function SwotQuadrante({ titulo, cor, bgCor, items = [], onAdd, o
           style={{
             flex: 1, fontSize: 12, padding: '5px 8px', borderRadius: 6,
             border: `1px dashed ${cor}50`, background: 'rgba(255,255,255,0.6)',
-            outline: 'none', color: '#64748B',
+            outline: 'none', color: '#72758A',
           }}
           onFocus={(e) => { e.target.style.borderColor = cor; e.target.style.borderStyle = 'solid' }}
           onBlur={(e) => { e.target.style.borderColor = `${cor}50`; e.target.style.borderStyle = 'dashed' }}

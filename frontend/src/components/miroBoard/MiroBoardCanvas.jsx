@@ -68,7 +68,7 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
 
   // Ferramentas / estilo
   const [tool,    setTool]    = useState('select')
-  const [cor,     setCor]     = useState('#3B82F6')
+  const [cor,     setCor]     = useState('#2222FF')
   const [fontKey, setFontKey] = useState('normal')
   const [fontSize, setFontSize] = useState(18)
   const [textAlign, setTextAlign] = useState('left')
@@ -964,7 +964,7 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
   // ── Grid ──────────────────────────────────────────────────────────────────
   const gridSize = 22 * stageScale
   const gridStyle = {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#F6F7FB',
     backgroundImage: 'radial-gradient(circle, #CBD5E1 1.2px, transparent 1.2px)',
     backgroundSize:     `${gridSize}px ${gridSize}px`,
     backgroundPosition: `${stagePos.x % gridSize}px ${stagePos.y % gridSize}px`,
@@ -978,7 +978,7 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
 
   return (
     <div className={`card overflow-hidden ${isFullscreen ? 'fixed inset-0 z-[100] rounded-none' : ''}`}
-      style={{ background: '#F8FAFC' }}>
+      style={{ background: '#F6F7FB' }}>
 
       {/* ── Toolbar ────────────────────────────────────────────────────── */}
       <div className="flex items-center gap-1 px-3 py-2 border-b border-border overflow-x-auto lg:flex-wrap lg:overflow-visible bg-surface">
@@ -1003,7 +1003,7 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
             className="w-5 h-5 rounded-full border-2 flex-shrink-0 transition-transform"
             style={{
               background: c,
-              borderColor: cor === c ? '#0F172A' : c === '#FFFFFF' ? '#CBD5E1' : 'transparent',
+              borderColor: cor === c ? '#11121A' : c === '#FFFFFF' ? '#CBD5E1' : 'transparent',
               transform: cor === c ? 'scale(1.25)' : 'none',
             }}
           />
@@ -1265,8 +1265,8 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
                 return (
                   <KonvaArrow key={el.id}
                     points={getArrowPts(el)}
-                    stroke={el.stroke ?? '#0F172A'} strokeWidth={el.strokeWidth ?? 2}
-                    fill={el.stroke ?? '#0F172A'}
+                    stroke={el.stroke ?? '#11121A'} strokeWidth={el.strokeWidth ?? 2}
+                    fill={el.stroke ?? '#11121A'}
                     pointerLength={12} pointerWidth={8}
                     onClick={(e) => { setSelectedIds([el.id]) }}
                     onTap={() => setSelectedIds([el.id])}
@@ -1286,7 +1286,7 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
                 return (
                   <React.Fragment key={el.id}>
                     <Rect x={el.x} y={el.y} width={el.w} height={el.h}
-                      stroke={isSelected ? '#3B82F6' : el.stroke}
+                      stroke={isSelected ? '#2222FF' : el.stroke}
                       strokeWidth={isSelected ? 2.5 : el.strokeWidth}
                       fill={el.fill} cornerRadius={4} {...commonProps} />
                     {lockBadge}
@@ -1299,7 +1299,7 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
                 return (
                   <React.Fragment key={el.id}>
                     <Circle x={el.x} y={el.y} radius={el.r}
-                      stroke={isSelected ? '#3B82F6' : el.stroke}
+                      stroke={isSelected ? '#2222FF' : el.stroke}
                       strokeWidth={isSelected ? 2.5 : el.strokeWidth}
                       fill={el.fill} {...commonProps} />
                     {lockBadge}
@@ -1331,12 +1331,12 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
                   <React.Fragment key={el.id}>
                     <Group x={el.x} y={el.y} {...commonProps}>
                       <Rect width={el.w} height={el.h} fill={el.fill}
-                        stroke={isSelected ? '#3B82F6' : 'rgba(0,0,0,0.07)'}
+                        stroke={isSelected ? '#2222FF' : 'rgba(0,0,0,0.07)'}
                         strokeWidth={isSelected ? 2.5 : 1}
                         cornerRadius={4}
                         shadowColor="black" shadowBlur={8} shadowOpacity={0.12} shadowOffsetY={2} />
                       <Text text={el.text} x={10} y={10} width={el.w - 20} height={el.h - 20}
-                        fontSize={13} fill="#0F172A" wrap="word"
+                        fontSize={13} fill="#11121A" wrap="word"
                         fontFamily={el.fontFamily ?? 'Inter, sans-serif'}
                         fontStyle={el.fontStyle ?? 'normal'}
                         align={el.textAlign ?? 'left'}
@@ -1368,7 +1368,7 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
                 <Circle key={`ah-${hoveredEl.id}-${a}`}
                   x={x} y={y}
                   radius={6 / stageScale}
-                  fill="#3B82F6" stroke="#fff" strokeWidth={1.5 / stageScale}
+                  fill="#2222FF" stroke="#fff" strokeWidth={1.5 / stageScale}
                   onMouseDown={e => handleAnchorDown(e, hoveredEl, a)}
                   onMouseEnter={() => setHoveredId(hoveredEl.id)}
                   hitStrokeWidth={12 / stageScale}
@@ -1399,8 +1399,8 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
               if (w < 3 && h < 3) return null
               return (
                 <Rect x={x} y={y} width={w} height={h}
-                  stroke="#3B82F6" strokeWidth={1 / stageScale}
-                  fill="rgba(59,130,246,0.08)" dash={[4 / stageScale, 3 / stageScale]}
+                  stroke="#2222FF" strokeWidth={1 / stageScale}
+                  fill="rgba(34,34,255,0.08)" dash={[4 / stageScale, 3 / stageScale]}
                   listening={false} />
               )
             })()}
@@ -1410,7 +1410,7 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
               boundBoxFunc={(o, n) => (n.width < 20 || n.height < 20 ? o : n)}
               rotateEnabled
               enabledAnchors={['top-left','top-right','bottom-left','bottom-right','middle-left','middle-right','top-center','bottom-center']}
-              anchorStroke="#3B82F6" anchorFill="#FFFFFF" borderStroke="#3B82F6"
+              anchorStroke="#2222FF" anchorFill="#FFFFFF" borderStroke="#2222FF"
               anchorSize={8}
             />
 
@@ -1426,7 +1426,7 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
                   <Circle
                     x={fx} y={fy}
                     radius={r}
-                    fill="#3B82F6" stroke="#FFFFFF" strokeWidth={sw}
+                    fill="#2222FF" stroke="#FFFFFF" strokeWidth={sw}
                     draggable
                     hitStrokeWidth={14 / stageScale}
                     onMouseEnter={() => { if (stageRef.current) stageRef.current.container().style.cursor = 'crosshair' }}
@@ -1456,7 +1456,7 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
                   <Circle
                     x={tx} y={ty}
                     radius={r}
-                    fill="#3B82F6" stroke="#FFFFFF" strokeWidth={sw}
+                    fill="#2222FF" stroke="#FFFFFF" strokeWidth={sw}
                     draggable
                     hitStrokeWidth={14 / stageScale}
                     onMouseEnter={() => { if (stageRef.current) stageRef.current.container().style.cursor = 'crosshair' }}
@@ -1500,7 +1500,7 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
               style={{
                 position: 'absolute', left: sc.x, top: sc.y,
                 transform: 'translateY(-100%)',
-                fontSize: 11, background: '#00C875', color: '#fff',
+                fontSize: 11, background: '#19C37D', color: '#fff',
                 borderRadius: 100, padding: '1px 8px',
                 textDecoration: 'none', fontWeight: 600, lineHeight: 1.8,
                 pointerEvents: tool === 'select' ? 'auto' : 'none',
@@ -1529,8 +1529,8 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
                   width:    editingText.sticky ? (editingText.w - 20) * stageScale : 200 * stageScale,
                   height:   editingText.sticky ? (editingText.h - 20) * stageScale : 36 * stageScale,
                   fontSize: (editingText.sticky ? 13 : (el?.fontSize ?? 18)) * stageScale,
-                  padding:  4, border: '2px solid #3B82F6', borderRadius: 4, outline: 'none',
-                  background: '#fff', color: '#0F172A', resize: 'none',
+                  padding:  4, border: '2px solid #2222FF', borderRadius: 4, outline: 'none',
+                  background: '#fff', color: '#11121A', resize: 'none',
                   fontFamily: ff, fontStyle: fs === 'bold' ? 'normal' : fs,
                   fontWeight: fs === 'bold' ? 700 : 400,
                   textAlign: el?.textAlign ?? 'left',

@@ -13,7 +13,7 @@ import { IconPlus, IconSearch } from '../components/Icons.jsx'
 import { useAuth } from '../hooks/useAuth.jsx'
 
 const TEMPLATES = [
-  { key: 'blank',      titulo: 'Em branco',         emoji: '＋',  bg: 'linear-gradient(135deg,#3B82F6,#7C3AED)', desc: 'Comece do zero' },
+  { key: 'blank',      titulo: 'Em branco',         emoji: '＋',  bg: 'linear-gradient(135deg,#2222FF,#7C3CFF)', desc: 'Comece do zero' },
   { key: 'brainstorm', titulo: 'Brainstorm',        emoji: '💡',  bg: '#FEF08A', desc: 'Captura de ideias com sticky notes' },
   { key: 'kanban',     titulo: 'Kanban',            emoji: '📋',  bg: '#BAE6FD', desc: 'A fazer / Fazendo / Feito' },
   { key: 'mindmap',    titulo: 'Mapa mental',       emoji: '🧠',  bg: '#DDD6FE', desc: 'Conceito central + ramificações' },
@@ -24,43 +24,43 @@ const TEMPLATES = [
 const TEMPLATE_OBJECTS = {
   blank: [],
   brainstorm: [
-    { id: 'b1', type: 'text', x: 40, y: 40, text: '💡 Brainstorm', fontSize: 26, fill: '#0F172A' },
+    { id: 'b1', type: 'text', x: 40, y: 40, text: '💡 Brainstorm', fontSize: 26, fill: '#11121A' },
     { id: 'b2', type: 'sticky', x: 60,  y: 110, w: 160, h: 120, fill: '#FEF08A', text: 'Ideia 1...' },
     { id: 'b3', type: 'sticky', x: 240, y: 110, w: 160, h: 120, fill: '#BAE6FD', text: 'Ideia 2...' },
     { id: 'b4', type: 'sticky', x: 420, y: 110, w: 160, h: 120, fill: '#BBF7D0', text: 'Ideia 3...' },
   ],
   kanban: [
-    { id: 'k1', type: 'text', x: 40,  y: 30, text: 'A FAZER',  fontSize: 18, fill: '#64748B' },
-    { id: 'k2', type: 'text', x: 240, y: 30, text: 'FAZENDO',  fontSize: 18, fill: '#3B82F6' },
-    { id: 'k3', type: 'text', x: 440, y: 30, text: 'FEITO',    fontSize: 18, fill: '#00C875' },
-    { id: 'k4', type: 'rect', x: 30,  y: 60, w: 190, h: 400, stroke: '#E2E8F0', strokeWidth: 2, fill: '#F8FAFC15' },
-    { id: 'k5', type: 'rect', x: 230, y: 60, w: 190, h: 400, stroke: '#E2E8F0', strokeWidth: 2, fill: '#EFF6FF15' },
-    { id: 'k6', type: 'rect', x: 430, y: 60, w: 190, h: 400, stroke: '#E2E8F0', strokeWidth: 2, fill: '#F0FDF415' },
+    { id: 'k1', type: 'text', x: 40,  y: 30, text: 'A FAZER',  fontSize: 18, fill: '#72758A' },
+    { id: 'k2', type: 'text', x: 240, y: 30, text: 'FAZENDO',  fontSize: 18, fill: '#2222FF' },
+    { id: 'k3', type: 'text', x: 440, y: 30, text: 'FEITO',    fontSize: 18, fill: '#19C37D' },
+    { id: 'k4', type: 'rect', x: 30,  y: 60, w: 190, h: 400, stroke: '#E8E9F2', strokeWidth: 2, fill: '#F6F7FB15' },
+    { id: 'k5', type: 'rect', x: 230, y: 60, w: 190, h: 400, stroke: '#E8E9F2', strokeWidth: 2, fill: '#EFF6FF15' },
+    { id: 'k6', type: 'rect', x: 430, y: 60, w: 190, h: 400, stroke: '#E8E9F2', strokeWidth: 2, fill: '#F0FDF415' },
   ],
   mindmap: [
-    { id: 'm1', type: 'circle', x: 400, y: 250, r: 70, stroke: '#3B82F6', strokeWidth: 3, fill: '#3B82F615' },
-    { id: 'm2', type: 'text',   x: 365, y: 240, text: 'Tópico', fontSize: 18, fill: '#0F172A' },
-    { id: 'm3', type: 'circle', x: 200, y: 120, r: 45, stroke: '#7C3AED', strokeWidth: 2, fill: '#7C3AED15' },
-    { id: 'm4', type: 'circle', x: 600, y: 120, r: 45, stroke: '#00C875', strokeWidth: 2, fill: '#00C87515' },
-    { id: 'm5', type: 'circle', x: 200, y: 380, r: 45, stroke: '#FDAB3D', strokeWidth: 2, fill: '#FDAB3D15' },
-    { id: 'm6', type: 'circle', x: 600, y: 380, r: 45, stroke: '#E2445C', strokeWidth: 2, fill: '#E2445C15' },
+    { id: 'm1', type: 'circle', x: 400, y: 250, r: 70, stroke: '#2222FF', strokeWidth: 3, fill: '#2222FF15' },
+    { id: 'm2', type: 'text',   x: 365, y: 240, text: 'Tópico', fontSize: 18, fill: '#11121A' },
+    { id: 'm3', type: 'circle', x: 200, y: 120, r: 45, stroke: '#7C3CFF', strokeWidth: 2, fill: '#7C3CFF15' },
+    { id: 'm4', type: 'circle', x: 600, y: 120, r: 45, stroke: '#19C37D', strokeWidth: 2, fill: '#19C37D15' },
+    { id: 'm5', type: 'circle', x: 200, y: 380, r: 45, stroke: '#FFD000', strokeWidth: 2, fill: '#FFD00015' },
+    { id: 'm6', type: 'circle', x: 600, y: 380, r: 45, stroke: '#FF4D6D', strokeWidth: 2, fill: '#FF4D6D15' },
   ],
   roadmap: [
-    { id: 'r1', type: 'text', x: 40, y: 30, text: '🗺️ Roadmap', fontSize: 22, fill: '#0F172A' },
-    { id: 'r2', type: 'rect', x: 40,  y: 80, w: 180, h: 60, stroke: '#3B82F6', strokeWidth: 2, fill: '#EFF6FF', cornerRadius: 6 },
-    { id: 'r3', type: 'rect', x: 230, y: 80, w: 180, h: 60, stroke: '#7C3AED', strokeWidth: 2, fill: '#F5F3FF', cornerRadius: 6 },
-    { id: 'r4', type: 'rect', x: 420, y: 80, w: 180, h: 60, stroke: '#00C875', strokeWidth: 2, fill: '#F0FDF4', cornerRadius: 6 },
-    { id: 'r5', type: 'text', x: 60,  y: 100, text: 'Q2', fontSize: 16, fill: '#3B82F6' },
-    { id: 'r6', type: 'text', x: 250, y: 100, text: 'Q3', fontSize: 16, fill: '#7C3AED' },
-    { id: 'r7', type: 'text', x: 440, y: 100, text: 'Q4', fontSize: 16, fill: '#00C875' },
+    { id: 'r1', type: 'text', x: 40, y: 30, text: '🗺️ Roadmap', fontSize: 22, fill: '#11121A' },
+    { id: 'r2', type: 'rect', x: 40,  y: 80, w: 180, h: 60, stroke: '#2222FF', strokeWidth: 2, fill: '#EFF6FF', cornerRadius: 6 },
+    { id: 'r3', type: 'rect', x: 230, y: 80, w: 180, h: 60, stroke: '#7C3CFF', strokeWidth: 2, fill: '#F5F3FF', cornerRadius: 6 },
+    { id: 'r4', type: 'rect', x: 420, y: 80, w: 180, h: 60, stroke: '#19C37D', strokeWidth: 2, fill: '#F0FDF4', cornerRadius: 6 },
+    { id: 'r5', type: 'text', x: 60,  y: 100, text: 'Q2', fontSize: 16, fill: '#2222FF' },
+    { id: 'r6', type: 'text', x: 250, y: 100, text: 'Q3', fontSize: 16, fill: '#7C3CFF' },
+    { id: 'r7', type: 'text', x: 440, y: 100, text: 'Q4', fontSize: 16, fill: '#19C37D' },
   ],
   flow: [
-    { id: 'f1', type: 'rect',   x: 100, y: 60, w: 120, h: 50, stroke: '#00C875', strokeWidth: 2, fill: '#F0FDF4' },
-    { id: 'f2', type: 'text',   x: 130, y: 75, text: 'Início', fontSize: 14, fill: '#00C875' },
-    { id: 'f3', type: 'rect',   x: 100, y: 180, w: 120, h: 50, stroke: '#3B82F6', strokeWidth: 2, fill: '#EFF6FF' },
-    { id: 'f4', type: 'text',   x: 125, y: 195, text: 'Processo', fontSize: 14, fill: '#3B82F6' },
-    { id: 'f5', type: 'circle', x: 160, y: 320, r: 30, stroke: '#E2445C', strokeWidth: 2, fill: '#FEF2F2' },
-    { id: 'f6', type: 'text',   x: 135, y: 312, text: 'Fim', fontSize: 14, fill: '#E2445C' },
+    { id: 'f1', type: 'rect',   x: 100, y: 60, w: 120, h: 50, stroke: '#19C37D', strokeWidth: 2, fill: '#F0FDF4' },
+    { id: 'f2', type: 'text',   x: 130, y: 75, text: 'Início', fontSize: 14, fill: '#19C37D' },
+    { id: 'f3', type: 'rect',   x: 100, y: 180, w: 120, h: 50, stroke: '#2222FF', strokeWidth: 2, fill: '#EFF6FF' },
+    { id: 'f4', type: 'text',   x: 125, y: 195, text: 'Processo', fontSize: 14, fill: '#2222FF' },
+    { id: 'f5', type: 'circle', x: 160, y: 320, r: 30, stroke: '#FF4D6D', strokeWidth: 2, fill: '#FEF2F2' },
+    { id: 'f6', type: 'text',   x: 135, y: 312, text: 'Fim', fontSize: 14, fill: '#FF4D6D' },
   ],
 }
 
@@ -174,7 +174,7 @@ export default function CelerBoards() {
           <input
             placeholder="Buscar quadros…"
             className="bg-transparent outline-none text-[13px] placeholder:text-gray w-full"
-            style={{ color: '#0F172A' }}
+            style={{ color: '#11121A' }}
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
           />

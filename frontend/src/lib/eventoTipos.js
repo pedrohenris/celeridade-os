@@ -7,13 +7,13 @@
 export const TIPOS_EVENTO = {
   // ── IA & PROJETOS ─────────────────────────────────────────────
   sessao_ia:         { label: 'Sessão com IA',     emoji: '🤖', cat: 'ia',  cor: '#6366F1' },
-  projeto_pausado:   { label: 'Projeto pausado',   emoji: '⏸️', cat: 'ia',  cor: '#F59E0B', extras: ['proximo_passo'] },
+  projeto_pausado:   { label: 'Projeto pausado',   emoji: '⏸️', cat: 'ia',  cor: '#E6B800', extras: ['proximo_passo'] },
   duvida_aberta:     { label: 'Dúvida em aberto',  emoji: '❓', cat: 'ia',  cor: '#EC4899' },
   experimento:       { label: 'Experimento',       emoji: '🧪', cat: 'ia',  cor: '#06B6D4' },
 
   // ── OPERACIONAIS ─────────────────────────────────────────────
-  reuniao:           { label: 'Reunião',           emoji: '🤝', cat: 'op',  cor: '#3B82F6' },
-  decisao:           { label: 'Decisão',           emoji: '🎯', cat: 'op',  cor: '#F59E0B' },
+  reuniao:           { label: 'Reunião',           emoji: '🤝', cat: 'op',  cor: '#2222FF' },
+  decisao:           { label: 'Decisão',           emoji: '🎯', cat: 'op',  cor: '#E6B800' },
   aprendizado:       { label: 'Aprendizado',       emoji: '💡', cat: 'op',  cor: '#EAB308' },
   marco:             { label: 'Marco',             emoji: '🚩', cat: 'op',  cor: '#8B5CF6' },
   problema:          { label: 'Problema',          emoji: '⚠️', cat: 'op',  cor: '#EF4444' },
@@ -23,15 +23,15 @@ export const TIPOS_EVENTO = {
   // ── COMERCIAIS ───────────────────────────────────────────────
   venda_ganha:       { label: 'Venda ganha',       emoji: '💰', cat: 'com', cor: '#10B981', extras: ['valor', 'cliente'] },
   venda_perdida:     { label: 'Venda perdida',     emoji: '📉', cat: 'com', cor: '#EF4444', extras: ['valor', 'cliente'] },
-  lead_qualificado:  { label: 'Lead qualificado',  emoji: '🎯', cat: 'com', cor: '#3B82F6', extras: ['cliente'] },
-  cliente_perdido:   { label: 'Cliente perdido',   emoji: '😞', cat: 'com', cor: '#F59E0B', extras: ['cliente'] },
+  lead_qualificado:  { label: 'Lead qualificado',  emoji: '🎯', cat: 'com', cor: '#2222FF', extras: ['cliente'] },
+  cliente_perdido:   { label: 'Cliente perdido',   emoji: '😞', cat: 'com', cor: '#E6B800', extras: ['cliente'] },
   contrato_fechado:  { label: 'Contrato fechado',  emoji: '📝', cat: 'com', cor: '#10B981', extras: ['valor', 'cliente'] },
 
   // ── PESSOAS ──────────────────────────────────────────────────
   contratacao:       { label: 'Contratação',       emoji: '🎉', cat: 'pes', cor: '#10B981' },
   demissao:          { label: 'Demissão',          emoji: '👋', cat: 'pes', cor: '#EF4444' },
   promocao:          { label: 'Promoção',          emoji: '⬆️', cat: 'pes', cor: '#8B5CF6' },
-  saida_voluntaria:  { label: 'Saída voluntária',  emoji: '🚪', cat: 'pes', cor: '#F59E0B' },
+  saida_voluntaria:  { label: 'Saída voluntária',  emoji: '🚪', cat: 'pes', cor: '#E6B800' },
   feedback:          { label: 'Feedback',          emoji: '💬', cat: 'pes', cor: '#06B6D4' },
 
   // ── LEGADO (mantém compat com dados antigos) ────────────────
@@ -43,7 +43,7 @@ export const TIPOS_EVENTO = {
 
 export const CATEGORIAS = {
   ia:  { label: 'IA & Projetos', cor: '#6366F1', emoji: '🤖' },
-  op:  { label: 'Operacional',   cor: '#3B82F6', emoji: '⚙️' },
+  op:  { label: 'Operacional',   cor: '#2222FF', emoji: '⚙️' },
   com: { label: 'Comercial',     cor: '#10B981', emoji: '💼' },
   pes: { label: 'Pessoas',       cor: '#8B5CF6', emoji: '👥' },
 }
@@ -67,8 +67,8 @@ export function tiposPorCategoria(cat) {
 // ─── Categorias de PESSOA ────────────────────────────────────────────────────
 
 export const CATEGORIAS_PESSOA = {
-  interno:    { label: 'Interno',     emoji: '👔', cor: '#3B82F6', desc: 'Time da AI Start' },
-  lead:       { label: 'Lead',        emoji: '🎯', cor: '#F59E0B', desc: 'Em processo comercial' },
+  interno:    { label: 'Interno',     emoji: '👔', cor: '#2222FF', desc: 'Time da AI Start' },
+  lead:       { label: 'Lead',        emoji: '🎯', cor: '#E6B800', desc: 'Em processo comercial' },
   cliente:    { label: 'Cliente',     emoji: '💎', cor: '#10B981', desc: 'Contratou um serviço' },
   parceiro:   { label: 'Parceiro',    emoji: '🤝', cor: '#8B5CF6', desc: 'Parceria estratégica' },
   mentor:     { label: 'Mentor',      emoji: '🧙', cor: '#EC4899', desc: 'Conselheiro ou advisor' },

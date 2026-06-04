@@ -14,7 +14,7 @@ function Avatar({ nome, url, size = 36 }) {
   return (
     <div style={{
       width: size, height: size, borderRadius: '50%', flexShrink: 0,
-      background: 'linear-gradient(135deg, #3B82F6, #7C3AED)', color: '#fff',
+      background: 'linear-gradient(135deg, #2222FF, #7C3CFF)', color: '#fff',
       display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: size * 0.36, fontWeight: 700,
     }}>{initials}</div>
   )
@@ -112,7 +112,7 @@ export default function EquipeProjeto({ projetoId }) {
                 <div key={m.id} className="flex items-center gap-3 p-2.5 rounded-card border border-border bg-surface-2">
                   <Avatar nome={p?.nome} url={p?.avatar_url} />
                   <div className="flex-1 min-w-0">
-                    <div className="text-[13px] font-medium text-[#0F172A] truncate">{p?.nome ?? 'Pessoa removida'}</div>
+                    <div className="text-[13px] font-medium text-[#11121A] truncate">{p?.nome ?? 'Pessoa removida'}</div>
                     {p?.cargo && <div className="text-[11px] text-gray truncate">{p.cargo}</div>}
                   </div>
                   <select

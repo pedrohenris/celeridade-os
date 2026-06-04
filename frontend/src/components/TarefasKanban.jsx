@@ -10,7 +10,7 @@ import { tipoTarefaConfig, prioridadeConfig, isAtrasada, RECORRENCIAS } from '..
 
 const COLUNAS = [
   { key: 'pendente',     label: 'Pendente',      cor: '#94A3B8', emoji: '⚪' },
-  { key: 'em_andamento', label: 'Em andamento',  cor: '#3B82F6', emoji: '🔵' },
+  { key: 'em_andamento', label: 'Em andamento',  cor: '#2222FF', emoji: '🔵' },
   { key: 'bloqueado',    label: 'Bloqueado',     cor: '#EF4444', emoji: '🔴' },
   { key: 'concluido',    label: 'Concluído',     cor: '#10B981', emoji: '🟢' },
 ]

@@ -14,7 +14,7 @@ export const TOOLS = [
   { key: 'image',     icon: '🖼️', label: 'Imagem (I)'           },
 ]
 
-export const CORES = ['#0F172A', '#3B82F6', '#7C3AED', '#00C875', '#FDAB3D', '#E2445C', '#14B8A6', '#FFFFFF']
+export const CORES = ['#11121A', '#2222FF', '#7C3CFF', '#19C37D', '#FFD000', '#FF4D6D', '#14B8A6', '#FFFFFF']
 export const CORES_STICKY = ['#FEF08A', '#BAE6FD', '#BBF7D0', '#FBCFE8', '#DDD6FE', '#FED7AA']
 
 export const FONT_OPTIONS = [

@@ -66,7 +66,7 @@ export default function ConfirmModal({
           <h3
             id="confirm-title"
             className="font-display font-bold text-base leading-snug"
-            style={{ color: '#0F172A' }}
+            style={{ color: '#11121A' }}
           >
             {title}
           </h3>
@@ -75,13 +75,13 @@ export default function ConfirmModal({
             aria-label="Fechar"
             disabled={loading}
             style={{
-              width: 32, height: 32, borderRadius: 6, border: '1px solid #E2E8F0',
+              width: 32, height: 32, borderRadius: 6, border: '1px solid #E8E9F2',
               background: 'transparent', cursor: 'pointer', color: '#94A3B8',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               flexShrink: 0, fontSize: 18, lineHeight: 1,
               transition: 'all 0.12s',
             }}
-            onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#F8FAFC'; e.currentTarget.style.color = '#475569' }}
+            onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#F6F7FB'; e.currentTarget.style.color = '#475569' }}
             onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#94A3B8' }}
           >
             ×
@@ -125,9 +125,9 @@ export default function ConfirmModal({
             className="btn-primary"
             onClick={onConfirm}
             disabled={loading}
-            style={danger ? { backgroundColor: '#E2445C', boxShadow: 'none' } : {}}
+            style={danger ? { backgroundColor: '#FF4D6D', boxShadow: 'none' } : {}}
             onMouseEnter={e => { if (danger && !loading) e.currentTarget.style.backgroundColor = '#C73254' }}
-            onMouseLeave={e => { if (danger) e.currentTarget.style.backgroundColor = '#E2445C' }}
+            onMouseLeave={e => { if (danger) e.currentTarget.style.backgroundColor = '#FF4D6D' }}
           >
             {loading ? 'Aguarde…' : confirmLabel}
           </button>

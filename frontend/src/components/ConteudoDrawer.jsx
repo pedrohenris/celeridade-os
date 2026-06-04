@@ -36,7 +36,7 @@ function BotaoIA({ campo, local, onResult, tom }) {
   return (
     <button type="button" onClick={gerar} disabled={loading}
       className="text-[11px] font-semibold px-2 py-0.5 rounded-full border transition-colors disabled:opacity-50"
-      style={{ borderColor: '#7C3AED55', color: '#7C3AED', background: '#7C3AED10' }}>
+      style={{ borderColor: '#7C3CFF55', color: '#7C3CFF', background: '#7C3CFF10' }}>
       {loading ? '✨ Gerando…' : '✨ Gerar com IA'}
     </button>
   )

@@ -121,7 +121,7 @@ export default function PessoaModal({ open, pessoa, setores = [], eventos = [], 
                   onClick={() => patch('categoria', key)}
                   className={[
                     'text-[12px] px-3 py-1.5 rounded-full border font-semibold transition-all',
-                    active ? 'border-transparent' : 'bg-surface-2 text-gray border-border hover:text-[#0F172A]',
+                    active ? 'border-transparent' : 'bg-surface-2 text-gray border-border hover:text-[#11121A]',
                     (isFromCRM && key !== 'lead' && key !== 'cliente') ? 'opacity-30 cursor-not-allowed' : '',
                   ].join(' ')}
                   style={active ? { background: `${info.cor}15`, color: info.cor, borderColor: `${info.cor}40` } : {}}

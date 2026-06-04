@@ -99,7 +99,7 @@ export default function CadenciaModal({ open, onClose, lead, onAplicada }) {
     <Modal open={open} onClose={onClose} title="⚡ Iniciar cadência de follow-up" size="lg">
       <div className="space-y-4">
         <p className="text-[13px] text-gray">
-          Escolha uma cadência para <strong className="text-[#0F172A]">{lead?.nome}</strong>.
+          Escolha uma cadência para <strong className="text-[#11121A]">{lead?.nome}</strong>.
           Os follow-ups serão criados como tarefas com datas automáticas.
         </p>
 
@@ -122,7 +122,7 @@ export default function CadenciaModal({ open, onClose, lead, onAplicada }) {
                   ].join(' ')}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-[13px] text-[#0F172A]">{c.nome}</span>
+                    <span className="font-semibold text-[13px] text-[#11121A]">{c.nome}</span>
                     <span className="text-[10px] text-gray">{passos.length} toques</span>
                   </div>
                   {c.descricao && <p className="text-[11px] text-gray mt-0.5">{c.descricao}</p>}
@@ -135,7 +135,7 @@ export default function CadenciaModal({ open, onClose, lead, onAplicada }) {
                           <span className="shrink-0">{CANAL_ICON[p.canal] ?? '•'}</span>
                           <span className="shrink-0 font-semibold text-blue w-12">D+{p.dia_offset}</span>
                           <div className="min-w-0">
-                            <div className="font-medium text-[#0F172A]">{aplicarVars(p.titulo, lead)}</div>
+                            <div className="font-medium text-[#11121A]">{aplicarVars(p.titulo, lead)}</div>
                             {p.mensagem && <div className="text-gray truncate">{aplicarVars(p.mensagem, lead)}</div>}
                           </div>
                         </div>

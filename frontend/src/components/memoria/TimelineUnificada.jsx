@@ -27,7 +27,7 @@ export default function TimelineUnificada({ eventos = [], pessoasMap, setoresMap
     return (
       <div className="card p-12 text-center">
         <div className="text-4xl mb-3">🧠</div>
-        <h3 className="font-display font-bold text-lg text-[#0F172A]">Nenhum evento encontrado</h3>
+        <h3 className="font-display font-bold text-lg text-[#11121A]">Nenhum evento encontrado</h3>
         <p className="text-sm text-gray mt-1">Ajuste os filtros ou registre um novo evento.</p>
       </div>
     )

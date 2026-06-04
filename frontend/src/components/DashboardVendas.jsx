@@ -28,7 +28,7 @@ function avgDiasNaEtapa(leadsNaEtapa) {
 
 // Cor por posição no funil
 const STAGE_COLORS = [
-  '#3B82F6', '#7C3AED', '#14B8A6', '#FDAB3D', '#00C875', '#E2445C',
+  '#2222FF', '#7C3CFF', '#14B8A6', '#FFD000', '#19C37D', '#FF4D6D',
 ]
 
 export default function DashboardVendas({ leads, deals, funis, pipeline }) {
@@ -97,10 +97,10 @@ export default function DashboardVendas({ leads, deals, funis, pipeline }) {
       {/* KPIs topo */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
-          { label: 'Leads ativos', value: totalLeads, sub: `+${leadsRecentes} em 30 dias`, accent: '#3B82F6' },
-          { label: 'Taxa de conv.', value: `${taxaConversao}%`, sub: `${fechados} fechados`, accent: '#00C875' },
-          { label: 'Forecast', value: fmtK(valorForecast), sub: 'Pipeline aberto', accent: '#FDAB3D' },
-          { label: 'Receita fechada', value: fmtK(valorFechado), sub: 'Deals ganhos', accent: '#00C875' },
+          { label: 'Leads ativos', value: totalLeads, sub: `+${leadsRecentes} em 30 dias`, accent: '#2222FF' },
+          { label: 'Taxa de conv.', value: `${taxaConversao}%`, sub: `${fechados} fechados`, accent: '#19C37D' },
+          { label: 'Forecast', value: fmtK(valorForecast), sub: 'Pipeline aberto', accent: '#FFD000' },
+          { label: 'Receita fechada', value: fmtK(valorFechado), sub: 'Deals ganhos', accent: '#19C37D' },
         ].map(k => (
           <div key={k.label} className="card p-3 border-l-2" style={{ borderColor: k.accent }}>
             <div className="text-[11px] text-gray label-uppercase mb-1">{k.label}</div>

@@ -254,7 +254,7 @@ export default function Tarefas() {
 
       {/* KPIs */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        <KpiBig label="Hoje"       valor={kpis.hoje}      cor="#3B82F6" emoji="☀️" />
+        <KpiBig label="Hoje"       valor={kpis.hoje}      cor="#2222FF" emoji="☀️" />
         <KpiBig label="Semana"     valor={kpis.semana}    cor="#8B5CF6" emoji="📅" />
         <KpiBig label="Atrasadas"  valor={kpis.atrasadas} cor="#EF4444" emoji="⚠️" alerta={kpis.atrasadas > 0} />
         <KpiBig label="Follow-ups" valor={kpis.followups} cor="#10B981" emoji="📞" />

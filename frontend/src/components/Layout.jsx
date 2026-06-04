@@ -31,7 +31,7 @@ export default function Layout() {
   useEffect(() => { if (!isMobile) setDrawerOpen(false) }, [isMobile])
 
   return (
-    <div className="flex min-h-screen bg-black" style={{ color: '#0F172A' }}>
+    <div className="flex min-h-screen bg-black" style={{ color: '#11121A' }}>
       <Sidebar isMobile={isMobile} mobileOpen={drawerOpen} onClose={() => setDrawerOpen(false)} />
       <div className="flex-1 flex flex-col min-w-0">
         <Topbar onSearchOpen={() => setSearchOpen(true)} isMobile={isMobile} onMenuClick={() => setDrawerOpen(true)} />

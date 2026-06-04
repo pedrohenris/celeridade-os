@@ -7,12 +7,12 @@ import { toast } from '../../lib/toast'
 import Modal from '../Modal.jsx'
 
 const CORES_SUGERIDAS = [
-  '#3B82F6', '#7C3AED', '#14B8A6', '#FDAB3D',
-  '#E2445C', '#00C875', '#F59E0B', '#EC4899',
+  '#2222FF', '#7C3CFF', '#14B8A6', '#FFD000',
+  '#FF4D6D', '#19C37D', '#E6B800', '#EC4899',
   '#6366F1', '#0EA5E9', '#84CC16', '#F97316',
 ]
 
-const VAZIO = { nome: '', cor: '#3B82F6', ordem: 0 }
+const VAZIO = { nome: '', cor: '#2222FF', ordem: 0 }
 
 export default function RoadmapFaseModal({ open, fase, projetoId, onClose, onSaved, onDeleted }) {
   const [form, setForm] = useState(VAZIO)
@@ -25,7 +25,7 @@ export default function RoadmapFaseModal({ open, fase, projetoId, onClose, onSav
     if (fase) {
       setForm({
         nome: fase.nome ?? '',
-        cor: fase.cor ?? '#3B82F6',
+        cor: fase.cor ?? '#2222FF',
         ordem: fase.ordem ?? 0,
       })
     } else {
@@ -42,7 +42,7 @@ export default function RoadmapFaseModal({ open, fase, projetoId, onClose, onSav
     const payload = {
       projeto_id: projetoId,
       nome: form.nome.trim(),
-      cor: form.cor || '#3B82F6',
+      cor: form.cor || '#2222FF',
       ordem: form.ordem,
     }
 
@@ -92,7 +92,7 @@ export default function RoadmapFaseModal({ open, fase, projetoId, onClose, onSav
                 className="w-7 h-7 rounded-full border-2 transition-transform hover:scale-110 flex items-center justify-center"
                 style={{
                   background: c,
-                  borderColor: form.cor === c ? '#0F172A' : 'transparent',
+                  borderColor: form.cor === c ? '#11121A' : 'transparent',
                 }}
                 title={c}
               >
@@ -107,7 +107,7 @@ export default function RoadmapFaseModal({ open, fase, projetoId, onClose, onSav
           <div className="flex items-center gap-2">
             <input
               type="color"
-              value={form.cor || '#3B82F6'}
+              value={form.cor || '#2222FF'}
               onChange={e => set('cor', e.target.value)}
               className="w-8 h-8 rounded cursor-pointer border border-border"
             />

@@ -14,10 +14,10 @@ const ESCOPOS = [
 ]
 
 const QUADRANTES = [
-  { key: 'forca',        titulo: 'Forças',        cor: '#00C875', bgCor: '#F0FDF4' },
-  { key: 'fraqueza',     titulo: 'Fraquezas',     cor: '#E2445C', bgCor: '#FFF1F3' },
-  { key: 'oportunidade', titulo: 'Oportunidades', cor: '#3B82F6', bgCor: '#EFF6FF' },
-  { key: 'ameaca',       titulo: 'Ameaças',       cor: '#FDAB3D', bgCor: '#FFFBEB' },
+  { key: 'forca',        titulo: 'Forças',        cor: '#19C37D', bgCor: '#F0FDF4' },
+  { key: 'fraqueza',     titulo: 'Fraquezas',     cor: '#FF4D6D', bgCor: '#FFF1F3' },
+  { key: 'oportunidade', titulo: 'Oportunidades', cor: '#2222FF', bgCor: '#EFF6FF' },
+  { key: 'ameaca',       titulo: 'Ameaças',       cor: '#FFD000', bgCor: '#FFFBEB' },
 ]
 
 export default function MatrizSwot() {
@@ -70,9 +70,9 @@ export default function MatrizSwot() {
             onClick={() => setEscopo(e.key)}
             style={{
               padding: '6px 16px', borderRadius: 100, fontSize: 12, fontWeight: 600,
-              border: escopo === e.key ? '2px solid #3B82F6' : '2px solid #E2E8F0',
+              border: escopo === e.key ? '2px solid #2222FF' : '2px solid #E8E9F2',
               background: escopo === e.key ? '#EFF6FF' : '#FFFFFF',
-              color: escopo === e.key ? '#3B82F6' : '#64748B',
+              color: escopo === e.key ? '#2222FF' : '#72758A',
               cursor: 'pointer', transition: 'all 0.15s',
             }}
           >

@@ -102,7 +102,7 @@ export default function ProjetoModal({ open, onClose, onSaved, projeto }) {
   const templateSelecionado = templates.find(t => t.id === templateId)
 
   const PRODUTO_COLOR = {
-    SHIFT: '#3B82F6', IGNITE: '#FDAB3D', OS: '#7C3AED', EDU: '#00C875',
+    SHIFT: '#2222FF', IGNITE: '#FFD000', OS: '#7C3CFF', EDU: '#19C37D',
   }
 
   return (
@@ -133,7 +133,7 @@ export default function ProjetoModal({ open, onClose, onSaved, projeto }) {
                 <div className="text-[10px] opacity-70 mt-0.5">Começar do zero</div>
               </button>
               {templates.map(t => {
-                const cor = PRODUTO_COLOR[t.produto] ?? t.cor ?? '#64748B'
+                const cor = PRODUTO_COLOR[t.produto] ?? t.cor ?? '#72758A'
                 return (
                   <button
                     key={t.id}

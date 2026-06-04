@@ -40,7 +40,7 @@ function BlocoCanvas({ bloco, conteudo, onSave }) {
     <div
       style={{
         background: '#FFFFFF',
-        border: '1.5px solid #E2E8F0',
+        border: '1.5px solid #E8E9F2',
         borderRadius: 10,
         padding: '10px 12px',
         display: 'flex',
@@ -54,7 +54,7 @@ function BlocoCanvas({ bloco, conteudo, onSave }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 2 }}>
         <span style={{ fontSize: 15 }}>{bloco.emoji}</span>
         <div>
-          <div style={{ fontSize: 10, fontWeight: 700, color: '#0F172A', letterSpacing: '0.02em' }}>{bloco.label}</div>
+          <div style={{ fontSize: 10, fontWeight: 700, color: '#11121A', letterSpacing: '0.02em' }}>{bloco.label}</div>
           <div style={{ fontSize: 9, color: '#94A3B8', lineHeight: 1.3 }}>{bloco.desc}</div>
         </div>
       </div>
@@ -69,7 +69,7 @@ function BlocoCanvas({ bloco, conteudo, onSave }) {
         }}
       />
       {saved && (
-        <span style={{ position: 'absolute', bottom: 6, right: 8, fontSize: 9, color: '#00C875', fontWeight: 600 }}>
+        <span style={{ position: 'absolute', bottom: 6, right: 8, fontSize: 9, color: '#19C37D', fontWeight: 600 }}>
           ✓ Salvo
         </span>
       )}
@@ -105,12 +105,12 @@ export default function BusinessModelCanvas() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <p style={{ fontSize: 13, color: '#64748B', margin: 0 }}>
+        <p style={{ fontSize: 13, color: '#72758A', margin: 0 }}>
           Preencha cada bloco — auto-salvo em 800ms após cada edição.
         </p>
         <button
           onClick={() => window.print()}
-          style={{ background: '#F8FAFC', color: '#64748B', border: '1.5px solid #E2E8F0', borderRadius: 8, padding: '7px 16px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
+          style={{ background: '#F6F7FB', color: '#72758A', border: '1.5px solid #E8E9F2', borderRadius: 8, padding: '7px 16px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
         >
           🖨️ Exportar PDF
         </button>

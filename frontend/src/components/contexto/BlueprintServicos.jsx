@@ -6,10 +6,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 
 const PRODUTOS_DEFAULT = [
-  { nome: 'SHIFT',   cor: '#3B82F6', desc: 'Imersão 1:1 de IA' },
-  { nome: 'IGNITE',  cor: '#7C3AED', desc: 'Consultoria estratégica em IA' },
+  { nome: 'SHIFT',   cor: '#2222FF', desc: 'Imersão 1:1 de IA' },
+  { nome: 'IGNITE',  cor: '#7C3CFF', desc: 'Consultoria estratégica em IA' },
   { nome: 'OS',      cor: '#14B8A6', desc: 'Sistema operacional de IA' },
-  { nome: 'EDU',     cor: '#00C875', desc: 'Educação & formação em IA' },
+  { nome: 'EDU',     cor: '#19C37D', desc: 'Educação & formação em IA' },
 ]
 
 const CAMPOS = [
@@ -85,7 +85,7 @@ function ProdutoCard({ produto }) {
   return (
     <div
       style={{
-        border: `2px solid ${aberto ? produto.cor : '#E2E8F0'}`,
+        border: `2px solid ${aberto ? produto.cor : '#E8E9F2'}`,
         borderRadius: 12,
         overflow: 'hidden',
         transition: 'border-color 0.2s',
@@ -114,8 +114,8 @@ function ProdutoCard({ produto }) {
           </span>
         </div>
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 14, fontWeight: 700, color: '#0F172A' }}>{produto.nome}</div>
-          <div style={{ fontSize: 12, color: '#64748B' }}>{produto.desc}</div>
+          <div style={{ fontSize: 14, fontWeight: 700, color: '#11121A' }}>{produto.nome}</div>
+          <div style={{ fontSize: 12, color: '#72758A' }}>{produto.desc}</div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           {saving && <span style={{ fontSize: 10, color: '#94A3B8' }}>Salvando…</span>}
@@ -123,7 +123,7 @@ function ProdutoCard({ produto }) {
             style={{
               padding: '3px 10px', borderRadius: 100,
               background: aberto ? `${produto.cor}15` : '#F1F5F9',
-              color: aberto ? produto.cor : '#64748B',
+              color: aberto ? produto.cor : '#72758A',
               fontSize: 11, fontWeight: 600,
             }}
           >
@@ -144,7 +144,7 @@ function ProdutoCard({ produto }) {
               {CAMPOS.map((campo) => (
                 <div key={campo.key} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <label style={{
-                    fontSize: 10, fontWeight: 600, color: savedField === campo.key ? '#00C875' : '#94A3B8',
+                    fontSize: 10, fontWeight: 600, color: savedField === campo.key ? '#19C37D' : '#94A3B8',
                     letterSpacing: '0.07em', textTransform: 'uppercase', transition: 'color 0.3s',
                   }}>
                     {campo.label}
@@ -158,11 +158,11 @@ function ProdutoCard({ produto }) {
                     placeholder={`Preencher ${campo.label.toLowerCase()}…`}
                     style={{
                       resize: 'vertical', fontSize: 12, color: '#334155', lineHeight: 1.5,
-                      border: '1.5px solid #E2E8F0', borderRadius: 8, padding: '8px 10px',
-                      background: '#F8FAFC', outline: 'none', fontFamily: 'Inter, sans-serif',
+                      border: '1.5px solid #E8E9F2', borderRadius: 8, padding: '8px 10px',
+                      background: '#F6F7FB', outline: 'none', fontFamily: 'Inter, sans-serif',
                     }}
                     onFocus={(e) => { e.target.style.borderColor = produto.cor; e.target.style.background = '#fff' }}
-                    onBlurCapture={(e) => { e.target.style.borderColor = '#E2E8F0'; e.target.style.background = '#F8FAFC' }}
+                    onBlurCapture={(e) => { e.target.style.borderColor = '#E8E9F2'; e.target.style.background = '#F6F7FB' }}
                   />
                 </div>
               ))}
@@ -177,7 +177,7 @@ function ProdutoCard({ produto }) {
 export default function BlueprintServicos() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <p style={{ fontSize: 13, color: '#64748B', margin: 0 }}>
+      <p style={{ fontSize: 13, color: '#72758A', margin: 0 }}>
         Blueprint detalhado de cada serviço da AI Start. Clique em "Editar" para expandir e preencher os campos. O conteúdo é salvo automaticamente ao sair do campo.
       </p>
       {PRODUTOS_DEFAULT.map((produto) => (

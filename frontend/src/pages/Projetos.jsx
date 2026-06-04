@@ -16,14 +16,14 @@ import ProjetoModal from '../components/ProjetoModal.jsx'
 
 const STATUS_CONFIG = {
   ativo:     { label: 'Ativo',     cor: '#10B981', emoji: '🟢' },
-  pausado:   { label: 'Pausado',   cor: '#F59E0B', emoji: '🟡' },
-  concluido: { label: 'Concluído', cor: '#3B82F6', emoji: '🔵' },
+  pausado:   { label: 'Pausado',   cor: '#E6B800', emoji: '🟡' },
+  concluido: { label: 'Concluído', cor: '#2222FF', emoji: '🔵' },
   cancelado: { label: 'Cancelado', cor: '#EF4444', emoji: '🔴' },
 }
 
 const STATUS_TASK = {
   pendente:     { label: 'Pendente',     cor: '#94A3B8' },
-  em_andamento: { label: 'Em andamento', cor: '#3B82F6' },
+  em_andamento: { label: 'Em andamento', cor: '#2222FF' },
   bloqueado:    { label: 'Bloqueado',    cor: '#EF4444' },
   concluido:    { label: 'Concluído',    cor: '#10B981' },
 }
@@ -398,7 +398,7 @@ export default function Projetos() {
                   : 'bg-surface-2 text-gray border-border hover:text-white',
               ].join(' ')}
               style={filtro === s
-                ? { background: STATUS_CONFIG[s]?.cor ?? '#3B82F6', borderColor: STATUS_CONFIG[s]?.cor ?? '#3B82F6' }
+                ? { background: STATUS_CONFIG[s]?.cor ?? '#2222FF', borderColor: STATUS_CONFIG[s]?.cor ?? '#2222FF' }
                 : {}}
             >
               {s === 'todos' ? 'Todos' : `${STATUS_CONFIG[s]?.emoji} ${STATUS_CONFIG[s]?.label}`}

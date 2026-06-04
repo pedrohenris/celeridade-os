@@ -11,7 +11,7 @@ const MODULES = [
     key: 'leads',
     label: 'Leads',
     icon: '🎯',
-    color: '#3B82F6',
+    color: '#2222FF',
     query: async (q) => {
       const { data } = await supabase.from('leads').select('id, nome, empresa, status')
         .or(`nome.ilike.%${q}%,empresa.ilike.%${q}%,email.ilike.%${q}%`)
@@ -27,7 +27,7 @@ const MODULES = [
     key: 'tasks',
     label: 'Tarefas',
     icon: '✅',
-    color: '#00C875',
+    color: '#19C37D',
     query: async (q) => {
       const { data } = await supabase.from('tasks').select('id, titulo, status, tipo')
         .ilike('titulo', `%${q}%`).limit(5)
@@ -42,7 +42,7 @@ const MODULES = [
     key: 'projetos',
     label: 'Projetos',
     icon: '📁',
-    color: '#7C3AED',
+    color: '#7C3CFF',
     query: async (q) => {
       const { data } = await supabase.from('projetos').select('id, nome, cliente, status')
         .or(`nome.ilike.%${q}%,cliente.ilike.%${q}%`).limit(5)
@@ -57,7 +57,7 @@ const MODULES = [
     key: 'prospects',
     label: 'Prospecção',
     icon: '📋',
-    color: '#FDAB3D',
+    color: '#FFD000',
     query: async (q) => {
       const { data } = await supabase.from('prospects').select('id, nome, empresa, segmento')
         .or(`nome.ilike.%${q}%,empresa.ilike.%${q}%`).limit(5)
@@ -87,7 +87,7 @@ const MODULES = [
     key: 'memoria',
     label: 'Memória',
     icon: '🧠',
-    color: '#E2445C',
+    color: '#FF4D6D',
     query: async (q) => {
       const { data } = await supabase.from('eventos').select('id, titulo, tipo')
         .ilike('titulo', `%${q}%`).limit(4)
@@ -170,7 +170,7 @@ export default function GlobalSearch({ open, onClose }) {
             onChange={e => setQuery(e.target.value)}
             onKeyDown={handleKey}
             placeholder="Buscar leads, tarefas, projetos, prospects, conteúdos…"
-            className="flex-1 outline-none text-[15px] bg-transparent text-[#0F172A] placeholder:text-gray"
+            className="flex-1 outline-none text-[15px] bg-transparent text-[#11121A] placeholder:text-gray"
           />
           {loading && (
             <div className="w-4 h-4 rounded-full border-2 border-blue border-t-transparent animate-spin" />
@@ -214,7 +214,7 @@ export default function GlobalSearch({ open, onClose }) {
                         style={{ background: `${group.color}18` }}
                       >{group.icon}</div>
                       <div className="flex-1 min-w-0">
-                        <div className="text-[13px] font-medium text-[#0F172A] truncate">{item.title}</div>
+                        <div className="text-[13px] font-medium text-[#11121A] truncate">{item.title}</div>
                         {item.sub && <div className="text-[11px] text-gray truncate">{item.sub}</div>}
                       </div>
                       <div

@@ -16,7 +16,7 @@ const TABS = [
     label: 'Blueprint',
     emoji: '📋',
     desc: 'Descrição detalhada de cada produto e serviço',
-    cor: '#3B82F6',
+    cor: '#2222FF',
     Component: BlueprintServicos,
   },
   {
@@ -24,7 +24,7 @@ const TABS = [
     label: 'SWOT',
     emoji: '⚖️',
     desc: 'Forças, Fraquezas, Oportunidades e Ameaças',
-    cor: '#7C3AED',
+    cor: '#7C3CFF',
     Component: MatrizSwot,
   },
   {
@@ -32,7 +32,7 @@ const TABS = [
     label: 'OKRs',
     emoji: '🎯',
     desc: 'Objetivos e resultados-chave por período',
-    cor: '#00C875',
+    cor: '#19C37D',
     Component: OKRs,
   },
   {
@@ -40,7 +40,7 @@ const TABS = [
     label: 'KPIs',
     emoji: '📊',
     desc: 'Indicadores por área com histórico e tendências',
-    cor: '#FDAB3D',
+    cor: '#FFD000',
     Component: KPIsDashboard,
   },
   {
@@ -48,7 +48,7 @@ const TABS = [
     label: 'Canvas',
     emoji: '🗺️',
     desc: 'Business Model Canvas — 9 blocos estratégicos',
-    cor: '#E2445C',
+    cor: '#FF4D6D',
     Component: BusinessModelCanvas,
   },
 ]
@@ -71,10 +71,10 @@ export default function Contexto() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       {/* Header */}
       <div>
-        <h2 style={{ fontSize: 20, fontWeight: 700, color: '#0F172A', margin: 0, fontFamily: 'Inter, sans-serif' }}>
+        <h2 style={{ fontSize: 20, fontWeight: 700, color: '#11121A', margin: 0, fontFamily: 'Inter, sans-serif' }}>
           🧠 Contexto da Empresa
         </h2>
-        <p style={{ fontSize: 13, color: '#64748B', marginTop: 4, marginBottom: 0 }}>
+        <p style={{ fontSize: 13, color: '#72758A', marginTop: 4, marginBottom: 0 }}>
           Repositório estratégico da AI Start — Blueprint, SWOT, OKRs, KPIs e Business Model Canvas.
         </p>
       </div>
@@ -83,7 +83,7 @@ export default function Contexto() {
       <div
         style={{
           display: 'flex', gap: 6, padding: '6px', borderRadius: 14,
-          background: '#F8FAFC', border: '1px solid #E2E8F0',
+          background: '#F6F7FB', border: '1px solid #E8E9F2',
           flexWrap: 'wrap',
         }}
       >
@@ -96,7 +96,7 @@ export default function Contexto() {
               padding: '8px 16px', borderRadius: 10, fontSize: 13, fontWeight: tab === t.key ? 700 : 500,
               border: 'none', cursor: 'pointer', transition: 'all 0.15s',
               background: tab === t.key ? '#FFFFFF' : 'transparent',
-              color: tab === t.key ? t.cor : '#64748B',
+              color: tab === t.key ? t.cor : '#72758A',
               boxShadow: tab === t.key ? '0 1px 4px rgba(0,0,0,0.1)' : 'none',
             }}
           >
@@ -114,7 +114,7 @@ export default function Contexto() {
             background: tabAtual.cor,
           }}
         />
-        <span style={{ fontSize: 13, color: '#64748B' }}>{tabAtual.desc}</span>
+        <span style={{ fontSize: 13, color: '#72758A' }}>{tabAtual.desc}</span>
       </div>
 
       {/* Conteúdo da tab */}

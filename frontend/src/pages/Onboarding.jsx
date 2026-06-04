@@ -100,7 +100,7 @@ export default function Onboarding() {
         <div className="space-y-3">
           {enriquecidos.map(o => {
             const aberto = expandido[o.id]
-            const barCor = o.concluido ? '#00C875' : o.atrasado ? '#E2445C' : o.emRisco ? '#FDAB3D' : '#3B82F6'
+            const barCor = o.concluido ? '#19C37D' : o.atrasado ? '#FF4D6D' : o.emRisco ? '#FFD000' : '#2222FF'
             return (
               <div key={o.id} className="card p-4" style={{ borderLeft: `3px solid ${barCor}` }}>
                 <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -151,7 +151,7 @@ export default function Onboarding() {
                         ].join(' ')}>
                           {e.concluido && <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>}
                         </span>
-                        <span className={['text-[12px] flex-1', e.concluido ? 'text-gray line-through' : 'text-[#0F172A]'].join(' ')}>
+                        <span className={['text-[12px] flex-1', e.concluido ? 'text-gray line-through' : 'text-[#11121A]'].join(' ')}>
                           {e.titulo}
                         </span>
                         {e.data_conclusao && <span className="text-[10px] text-gray">{new Date(`${e.data_conclusao}T00:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}</span>}

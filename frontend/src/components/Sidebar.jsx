@@ -22,8 +22,8 @@ const LOGO_CELERIDADE_TEXTO = 'https://magenta-panther-881806.hostingersite.com/
 const LOGO_AISTART = 'https://magenta-panther-881806.hostingersite.com/hcgi/platform/api/files/pbc_1380797434/zif407h0oz4u0tc/logo_i6vv2me98n.png'
 
 const ROLE_BADGE = {
-  admin:               { label: 'Admin',    bg: '#EFF6FF', color: '#3B82F6' },
-  socio:               { label: 'Sócio',   bg: '#F5F3FF', color: '#7C3AED' },
+  admin:               { label: 'Admin',    bg: '#EFF6FF', color: '#2222FF' },
+  socio:               { label: 'Sócio',   bg: '#F5F3FF', color: '#7C3CFF' },
   diretora_comercial:  { label: 'Diretora', bg: '#FFF7ED', color: '#EA580C' },
   vendedor:            { label: 'Vendedor', bg: '#F0FDFA', color: '#14B8A6' },
   social_media:        { label: 'Mídias Sociais', bg: '#FDF2F8', color: '#DB2777' },
@@ -89,7 +89,7 @@ export default function Sidebar({ isMobile = false, mobileOpen = false, onClose 
         width: 270, minWidth: 270, height: '100vh',
         position: 'fixed', top: 0, left: 0, zIndex: 200,
         display: 'flex', flexDirection: 'column',
-        backgroundColor: '#FFFFFF', borderRight: '1px solid #E2E8F0',
+        backgroundColor: '#FFFFFF', borderRight: '1px solid #E8E9F2',
         fontFamily: 'Inter, sans-serif',
         transform: mobileOpen ? 'translateX(0)' : 'translateX(-100%)',
         transition: 'transform 0.25s ease', boxShadow: mobileOpen ? '4px 0 24px rgba(15,23,42,0.18)' : 'none',
@@ -97,7 +97,7 @@ export default function Sidebar({ isMobile = false, mobileOpen = false, onClose 
     : {
         width: 250, minWidth: 250, height: '100vh', position: 'sticky', top: 0,
         display: 'flex', flexDirection: 'column',
-        backgroundColor: '#FFFFFF', borderRight: '1px solid #E2E8F0',
+        backgroundColor: '#FFFFFF', borderRight: '1px solid #E8E9F2',
         fontFamily: 'Inter, sans-serif',
       }
 
@@ -122,8 +122,8 @@ export default function Sidebar({ isMobile = false, mobileOpen = false, onClose 
             aria-label="Fechar menu"
             style={{
               position: 'absolute', top: 14, right: 14,
-              width: 32, height: 32, borderRadius: 8, border: '1px solid #E2E8F0',
-              background: '#fff', cursor: 'pointer', color: '#64748B',
+              width: 32, height: 32, borderRadius: 8, border: '1px solid #E8E9F2',
+              background: '#fff', cursor: 'pointer', color: '#72758A',
               display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, lineHeight: 1,
             }}
           >×</button>
@@ -138,10 +138,10 @@ export default function Sidebar({ isMobile = false, mobileOpen = false, onClose 
           }}
         />
         <div style={{ display: 'none', alignItems: 'center', gap: 8 }}>
-          <div style={{ width: 28, height: 28, borderRadius: 8, background: 'linear-gradient(135deg,#3B82F6,#7C3AED)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ width: 28, height: 28, borderRadius: 8, background: 'linear-gradient(135deg,#2222FF,#7C3CFF)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <span style={{ color: 'white', fontWeight: 800, fontSize: 13 }}>C</span>
           </div>
-          <span style={{ fontWeight: 700, fontSize: 15, color: '#0F172A' }}>Celeridade OS</span>
+          <span style={{ fontWeight: 700, fontSize: 15, color: '#11121A' }}>Celeridade OS</span>
         </div>
         <div style={{ marginTop: 3, fontSize: 10, color: '#94A3B8', fontWeight: 500, letterSpacing: '0.04em' }}>
           Executive OS by AI Start
@@ -176,12 +176,12 @@ export default function Sidebar({ isMobile = false, mobileOpen = false, onClose 
                   style={{
                     display: 'flex', alignItems: 'center', gap: 9,
                     padding: '8px 12px', borderRadius: 8, marginBottom: 1,
-                    fontSize: 13, fontWeight: 500, color: '#64748B',
+                    fontSize: 13, fontWeight: 500, color: '#72758A',
                     backgroundColor: 'transparent', borderLeft: '3px solid transparent',
                     textDecoration: 'none', transition: 'all 0.12s ease',
                   }}
                   onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#FDF2F8'; e.currentTarget.style.color = '#DB2777' }}
-                  onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#64748B' }}
+                  onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#72758A' }}
                 >
                   <span style={{ color: '#DB2777', display: 'flex', flexShrink: 0 }}>
                     <Icon width={16} height={16} />
@@ -198,29 +198,29 @@ export default function Sidebar({ isMobile = false, mobileOpen = false, onClose 
                   display: 'flex', alignItems: 'center', gap: 9,
                   padding: '8px 12px', borderRadius: 8, marginBottom: 1,
                   fontSize: 13, fontWeight: isActive ? 600 : 500,
-                  color: isActive ? '#3B82F6' : '#64748B',
+                  color: isActive ? '#2222FF' : '#72758A',
                   backgroundColor: isActive ? '#EFF6FF' : 'transparent',
-                  borderLeft: isActive ? '3px solid #3B82F6' : '3px solid transparent',
+                  borderLeft: isActive ? '3px solid #2222FF' : '3px solid transparent',
                   textDecoration: 'none', transition: 'all 0.12s ease',
                 })}
                 onMouseEnter={e => {
                   const active = e.currentTarget.getAttribute('aria-current') === 'page'
                   if (!active) {
-                    e.currentTarget.style.backgroundColor = '#F8FAFC'
-                    e.currentTarget.style.color = '#0F172A'
+                    e.currentTarget.style.backgroundColor = '#F6F7FB'
+                    e.currentTarget.style.color = '#11121A'
                   }
                 }}
                 onMouseLeave={e => {
                   const active = e.currentTarget.getAttribute('aria-current') === 'page'
                   if (!active) {
                     e.currentTarget.style.backgroundColor = 'transparent'
-                    e.currentTarget.style.color = '#64748B'
+                    e.currentTarget.style.color = '#72758A'
                   }
                 }}
               >
                 {({ isActive }) => (
                   <>
-                    <span style={{ color: isActive ? '#3B82F6' : '#94A3B8', display: 'flex', flexShrink: 0 }}>
+                    <span style={{ color: isActive ? '#2222FF' : '#94A3B8', display: 'flex', flexShrink: 0 }}>
                       <Icon width={16} height={16} />
                     </span>
                     <span>{label}</span>
@@ -246,18 +246,18 @@ export default function Sidebar({ isMobile = false, mobileOpen = false, onClose 
               background: 'transparent', cursor: 'pointer', textAlign: 'left',
               transition: 'background 0.12s', minWidth: 0,
             }}
-            onMouseEnter={e => e.currentTarget.style.backgroundColor = '#F8FAFC'}
+            onMouseEnter={e => e.currentTarget.style.backgroundColor = '#F6F7FB'}
             onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
           >
             {profile?.avatar_url ? (
               <img src={profile.avatar_url} alt={profile.nome} style={{
                 width: 30, height: 30, borderRadius: '50%', objectFit: 'cover',
-                border: '2px solid #E2E8F0', flexShrink: 0,
+                border: '2px solid #E8E9F2', flexShrink: 0,
               }} />
             ) : (
               <div style={{
                 width: 30, height: 30, borderRadius: '50%', flexShrink: 0,
-                background: 'linear-gradient(135deg, #3B82F6, #7C3AED)',
+                background: 'linear-gradient(135deg, #2222FF, #7C3CFF)',
                 color: 'white', display: 'flex', alignItems: 'center',
                 justifyContent: 'center', fontSize: 12, fontWeight: 700,
               }}>
@@ -265,7 +265,7 @@ export default function Sidebar({ isMobile = false, mobileOpen = false, onClose 
               </div>
             )}
             <div style={{ minWidth: 0, flex: 1 }}>
-              <div style={{ fontSize: 12, fontWeight: 600, color: '#0F172A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: '#11121A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {profile?.nome ?? user?.email ?? 'Usuário'}
               </div>
               <div style={{
@@ -284,13 +284,13 @@ export default function Sidebar({ isMobile = false, mobileOpen = false, onClose 
             title="Sair"
             aria-label="Sair"
             style={{
-              minWidth: 36, minHeight: 36, borderRadius: 8, border: '1px solid #E2E8F0',
+              minWidth: 36, minHeight: 36, borderRadius: 8, border: '1px solid #E8E9F2',
               background: 'transparent', cursor: 'pointer', color: '#94A3B8',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               flexShrink: 0, transition: 'all 0.12s',
             }}
-            onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#FEF2F2'; e.currentTarget.style.color = '#E2445C'; e.currentTarget.style.borderColor = '#FCA5A5' }}
-            onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#94A3B8'; e.currentTarget.style.borderColor = '#E2E8F0' }}
+            onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#FEF2F2'; e.currentTarget.style.color = '#FF4D6D'; e.currentTarget.style.borderColor = '#FCA5A5' }}
+            onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#94A3B8'; e.currentTarget.style.borderColor = '#E8E9F2' }}
           >
             <IconLogout width={14} height={14} />
           </button>

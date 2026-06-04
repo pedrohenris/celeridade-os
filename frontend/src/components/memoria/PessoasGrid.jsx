@@ -108,7 +108,7 @@ export default function PessoasGrid({ pessoas = [], eventos = [], setoresMap, on
       {grupos.length === 0 ? (
         <div className="card p-12 text-center">
           <div className="text-4xl mb-3">👤</div>
-          <h3 className="font-display font-bold text-lg text-[#0F172A]">Nenhuma pessoa encontrada</h3>
+          <h3 className="font-display font-bold text-lg text-[#11121A]">Nenhuma pessoa encontrada</h3>
           <p className="text-sm text-gray mt-1">Ajuste os filtros ou cadastre uma nova pessoa.</p>
         </div>
       ) : (

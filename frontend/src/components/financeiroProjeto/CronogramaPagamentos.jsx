@@ -10,9 +10,9 @@ import Modal from '../Modal.jsx'
 import { IconPlus } from '../Icons.jsx'
 
 const STATUS_INFO = {
-  pendente:    { label: 'Pendente',    bg: 'bg-yellow/15', color: 'text-yellow', borderColor: '#FDAB3D' },
-  pago:        { label: 'Pago',        bg: 'bg-green/15',  color: 'text-green',  borderColor: '#00C875' },
-  atrasado:    { label: 'Atrasado',    bg: 'bg-red/15',    color: 'text-red',    borderColor: '#E2445C' },
+  pendente:    { label: 'Pendente',    bg: 'bg-yellow/15', color: 'text-yellow', borderColor: '#FFD000' },
+  pago:        { label: 'Pago',        bg: 'bg-green/15',  color: 'text-green',  borderColor: '#19C37D' },
+  atrasado:    { label: 'Atrasado',    bg: 'bg-red/15',    color: 'text-red',    borderColor: '#FF4D6D' },
   cancelado:   { label: 'Cancelado',   bg: 'bg-gray/15',   color: 'text-gray',   borderColor: '#94A3B8' },
 }
 

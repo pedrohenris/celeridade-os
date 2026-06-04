@@ -42,9 +42,9 @@ export function calcLeadScore(lead, deal) {
  * Cor baseada no score.
  */
 export function scoreColor(s) {
-  if (s >= 70) return '#00C875'
-  if (s >= 40) return '#FDAB3D'
-  return '#E2445C'
+  if (s >= 70) return '#19C37D'
+  if (s >= 40) return '#FFD000'
+  return '#FF4D6D'
 }
 
 /**
@@ -85,13 +85,13 @@ export async function registrarAtividade(supabase, { leadId, tipo, descricao, me
 
 // Tipos canônicos de atividade
 export const ATIVIDADE_TIPOS = {
-  criacao:         { label: 'Lead criado',            icon: '✨', cor: '#3B82F6' },
-  status_change:   { label: 'Status alterado',        icon: '🔄', cor: '#7C3AED' },
-  followup:        { label: 'Follow-up agendado',     icon: '📅', cor: '#FDAB3D' },
-  followup_feito:  { label: 'Follow-up realizado',    icon: '✅', cor: '#00C875' },
+  criacao:         { label: 'Lead criado',            icon: '✨', cor: '#2222FF' },
+  status_change:   { label: 'Status alterado',        icon: '🔄', cor: '#7C3CFF' },
+  followup:        { label: 'Follow-up agendado',     icon: '📅', cor: '#FFD000' },
+  followup_feito:  { label: 'Follow-up realizado',    icon: '✅', cor: '#19C37D' },
   whatsapp:        { label: 'WhatsApp',               icon: '💬', cor: '#25D366' },
-  nota:            { label: 'Nota',                   icon: '📝', cor: '#64748B' },
-  deal:            { label: 'Deal criado/atualizado', icon: '💼', cor: '#00C875' },
-  deal_fechado:    { label: 'Deal fechado',           icon: '🎉', cor: '#00C875' },
-  deal_perdido:    { label: 'Deal perdido',           icon: '❌', cor: '#E2445C' },
+  nota:            { label: 'Nota',                   icon: '📝', cor: '#72758A' },
+  deal:            { label: 'Deal criado/atualizado', icon: '💼', cor: '#19C37D' },
+  deal_fechado:    { label: 'Deal fechado',           icon: '🎉', cor: '#19C37D' },
+  deal_perdido:    { label: 'Deal perdido',           icon: '❌', cor: '#FF4D6D' },
 }

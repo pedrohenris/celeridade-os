@@ -10,9 +10,9 @@ import Modal from './Modal.jsx'
 import { supabase } from '../lib/supabase'
 
 const CORES_PADRAO = [
-  '#94A3B8', '#3B82F6', '#8B5CF6', '#F59E0B',
+  '#94A3B8', '#2222FF', '#8B5CF6', '#E6B800',
   '#10B981', '#EF4444', '#EC4899', '#06B6D4',
-  '#FDAB3D', '#00C875', '#14B8A6', '#7C3AED',
+  '#FFD000', '#19C37D', '#14B8A6', '#7C3CFF',
 ]
 
 export default function GerenciarFunisModal({ open, onClose, onSaved }) {
@@ -53,7 +53,7 @@ export default function GerenciarFunisModal({ open, onClose, onSaved }) {
   const etapasAtivas = funis.filter(f => f.pipeline === pipelineAtivo).sort((a, b) => a.ordem - b.ordem)
 
   function iniciarNovo() {
-    setEditando({ nome: '', cor: '#3B82F6', ordem: etapasAtivas.length, pipeline: pipelineAtivo })
+    setEditando({ nome: '', cor: '#2222FF', ordem: etapasAtivas.length, pipeline: pipelineAtivo })
   }
 
   function iniciarEditar(f) {
@@ -278,7 +278,7 @@ export default function GerenciarFunisModal({ open, onClose, onSaved }) {
                 <div className="w-3 h-3 rounded-full shrink-0" style={{ background: f.cor }} />
 
                 {/* Nome */}
-                <span className="flex-1 text-[13px] font-semibold truncate" style={{ color: '#0F172A' }}>{f.nome}</span>
+                <span className="flex-1 text-[13px] font-semibold truncate" style={{ color: '#11121A' }}>{f.nome}</span>
 
                 {/* Reordenar */}
                 <button onClick={() => moverOrdem(f.id, -1)} disabled={idx === 0}

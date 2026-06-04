@@ -17,7 +17,7 @@ export default function ItemOrcamentoCard({ item, onEdit, onDelete }) {
   return (
     <div
       className="card overflow-hidden flex"
-      style={{ borderLeft: '4px solid #3B82F6' }}
+      style={{ borderLeft: '4px solid #2222FF' }}
     >
       {/* Imagem do produto */}
       {item.imagem_url ? (

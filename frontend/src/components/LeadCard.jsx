@@ -60,7 +60,7 @@ export default function LeadCard({ lead, deal, onClick, onDragStart, onDragEnd, 
             <span
               title={`Em risco: ${risco.motivo}`}
               className="text-[10px] font-bold px-1.5 py-0.5 rounded-full leading-none"
-              style={{ background: '#FEF2F2', color: '#E2445C', border: '1px solid #FCA5A5' }}
+              style={{ background: '#FEF2F2', color: '#FF4D6D', border: '1px solid #FCA5A5' }}
             >
               ⚠
             </span>

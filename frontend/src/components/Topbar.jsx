@@ -21,8 +21,8 @@ const titleMap = {
 }
 
 const ROLE_STYLE = {
-  admin:              { label: 'Admin',             bg: '#EFF6FF', color: '#3B82F6' },
-  socio:              { label: 'Sócio',             bg: '#F5F3FF', color: '#7C3AED' },
+  admin:              { label: 'Admin',             bg: '#EFF6FF', color: '#2222FF' },
+  socio:              { label: 'Sócio',             bg: '#F5F3FF', color: '#7C3CFF' },
   vendedor:           { label: 'Vendedor',           bg: '#F0FDFA', color: '#14B8A6' },
   diretora_comercial: { label: 'Diretora Comercial', bg: '#FFF7ED', color: '#EA580C' },
   social_media:       { label: 'Mídias Sociais',     bg: '#FDF2F8', color: '#DB2777' },
@@ -39,7 +39,7 @@ export default function Topbar({ onSearchOpen, isMobile = false, onMenuClick }) 
     <header style={{
       height: 56,
       backgroundColor: '#FFFFFF',
-      borderBottom: '1px solid #E2E8F0',
+      borderBottom: '1px solid #E8E9F2',
       display: 'flex',
       alignItems: 'center',
       padding: isMobile ? '0 12px' : '0 24px',
@@ -55,8 +55,8 @@ export default function Topbar({ onSearchOpen, isMobile = false, onMenuClick }) 
           onClick={onMenuClick}
           aria-label="Abrir menu"
           style={{
-            width: 40, height: 40, borderRadius: 8, border: '1px solid #E2E8F0',
-            background: '#fff', cursor: 'pointer', color: '#0F172A', flexShrink: 0,
+            width: 40, height: 40, borderRadius: 8, border: '1px solid #E8E9F2',
+            background: '#fff', cursor: 'pointer', color: '#11121A', flexShrink: 0,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}
         >
@@ -68,7 +68,7 @@ export default function Topbar({ onSearchOpen, isMobile = false, onMenuClick }) 
 
       {/* Título + badge de role */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-        <h1 style={{ fontSize: isMobile ? 15 : 16, fontWeight: 700, color: '#0F172A', margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+        <h1 style={{ fontSize: isMobile ? 15 : 16, fontWeight: 700, color: '#11121A', margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
           {title}
         </h1>
         {roleStyle && !isMobile && (
@@ -90,12 +90,12 @@ export default function Topbar({ onSearchOpen, isMobile = false, onMenuClick }) 
           onClick={onSearchOpen}
           aria-label="Buscar"
           style={{
-            width: 40, height: 40, borderRadius: 8, border: '1px solid #E2E8F0',
-            background: '#F8FAFC', cursor: 'pointer', flexShrink: 0,
+            width: 40, height: 40, borderRadius: 8, border: '1px solid #E8E9F2',
+            background: '#F6F7FB', cursor: 'pointer', flexShrink: 0,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}
         >
-          <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="#64748B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="#72758A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
           </svg>
         </button>
@@ -105,13 +105,13 @@ export default function Topbar({ onSearchOpen, isMobile = false, onMenuClick }) 
           title="Busca global (⌘K)"
           style={{
             display: 'flex', alignItems: 'center', gap: 8,
-            backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0',
+            backgroundColor: '#F6F7FB', border: '1px solid #E8E9F2',
             borderRadius: 8, padding: '7px 14px', width: 220,
             cursor: 'pointer', transition: 'all 0.12s',
             fontFamily: 'Inter, sans-serif',
           }}
-          onMouseEnter={e => { e.currentTarget.style.borderColor = '#3B82F6'; e.currentTarget.style.backgroundColor = '#EFF6FF' }}
-          onMouseLeave={e => { e.currentTarget.style.borderColor = '#E2E8F0'; e.currentTarget.style.backgroundColor = '#F8FAFC' }}
+          onMouseEnter={e => { e.currentTarget.style.borderColor = '#2222FF'; e.currentTarget.style.backgroundColor = '#EFF6FF' }}
+          onMouseLeave={e => { e.currentTarget.style.borderColor = '#E8E9F2'; e.currentTarget.style.backgroundColor = '#F6F7FB' }}
         >
           <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="#94A3B8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
             <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
@@ -119,7 +119,7 @@ export default function Topbar({ onSearchOpen, isMobile = false, onMenuClick }) 
           <span style={{ fontSize: 13, color: '#94A3B8', flex: 1, textAlign: 'left' }}>Buscar…</span>
           <span style={{
             fontSize: 10, color: '#CBD5E1',
-            border: '1px solid #E2E8F0', borderRadius: 4,
+            border: '1px solid #E8E9F2', borderRadius: 4,
             padding: '1px 5px', fontWeight: 500,
           }}>⌘K</span>
         </button>

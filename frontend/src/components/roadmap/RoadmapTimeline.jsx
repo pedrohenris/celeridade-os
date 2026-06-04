@@ -19,10 +19,10 @@ import RoadmapFaseModal from './RoadmapFaseModal.jsx'
 
 const STATUS_CONFIG = {
   planejado:     { label: 'Planejado',     dot: '#94A3B8' },
-  em_andamento:  { label: 'Em andamento',  dot: '#3B82F6' },
-  concluido:     { label: 'Concluido',     dot: '#00C875' },
-  atrasado:      { label: 'Atrasado',      dot: '#E2445C' },
-  bloqueado:     { label: 'Bloqueado',     dot: '#FDAB3D' },
+  em_andamento:  { label: 'Em andamento',  dot: '#2222FF' },
+  concluido:     { label: 'Concluido',     dot: '#19C37D' },
+  atrasado:      { label: 'Atrasado',      dot: '#FF4D6D' },
+  bloqueado:     { label: 'Bloqueado',     dot: '#FFD000' },
 }
 
 const HEADER_H = 48
@@ -315,15 +315,15 @@ export default function RoadmapTimeline({ projetoId, projetoNome, projetoCliente
       <div className="hidden print:block mb-6">
         <div className="flex items-center justify-between border-b-2 border-blue pb-3">
           <div>
-            <h1 className="text-2xl font-bold" style={{ color: '#0F172A' }}>
+            <h1 className="text-2xl font-bold" style={{ color: '#11121A' }}>
               {projetoNome || 'Roadmap do Projeto'}
             </h1>
             {projetoCliente && (
-              <p className="text-sm mt-1" style={{ color: '#64748B' }}>Cliente: {projetoCliente}</p>
+              <p className="text-sm mt-1" style={{ color: '#72758A' }}>Cliente: {projetoCliente}</p>
             )}
           </div>
-          <div className="text-right text-sm" style={{ color: '#64748B' }}>
-            <div className="font-semibold" style={{ color: '#3B82F6' }}>Celeridade OS</div>
+          <div className="text-right text-sm" style={{ color: '#72758A' }}>
+            <div className="font-semibold" style={{ color: '#2222FF' }}>Celeridade OS</div>
             <div>by AI Start</div>
             <div className="text-xs mt-1">Gerado em {new Date().toLocaleDateString('pt-BR')}</div>
           </div>
@@ -354,7 +354,7 @@ export default function RoadmapTimeline({ projetoId, projetoNome, projetoCliente
                   style={{ background: fase.cor, height: height - 24 }}
                 />
                 <div className="min-w-0 flex-1">
-                  <div className="text-[13px] font-semibold truncate" style={{ color: '#0F172A' }}>
+                  <div className="text-[13px] font-semibold truncate" style={{ color: '#11121A' }}>
                     {fase.nome}
                   </div>
                   <div className="text-[10px] text-gray mt-0.5">
@@ -401,7 +401,7 @@ export default function RoadmapTimeline({ projetoId, projetoNome, projetoCliente
                               width: dayPx,
                               borderRight: '1px solid rgba(226,232,240,0.4)',
                               background: isToday ? 'rgba(226,68,92,0.08)' : isWe ? 'rgba(100,116,139,0.04)' : 'transparent',
-                              color: isToday ? '#E2445C' : isWe ? '#CBD5E1' : '#94A3B8',
+                              color: isToday ? '#FF4D6D' : isWe ? '#CBD5E1' : '#94A3B8',
                               fontWeight: isToday ? 700 : 400,
                             }}
                           >
@@ -450,7 +450,7 @@ export default function RoadmapTimeline({ projetoId, projetoNome, projetoCliente
                       {/* Marco bars — stacked by row */}
                       {items.map(({ marco, row, leftPx, widthPx }) => {
                         const st = STATUS_CONFIG[marco.status] ?? STATUS_CONFIG.planejado
-                        const barColor = marco.cor || fase.cor || '#3B82F6'
+                        const barColor = marco.cor || fase.cor || '#2222FF'
                         const topPx = SWIMLANE_PAD_Y + row * (BAR_H + BAR_GAP)
 
                         return (
@@ -513,10 +513,10 @@ export default function RoadmapTimeline({ projetoId, projetoNome, projetoCliente
                       height: totalBodyH,
                     }}
                   >
-                    <div className="w-0.5 h-full" style={{ background: '#E2445C' }} />
+                    <div className="w-0.5 h-full" style={{ background: '#FF4D6D' }} />
                     <div
                       className="absolute -translate-x-1/2 text-white text-[8px] font-bold px-1.5 py-0.5 rounded-full whitespace-nowrap"
-                      style={{ background: '#E2445C', top: -4 }}
+                      style={{ background: '#FF4D6D', top: -4 }}
                     >
                       HOJE
                     </div>
@@ -542,20 +542,20 @@ export default function RoadmapTimeline({ projetoId, projetoNome, projetoCliente
             className="rounded-lg shadow-lg p-3 border"
             style={{
               background: '#FFFFFF',
-              borderColor: '#E2E8F0',
+              borderColor: '#E8E9F2',
               maxWidth: 300,
               minWidth: 200,
             }}
           >
-            <div className="text-[12px] font-bold mb-1" style={{ color: '#0F172A' }}>
+            <div className="text-[12px] font-bold mb-1" style={{ color: '#11121A' }}>
               {tooltip.marco.titulo}
             </div>
             {tooltip.marco.descricao && (
-              <div className="text-[10px] mb-2 line-clamp-2" style={{ color: '#64748B' }}>
+              <div className="text-[10px] mb-2 line-clamp-2" style={{ color: '#72758A' }}>
                 {tooltip.marco.descricao}
               </div>
             )}
-            <div className="flex items-center gap-2 text-[10px]" style={{ color: '#64748B' }}>
+            <div className="flex items-center gap-2 text-[10px]" style={{ color: '#72758A' }}>
               <span>
                 {parseDate(tooltip.marco.data_inicio).toLocaleDateString('pt-BR')}
                 {' → '}
@@ -572,7 +572,7 @@ export default function RoadmapTimeline({ projetoId, projetoNome, projetoCliente
               </span>
             </div>
             {tooltip.marco.responsavel && (
-              <div className="text-[10px] mt-1.5" style={{ color: '#64748B' }}>
+              <div className="text-[10px] mt-1.5" style={{ color: '#72758A' }}>
                 👤 {tooltip.marco.responsavel}
               </div>
             )}
@@ -582,7 +582,7 @@ export default function RoadmapTimeline({ projetoId, projetoNome, projetoCliente
                   <span
                     key={i}
                     className="text-[9px] px-1.5 py-0.5 rounded-full font-medium"
-                    style={{ background: '#F1F5F9', color: '#64748B' }}
+                    style={{ background: '#F1F5F9', color: '#72758A' }}
                   >
                     {t}
                   </span>

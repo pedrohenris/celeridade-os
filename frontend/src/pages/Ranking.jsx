@@ -28,8 +28,8 @@ function periodStart(key) {
 
 const MEDAL = ['🥇', '🥈', '🥉']
 const BADGE_COLORS = {
-  admin:              { bg: '#EFF6FF', color: '#3B82F6' },
-  socio:              { bg: '#F5F3FF', color: '#7C3AED' },
+  admin:              { bg: '#EFF6FF', color: '#2222FF' },
+  socio:              { bg: '#F5F3FF', color: '#7C3CFF' },
   diretora_comercial: { bg: '#FFF7ED', color: '#EA580C' },
   vendedor:           { bg: '#F0FDFA', color: '#14B8A6' },
 }
@@ -47,14 +47,14 @@ function Avatar({ profile }) {
       <img
         src={profile.avatar_url}
         alt={profile.nome}
-        style={{ width: 40, height: 40, borderRadius: '50%', objectFit: 'cover', border: '2px solid #E2E8F0' }}
+        style={{ width: 40, height: 40, borderRadius: '50%', objectFit: 'cover', border: '2px solid #E8E9F2' }}
       />
     )
   }
   return (
     <div style={{
       width: 40, height: 40, borderRadius: '50%', flexShrink: 0,
-      background: 'linear-gradient(135deg, #3B82F6, #7C3AED)',
+      background: 'linear-gradient(135deg, #2222FF, #7C3CFF)',
       color: 'white', display: 'flex', alignItems: 'center',
       justifyContent: 'center', fontSize: 14, fontWeight: 700,
     }}>
@@ -63,7 +63,7 @@ function Avatar({ profile }) {
   )
 }
 
-function StatCell({ value, sub, accent = '#0F172A' }) {
+function StatCell({ value, sub, accent = '#11121A' }) {
   return (
     <div style={{ textAlign: 'center' }}>
       <div style={{ fontSize: 20, fontWeight: 700, color: accent }}>{value ?? 0}</div>
@@ -72,10 +72,10 @@ function StatCell({ value, sub, accent = '#0F172A' }) {
   )
 }
 
-function ProgressBar({ value, max, color = '#3B82F6' }) {
+function ProgressBar({ value, max, color = '#2222FF' }) {
   const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0
   return (
-    <div style={{ height: 4, borderRadius: 4, background: '#E2E8F0', overflow: 'hidden', width: '100%' }}>
+    <div style={{ height: 4, borderRadius: 4, background: '#E8E9F2', overflow: 'hidden', width: '100%' }}>
       <div style={{ height: '100%', width: `${pct}%`, background: color, borderRadius: 4, transition: 'width 0.4s ease' }} />
     </div>
   )
@@ -257,7 +257,7 @@ export default function Ranking() {
                 key={s.profile.id}
                 className="card p-4"
                 style={{
-                  borderLeft: idx === 0 ? '3px solid #FDAB3D' : idx === 1 ? '3px solid #94A3B8' : idx === 2 ? '3px solid #EA580C' : '3px solid #E2E8F0',
+                  borderLeft: idx === 0 ? '3px solid #FFD000' : idx === 1 ? '3px solid #94A3B8' : idx === 2 ? '3px solid #EA580C' : '3px solid #E8E9F2',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
@@ -268,7 +268,7 @@ export default function Ranking() {
                     </div>
                     <Avatar profile={s.profile} />
                     <div>
-                      <div style={{ fontSize: 14, fontWeight: 700, color: '#0F172A' }}>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: '#11121A' }}>
                         {s.profile.nome ?? '—'}
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 2 }}>
@@ -288,27 +288,27 @@ export default function Ranking() {
                   {/* Barra de progresso score */}
                   <div style={{ flex: '1 1 120px', minWidth: 100 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                      <span style={{ fontSize: 10, color: '#64748B' }}>Score</span>
-                      <span style={{ fontSize: 12, fontWeight: 700, color: '#3B82F6' }}>{s.score}</span>
+                      <span style={{ fontSize: 10, color: '#72758A' }}>Score</span>
+                      <span style={{ fontSize: 12, fontWeight: 700, color: '#2222FF' }}>{s.score}</span>
                     </div>
-                    <ProgressBar value={s.score} max={maxScore} color="#3B82F6" />
+                    <ProgressBar value={s.score} max={maxScore} color="#2222FF" />
                   </div>
 
                   {/* Métricas */}
                   <div style={{ display: 'flex', gap: 20, flex: '0 0 auto', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                    <StatCell value={s.leadsAdquiridos} sub="Leads" accent="#3B82F6" />
-                    <StatCell value={s.prospectsSubidos} sub="Prospects" accent="#7C3AED" />
+                    <StatCell value={s.leadsAdquiridos} sub="Leads" accent="#2222FF" />
+                    <StatCell value={s.prospectsSubidos} sub="Prospects" accent="#7C3CFF" />
                     <StatCell value={s.mensagens} sub="Mensagens" accent="#14B8A6" />
-                    <StatCell value={s.calls} sub="Calls" accent="#FDAB3D" />
-                    <StatCell value={s.emails} sub="Emails" accent="#64748B" />
-                    <StatCell value={s.dealsFechados} sub="Fechados" accent="#00C875" />
-                    <StatCell value={`${s.taxa}%`} sub="Conversão" accent={s.taxa >= 30 ? '#00C875' : '#E2445C'} />
+                    <StatCell value={s.calls} sub="Calls" accent="#FFD000" />
+                    <StatCell value={s.emails} sub="Emails" accent="#72758A" />
+                    <StatCell value={s.dealsFechados} sub="Fechados" accent="#19C37D" />
+                    <StatCell value={`${s.taxa}%`} sub="Conversão" accent={s.taxa >= 30 ? '#19C37D' : '#FF4D6D'} />
                   </div>
                 </div>
 
                 {/* Barra de leads */}
                 <div style={{ marginTop: 8, paddingLeft: 38 }}>
-                  <ProgressBar value={s.leadsAdquiridos} max={maxLeads} color="#3B82F6" />
+                  <ProgressBar value={s.leadsAdquiridos} max={maxLeads} color="#2222FF" />
                 </div>
               </div>
             )

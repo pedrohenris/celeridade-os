@@ -43,7 +43,7 @@ export default function IAVendasPanel({ lead, deal, followups = [], onIniciarCad
           <span className="text-[12px] font-bold uppercase tracking-wider text-blue">Inteligência de Vendas</span>
         </div>
         {risco.risco && (
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full" style={{ background: '#FEF2F2', color: '#E2445C', border: '1px solid #FCA5A5' }}>
+          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full" style={{ background: '#FEF2F2', color: '#FF4D6D', border: '1px solid #FCA5A5' }}>
             ⚠ Em risco
           </span>
         )}
@@ -58,7 +58,7 @@ export default function IAVendasPanel({ lead, deal, followups = [], onIniciarCad
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[13px] font-bold" style={{ color: '#0F172A' }}>{acao.acao}</span>
+                <span className="text-[13px] font-bold" style={{ color: '#11121A' }}>{acao.acao}</span>
                 {urg && (
                   <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full uppercase tracking-wide" style={{ background: urg.bg, color: urg.color }}>
                     {urg.label}

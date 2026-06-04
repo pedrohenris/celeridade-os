@@ -221,7 +221,7 @@ export default function RoadmapMarcoModal({ open, marco, faseId, fases, projetoI
           <div className="flex items-center gap-2">
             <input
               type="color"
-              value={form.cor || '#3B82F6'}
+              value={form.cor || '#2222FF'}
               onChange={e => set('cor', e.target.value)}
               className="w-8 h-8 rounded cursor-pointer border border-border"
             />

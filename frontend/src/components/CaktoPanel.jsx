@@ -65,7 +65,7 @@ export default function CaktoPanel() {
       {/* Barra de status / ações */}
       <div className="card p-4 flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-full" style={{ background: conectado ? '#00C875' : '#CBD5E1' }} />
+          <span className="w-2.5 h-2.5 rounded-full" style={{ background: conectado ? '#19C37D' : '#CBD5E1' }} />
           <span className="text-[13px] font-semibold">
             Cakto {conectado ? 'conectada' : 'não configurada'}
           </span>

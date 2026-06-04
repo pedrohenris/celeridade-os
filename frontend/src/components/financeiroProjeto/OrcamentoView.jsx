@@ -20,10 +20,10 @@ const STATUS_BADGE = {
 }
 
 const TIPO_COR = {
-  equipamento: '#3B82F6',
-  servico:     '#7C3AED',
-  material:    '#FDAB3D',
-  outro:       '#64748B',
+  equipamento: '#2222FF',
+  servico:     '#7C3CFF',
+  material:    '#FFD000',
+  outro:       '#72758A',
 }
 
 export default function OrcamentoView({ projetoId }) {

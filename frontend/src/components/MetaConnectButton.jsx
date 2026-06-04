@@ -120,7 +120,7 @@ export default function MetaConnectButton({ onAccountChange }) {
           onClick={handleDisconnect}
           style={{
             fontSize: 11, color: '#94A3B8', padding: '4px 8px',
-            borderRadius: 6, border: '1px solid #E2E8F0',
+            borderRadius: 6, border: '1px solid #E8E9F2',
             background: 'transparent', cursor: 'pointer',
           }}
         >
@@ -161,8 +161,8 @@ export default function MetaConnectButton({ onAccountChange }) {
         style={{
           display: 'flex', alignItems: 'center', gap: 7,
           padding: '7px 14px', borderRadius: 8,
-          border: '1px solid #E2E8F0', background: '#FFFFFF',
-          fontSize: 12, fontWeight: 600, color: '#0F172A',
+          border: '1px solid #E8E9F2', background: '#FFFFFF',
+          fontSize: 12, fontWeight: 600, color: '#11121A',
           cursor: working ? 'not-allowed' : 'pointer',
           opacity: working ? 0.7 : 1,
           fontFamily: 'Inter, sans-serif',
@@ -184,7 +184,7 @@ export default function MetaConnectButton({ onAccountChange }) {
       </button>
       {error && (
         <div style={{
-          fontSize: 11, color: '#E2445C', backgroundColor: '#FEF2F2',
+          fontSize: 11, color: '#FF4D6D', backgroundColor: '#FEF2F2',
           border: '1px solid #FCA5A5', borderRadius: 6,
           padding: '4px 10px', maxWidth: 340, textAlign: 'right',
           whiteSpace: 'pre-line',

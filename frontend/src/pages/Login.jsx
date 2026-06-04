@@ -37,7 +37,7 @@ export default function Login() {
         backgroundColor: '#FFFFFF', borderRadius: 16, padding: 40,
         width: '100%', maxWidth: 420,
         boxShadow: '0 4px 24px rgba(0,0,0,0.08), 0 1px 4px rgba(0,0,0,0.04)',
-        border: '1px solid #E2E8F0',
+        border: '1px solid #E8E9F2',
       }}>
 
         {/* Logos */}
@@ -53,17 +53,17 @@ export default function Login() {
           </div>
         </div>
 
-        <h1 style={{ fontSize: 22, fontWeight: 700, color: '#0F172A', marginBottom: 6 }}>
+        <h1 style={{ fontSize: 22, fontWeight: 700, color: '#11121A', marginBottom: 6 }}>
           Bem-vindo de volta
         </h1>
-        <p style={{ fontSize: 13, color: '#64748B', marginBottom: 24 }}>
+        <p style={{ fontSize: 13, color: '#72758A', marginBottom: 24 }}>
           Entre com o e-mail corporativo autorizado.
         </p>
 
         <form onSubmit={handleSubmit}>
           {/* Email */}
           <div style={{ marginBottom: 16 }}>
-            <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>
+            <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#72758A', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>
               E-mail
             </label>
             <input
@@ -75,18 +75,18 @@ export default function Login() {
               onChange={e => setEmail(e.target.value)}
               style={{
                 width: '100%', padding: '10px 14px', boxSizing: 'border-box',
-                border: '2px solid #E2E8F0', borderRadius: 8,
-                fontSize: 14, color: '#0F172A', outline: 'none',
+                border: '2px solid #E8E9F2', borderRadius: 8,
+                fontSize: 14, color: '#11121A', outline: 'none',
                 fontFamily: 'Inter, sans-serif', transition: 'border-color 0.15s',
               }}
-              onFocus={e => e.target.style.borderColor = '#3B82F6'}
-              onBlur={e => e.target.style.borderColor = '#E2E8F0'}
+              onFocus={e => e.target.style.borderColor = '#2222FF'}
+              onBlur={e => e.target.style.borderColor = '#E8E9F2'}
             />
           </div>
 
           {/* Senha */}
           <div style={{ marginBottom: 20 }}>
-            <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>
+            <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#72758A', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>
               Senha
             </label>
             <input
@@ -98,19 +98,19 @@ export default function Login() {
               onChange={e => setPassword(e.target.value)}
               style={{
                 width: '100%', padding: '10px 14px', boxSizing: 'border-box',
-                border: '2px solid #E2E8F0', borderRadius: 8,
-                fontSize: 14, color: '#0F172A', outline: 'none',
+                border: '2px solid #E8E9F2', borderRadius: 8,
+                fontSize: 14, color: '#11121A', outline: 'none',
                 fontFamily: 'Inter, sans-serif', transition: 'border-color 0.15s',
               }}
-              onFocus={e => e.target.style.borderColor = '#3B82F6'}
-              onBlur={e => e.target.style.borderColor = '#E2E8F0'}
+              onFocus={e => e.target.style.borderColor = '#2222FF'}
+              onBlur={e => e.target.style.borderColor = '#E8E9F2'}
             />
           </div>
 
           {/* Erro */}
           {error && (
             <div style={{
-              fontSize: 13, color: '#E2445C', backgroundColor: '#FEF2F2',
+              fontSize: 13, color: '#FF4D6D', backgroundColor: '#FEF2F2',
               border: '1px solid #FCA5A5', borderRadius: 8, padding: '10px 14px', marginBottom: 16,
             }}>
               {error}
@@ -123,14 +123,14 @@ export default function Login() {
             disabled={loading}
             style={{
               width: '100%', padding: '11px 20px',
-              backgroundColor: loading ? '#93C5FD' : '#3B82F6',
+              backgroundColor: loading ? '#93C5FD' : '#2222FF',
               color: '#FFFFFF', border: 'none', borderRadius: 8,
               fontSize: 14, fontWeight: 600, cursor: loading ? 'not-allowed' : 'pointer',
               fontFamily: 'Inter, sans-serif', transition: 'all 0.15s',
-              boxShadow: '0 1px 2px rgba(59,130,246,0.3)',
+              boxShadow: '0 1px 2px rgba(34,34,255,0.3)',
             }}
-            onMouseEnter={e => { if (!loading) { e.currentTarget.style.backgroundColor = '#2563EB'; e.currentTarget.style.transform = 'translateY(-1px)' }}}
-            onMouseLeave={e => { e.currentTarget.style.backgroundColor = loading ? '#93C5FD' : '#3B82F6'; e.currentTarget.style.transform = 'none' }}
+            onMouseEnter={e => { if (!loading) { e.currentTarget.style.backgroundColor = '#0707A9'; e.currentTarget.style.transform = 'translateY(-1px)' }}}
+            onMouseLeave={e => { e.currentTarget.style.backgroundColor = loading ? '#93C5FD' : '#2222FF'; e.currentTarget.style.transform = 'none' }}
           >
             {loading ? 'Entrando…' : 'Entrar na plataforma'}
           </button>

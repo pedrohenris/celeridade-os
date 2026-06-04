@@ -47,6 +47,7 @@ export default function BriefingDiario() {
       ultimasAtivQ,
       parcelasQ,
       followupsQ,
+      conteudosAprovacaoQ,
     ] = await Promise.all([
       // Tasks atrasadas minhas
       supabase.from('tasks').select('id, titulo, data_vencimento, prioridade')
@@ -72,6 +73,9 @@ export default function BriefingDiario() {
       supabase.from('tasks').select('id, titulo, data_vencimento')
         .eq('tipo', 'crm_followup').neq('status', 'concluido')
         .lt('data_vencimento', hoje).limit(5),
+      // Conteúdos aguardando aprovação (Celeridade Marketing)
+      supabase.from('conteudos').select('id, titulo, tipo, canal')
+        .eq('status', 'revisao').order('updated_at', { ascending: true }).limit(6),
     ])
 
     // Leads sem contato (não tiveram atividade nos últimos N dias)
@@ -87,6 +91,7 @@ export default function BriefingDiario() {
       leadsSemContato,
       parcelas: parcelasQ.data ?? [],
       followupsAtrasados: followupsQ.data ?? [],
+      conteudosAprovacao: conteudosAprovacaoQ.data ?? [],
     })
     setLoading(false)
   }
@@ -124,7 +129,7 @@ export default function BriefingDiario() {
             )}
           </p>
         </div>
-        <button onClick={() => setAberto(false)} className="text-gray hover:text-[#0F172A] text-[18px] leading-none mt-0.5">×</button>
+        <button onClick={() => setAberto(false)} className="text-gray hover:text-[#11121A] text-[18px] leading-none mt-0.5">×</button>
       </div>
 
       {loading ? (
@@ -139,7 +144,7 @@ export default function BriefingDiario() {
             icon="🔴"
             title="Urgente"
             count={dados.tasksAtrasadas.length + dados.followupsAtrasados.length}
-            color="#E2445C"
+            color="#FF4D6D"
             empty="Tudo em dia!"
             items={[
               ...dados.tasksAtrasadas.map(t => ({
@@ -160,7 +165,7 @@ export default function BriefingDiario() {
             icon="📅"
             title="Para hoje"
             count={dados.tasksHoje.length}
-            color="#3B82F6"
+            color="#2222FF"
             empty="Nenhuma tarefa para hoje!"
             items={dados.tasksHoje.map(t => ({
               label: t.titulo,
@@ -174,7 +179,7 @@ export default function BriefingDiario() {
             icon="🔥"
             title="Leads quentes sem proposta"
             count={dados.leadsQuentes.length + dados.leadsSemContato.length}
-            color="#FDAB3D"
+            color="#FFD000"
             empty="Pipeline em dia!"
             items={[
               ...dados.leadsQuentes.map(l => ({
@@ -195,12 +200,26 @@ export default function BriefingDiario() {
             icon="💰"
             title="Financeiro — esta semana"
             count={dados.parcelas.length}
-            color="#00C875"
+            color="#19C37D"
             empty="Sem vencimentos esta semana!"
             items={dados.parcelas.map(p => ({
               label: p.contratos?.cliente ?? 'Cliente',
               sub: `R$ ${Number(p.valor).toLocaleString('pt-BR')} · vence ${fmtData(p.data_vencimento)}`,
               onClick: () => navigate('/financeiro'),
+            }))}
+          />
+
+          {/* Aprovações de conteúdo (Celeridade Marketing) */}
+          <BriefingCard
+            icon="📣"
+            title="Conteúdo aguardando aprovação"
+            count={(dados.conteudosAprovacao ?? []).length}
+            color="#7C3CFF"
+            empty="Nenhum conteúdo pendente!"
+            items={(dados.conteudosAprovacao ?? []).map(c => ({
+              label: c.titulo,
+              sub: `${c.tipo ?? 'conteúdo'}${c.canal ? ' · ' + c.canal : ''} · revisar`,
+              onClick: () => window.open('/celeridade-marketing', '_blank'),
             }))}
           />
         </div>
@@ -240,7 +259,7 @@ function BriefingCard({ icon, title, count, color, items, empty }) {
               onClick={item.onClick}
               className="w-full text-left rounded-input px-2 py-1 hover:bg-white/60 transition-colors"
             >
-              <div className="text-[12px] font-medium text-[#0F172A] truncate">{item.label}</div>
+              <div className="text-[12px] font-medium text-[#11121A] truncate">{item.label}</div>
               {item.sub && <div className="text-[10px] text-gray truncate">{item.sub}</div>}
             </button>
           ))}

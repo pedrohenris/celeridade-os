@@ -17,7 +17,7 @@ function diasDesde(iso) {
  */
 export function proximaAcao(lead, deal, ultimaAtividadeISO, followupsPendentes = 0) {
   if (!lead) return null
-  if (lead.status === 'fechado') return { acao: 'Lead fechado 🎉', motivo: 'Negócio ganho — registre o onboarding.', urgencia: 'baixa', cor: '#00C875' }
+  if (lead.status === 'fechado') return { acao: 'Lead fechado 🎉', motivo: 'Negócio ganho — registre o onboarding.', urgencia: 'baixa', cor: '#19C37D' }
   if (lead.status === 'perdido') return { acao: 'Lead perdido', motivo: 'Considere reativar daqui a alguns meses.', urgencia: 'baixa', cor: '#94A3B8' }
 
   const diasContato = diasDesde(ultimaAtividadeISO ?? lead.created_at)
@@ -26,35 +26,35 @@ export function proximaAcao(lead, deal, ultimaAtividadeISO, followupsPendentes =
 
   // Lead quente sem proposta → prioridade máxima
   if (lead.temperatura === 'quente' && !temProposta) {
-    return { acao: 'Enviar proposta agora', motivo: 'Lead quente ainda sem proposta — alta chance de conversão.', urgencia: 'alta', cor: '#E2445C' }
+    return { acao: 'Enviar proposta agora', motivo: 'Lead quente ainda sem proposta — alta chance de conversão.', urgencia: 'alta', cor: '#FF4D6D' }
   }
 
   // Proposta parada
   if (lead.status === 'proposta' && diasUpdate >= 5) {
-    return { acao: 'Cobrar retorno da proposta', motivo: `Proposta enviada há ${diasUpdate} dias sem movimento.`, urgencia: 'alta', cor: '#FDAB3D' }
+    return { acao: 'Cobrar retorno da proposta', motivo: `Proposta enviada há ${diasUpdate} dias sem movimento.`, urgencia: 'alta', cor: '#FFD000' }
   }
 
   // Negociação parada
   if (lead.status === 'negociacao' && diasUpdate >= 7) {
-    return { acao: 'Destravar negociação', motivo: `Em negociação há ${diasUpdate} dias — entenda as objeções.`, urgencia: 'alta', cor: '#E2445C' }
+    return { acao: 'Destravar negociação', motivo: `Em negociação há ${diasUpdate} dias — entenda as objeções.`, urgencia: 'alta', cor: '#FF4D6D' }
   }
 
   // Sem nenhum contato registrado
   if (diasContato === Infinity || (diasContato >= 2 && lead.status === 'novo')) {
-    return { acao: 'Fazer primeiro contato', motivo: 'Lead ainda não foi contatado. Inicie uma cadência.', urgencia: 'alta', cor: '#3B82F6' }
+    return { acao: 'Fazer primeiro contato', motivo: 'Lead ainda não foi contatado. Inicie uma cadência.', urgencia: 'alta', cor: '#2222FF' }
   }
 
   // Esfriando
   if (diasContato >= 5) {
-    return { acao: 'Retomar contato', motivo: `Sem interação há ${diasContato} dias — o lead está esfriando.`, urgencia: 'media', cor: '#FDAB3D' }
+    return { acao: 'Retomar contato', motivo: `Sem interação há ${diasContato} dias — o lead está esfriando.`, urgencia: 'media', cor: '#FFD000' }
   }
 
   // Sem follow-up agendado
   if (followupsPendentes === 0) {
-    return { acao: 'Agendar próximo follow-up', motivo: 'Sem follow-up agendado — mantenha o ritmo.', urgencia: 'media', cor: '#3B82F6' }
+    return { acao: 'Agendar próximo follow-up', motivo: 'Sem follow-up agendado — mantenha o ritmo.', urgencia: 'media', cor: '#2222FF' }
   }
 
-  return { acao: 'Seguir a cadência', motivo: 'Lead em ritmo saudável. Continue o acompanhamento.', urgencia: 'baixa', cor: '#00C875' }
+  return { acao: 'Seguir a cadência', motivo: 'Lead em ritmo saudável. Continue o acompanhamento.', urgencia: 'baixa', cor: '#19C37D' }
 }
 
 /**
@@ -131,7 +131,7 @@ export function forecastMes(leads, deals) {
 }
 
 export const URGENCIA_STYLE = {
-  alta:  { bg: '#FEF2F2', color: '#E2445C', label: 'Urgente' },
+  alta:  { bg: '#FEF2F2', color: '#FF4D6D', label: 'Urgente' },
   media: { bg: '#FFFBEB', color: '#D97706', label: 'Em breve' },
   baixa: { bg: '#F0FDF4', color: '#16A34A', label: 'Tranquilo' },
 }

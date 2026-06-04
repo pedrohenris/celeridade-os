@@ -27,6 +27,7 @@ const TIPO_COR = {
 }
 
 export default function OrcamentoView({ projetoId }) {
+  const [orcamentos, setOrcamentos] = useState([])
   const [orcamento, setOrcamento] = useState(null)
   const [itens, setItens]         = useState([])
   const [loading, setLoading]     = useState(true)
@@ -36,33 +37,68 @@ export default function OrcamentoView({ projetoId }) {
 
   async function load() {
     setLoading(true)
-    // Carrega (ou cria) orçamento principal do projeto
+    // Carrega TODOS os orçamentos do projeto (um projeto pode ter vários)
     const { data: orcs } = await supabase
       .from('orcamentos_projetos')
       .select('*')
       .eq('projeto_id', projetoId)
-      .order('created_at', { ascending: false })
-      .limit(1)
-    let orc = orcs?.[0]
-    if (!orc) {
+      .order('created_at', { ascending: true })
+
+    let lista = orcs ?? []
+    if (lista.length === 0) {
       const { data: novo } = await supabase
         .from('orcamentos_projetos')
         .insert({ projeto_id: projetoId, titulo: 'Orçamento principal', status: 'rascunho' })
         .select()
         .single()
-      orc = novo
+      if (novo) lista = [novo]
     }
-    setOrcamento(orc)
+    setOrcamentos(lista)
 
-    if (orc) {
+    // Mantém a seleção atual (se ainda existir) ou escolhe o 1º (mais antigo = principal)
+    const atualId = orcamento?.id
+    const selecionado = lista.find(o => o.id === atualId) ?? lista[0] ?? null
+    setOrcamento(selecionado)
+
+    if (selecionado) {
       const { data: it } = await supabase
         .from('orcamento_itens')
         .select('*')
-        .eq('orcamento_id', orc.id)
+        .eq('orcamento_id', selecionado.id)
         .order('created_at')
       setItens(it ?? [])
+    } else {
+      setItens([])
     }
     setLoading(false)
+  }
+
+  // Troca o orçamento exibido (carrega os itens dele)
+  async function selecionarOrcamento(orc) {
+    if (orc.id === orcamento?.id) return
+    setOrcamento(orc)
+    const { data: it } = await supabase
+      .from('orcamento_itens')
+      .select('*')
+      .eq('orcamento_id', orc.id)
+      .order('created_at')
+    setItens(it ?? [])
+  }
+
+  // Cria um novo orçamento no projeto
+  async function criarOrcamento() {
+    const titulo = prompt('Nome do novo orçamento:', 'Novo orçamento')
+    if (!titulo) return
+    const { data: novo } = await supabase
+      .from('orcamentos_projetos')
+      .insert({ projeto_id: projetoId, titulo: titulo.trim(), status: 'rascunho' })
+      .select()
+      .single()
+    if (novo) {
+      setOrcamentos(prev => [...prev, novo])
+      setOrcamento(novo)
+      setItens([])
+    }
   }
 
   // Recalcula valor_total do orçamento sempre que itens mudam
@@ -125,6 +161,37 @@ export default function OrcamentoView({ projetoId }) {
 
   return (
     <div className="space-y-5">
+      {/* Seletor de orçamentos — um projeto pode ter vários */}
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className="label-uppercase mr-1">Orçamentos:</span>
+        {orcamentos.map(o => {
+          const ativo = o.id === orcamento?.id
+          return (
+            <button
+              key={o.id}
+              onClick={() => selecionarOrcamento(o)}
+              className={[
+                'px-3 py-1.5 rounded-pill text-[12px] font-semibold border transition-all',
+                ativo
+                  ? 'bg-blue text-white border-blue'
+                  : 'bg-surface-2 text-gray border-border hover:text-white hover:border-blue/40',
+              ].join(' ')}
+            >
+              {o.titulo}
+              <span className={`ml-1.5 text-[10px] ${ativo ? 'text-white/70' : 'text-gray/60'}`}>
+                {fmtBRL(o.valor_total)}
+              </span>
+            </button>
+          )
+        })}
+        <button
+          onClick={criarOrcamento}
+          className="px-3 py-1.5 rounded-pill text-[12px] font-semibold border border-dashed border-blue/40 text-blue hover:bg-blue/5 transition-colors"
+        >
+          + Novo orçamento
+        </button>
+      </div>
+
       {/* Header + ações */}
       <div className="card p-5">
         <div className="flex items-start justify-between gap-3 flex-wrap">

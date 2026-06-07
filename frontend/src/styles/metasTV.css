@@ -1,0 +1,89 @@
+/* Metas — Modo TV (fullscreen, escopado em .mtv-app) */
+.mtv-app {
+  --b: #2222FF; --y: #FFD000; --g: #19C37D; --r: #FF4D6D; --p: #7C3CFF;
+  --ink: #ffffff; --muted: #9aa0bd; --line: rgba(255,255,255,.10); --card: rgba(255,255,255,.05);
+  position: fixed; inset: 0; overflow-y: auto;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif; color: var(--ink);
+  background:
+    radial-gradient(circle at 12% 8%, rgba(34,34,255,.30), transparent 32%),
+    radial-gradient(circle at 88% 92%, rgba(255,208,0,.16), transparent 34%),
+    radial-gradient(circle at 80% 10%, rgba(124,60,255,.20), transparent 30%),
+    #06060f;
+}
+.mtv-app * { box-sizing: border-box; }
+.mtv-wrap { padding: 26px 34px 40px; max-width: 1920px; margin: 0 auto; }
+
+.mtv-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+.mtv-top img { height: 34px; width: auto; object-fit: contain; }
+.mtv-top .mtv-title { font-size: 22px; font-weight: 900; letter-spacing: -.03em; }
+.mtv-top .mtv-sub { font-size: 13px; color: var(--muted); }
+.mtv-clock { font-size: 28px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.mtv-clock small { display: block; font-size: 12px; color: var(--muted); font-weight: 600; text-align: right; }
+
+.mtv-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 20px; }
+@media (max-width: 1100px) { .mtv-grid { grid-template-columns: 1fr; } }
+
+.mtv-card { background: var(--card); border: 1px solid var(--line); border-radius: 26px; padding: 24px; backdrop-filter: blur(8px); }
+.mtv-card-title { font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 0 0 16px; }
+
+/* Meta destaque — anel */
+.mtv-hero { grid-column: 1 / -1; display: grid; grid-template-columns: 320px 1fr; gap: 28px; align-items: center;
+  background: linear-gradient(135deg, rgba(34,34,255,.22), rgba(124,60,255,.12)); border: 1px solid var(--line);
+  border-radius: 30px; padding: 28px 32px; }
+@media (max-width: 900px) { .mtv-hero { grid-template-columns: 1fr; text-align: center; } }
+.mtv-ring-wrap { position: relative; width: 300px; height: 300px; margin: 0 auto; }
+.mtv-ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.mtv-ring-pct { font-size: 64px; font-weight: 900; letter-spacing: -.04em; line-height: 1; }
+.mtv-ring-lbl { font-size: 13px; color: var(--muted); margin-top: 6px; font-weight: 700; }
+.mtv-hero h2 { font-size: 30px; font-weight: 900; letter-spacing: -.04em; margin: 0 0 6px; }
+.mtv-hero .mtv-big { font-size: 52px; font-weight: 900; letter-spacing: -.05em; line-height: 1; }
+.mtv-hero .mtv-of { font-size: 18px; color: var(--muted); font-weight: 700; margin-top: 4px; }
+.mtv-hero .mtv-falta { font-size: 16px; color: var(--y); font-weight: 800; margin-top: 10px; }
+.mtv-prizes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.mtv-prize { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 14px;
+  background: rgba(255,255,255,.06); border: 1px solid var(--line); font-size: 14px; font-weight: 800; }
+.mtv-prize b { color: var(--y); }
+
+/* Leaderboard */
+.mtv-rank { display: grid; gap: 12px; }
+.mtv-rank-item { display: grid; grid-template-columns: 40px 48px 1fr auto; gap: 12px; align-items: center;
+  padding: 12px 14px; border-radius: 18px; background: rgba(255,255,255,.04); border: 1px solid var(--line); }
+.mtv-rank-item.top { background: linear-gradient(135deg, rgba(255,208,0,.16), rgba(34,34,255,.10)); border-color: rgba(255,208,0,.35); }
+.mtv-medal { font-size: 24px; text-align: center; }
+.mtv-av { width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(135deg, var(--b), var(--p)); display: grid; place-items: center; font-weight: 900; font-size: 18px; overflow: hidden; }
+.mtv-av img { width: 100%; height: 100%; object-fit: cover; }
+.mtv-rank-name { font-size: 17px; font-weight: 800; }
+.mtv-rank-sub { font-size: 12px; color: var(--muted); }
+.mtv-rank-val { font-size: 20px; font-weight: 900; color: var(--y); }
+
+/* Incentivos */
+.mtv-inc { border-radius: 22px; background: rgba(124,60,255,.10); border: 1px solid rgba(124,60,255,.28); padding: 18px 20px; margin-bottom: 16px; }
+.mtv-inc-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.mtv-inc-title { font-size: 18px; font-weight: 900; }
+.mtv-inc-cd { font-size: 15px; font-weight: 900; color: var(--y); font-variant-numeric: tabular-nums; }
+.mtv-inc-prizes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.mtv-chip { padding: 6px 11px; border-radius: 999px; background: rgba(255,255,255,.07); font-size: 13px; font-weight: 800; }
+.mtv-race { display: grid; gap: 9px; }
+.mtv-race-row { display: grid; grid-template-columns: 30px 130px 1fr; gap: 10px; align-items: center; }
+.mtv-race-name { font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mtv-race-bar { height: 26px; border-radius: 999px; background: rgba(255,255,255,.06); overflow: hidden; }
+.mtv-race-fill { height: 100%; border-radius: 999px; display: flex; align-items: center; justify-content: flex-end; padding-right: 10px; font-size: 12px; font-weight: 900; color: #fff; transition: width .8s ease; }
+.mtv-winner { color: var(--y); font-weight: 900; }
+
+/* Metas menores + KPIs */
+.mtv-mini { display: grid; gap: 12px; }
+.mtv-mini-item .mtv-mini-top { display: flex; justify-content: space-between; font-size: 14px; font-weight: 800; margin-bottom: 6px; }
+.mtv-mini-bar { height: 12px; border-radius: 999px; background: rgba(255,255,255,.06); overflow: hidden; }
+.mtv-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.mtv-kpi { border-radius: 18px; background: rgba(255,255,255,.04); border: 1px solid var(--line); padding: 16px; }
+.mtv-kpi .v { font-size: 34px; font-weight: 900; letter-spacing: -.04em; }
+.mtv-kpi .l { font-size: 12px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+
+.mtv-empty { color: var(--muted); font-size: 14px; padding: 16px; text-align: center; }
+.mtv-foot { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 26px; color: var(--muted); font-size: 11px; }
+.mtv-foot img { height: 14px; opacity: .6; }
+
+/* Confetti */
+.mtv-confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 50; }
+.mtv-confetti i { position: absolute; top: -12px; width: 10px; height: 14px; opacity: .9; animation: mtv-fall linear infinite; }
+@keyframes mtv-fall { to { transform: translateY(105vh) rotate(540deg); } }

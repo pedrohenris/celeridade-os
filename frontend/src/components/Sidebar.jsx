@@ -13,6 +13,7 @@ import {
   IconTarefas,
   IconLogout,
   IconRanking,
+  IconMetas,
 } from './Icons.jsx'
 import { useAuth } from '../hooks/useAuth.jsx'
 import { MENU_PERMISSIONS } from './RoleRoute.jsx'
@@ -42,6 +43,7 @@ function IconSettings({ width = 16, height = 16 }) {
 const ALL_NAV = [
   { to: '/dashboard',         label: 'Dashboard',    icon: IconDashboard,  group: 'principal' },
   { to: '/tarefas',           label: 'Tarefas',      icon: IconTarefas,    group: 'principal' },
+  { to: '/metas',             label: 'Metas & KPIs', icon: IconMetas,      group: 'principal' },
   { to: '/crm',               label: 'CRM / Vendas', icon: IconCRM,        group: 'clientes'  },
   { to: '/prospeccao',        label: 'Prospecção',   icon: IconProspect,   group: 'clientes'  },
   { to: '/onboarding',        label: 'Onboarding',   icon: IconOnboarding, group: 'clientes'  },

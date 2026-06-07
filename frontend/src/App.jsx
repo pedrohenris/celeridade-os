@@ -24,6 +24,8 @@ const MeuPerfil       = lazy(() => import('./pages/MeuPerfil.jsx'))
 const GerenciarUsuarios = lazy(() => import('./pages/GerenciarUsuarios.jsx'))
 const RankingComercial  = lazy(() => import('./pages/Ranking.jsx'))
 const CeleridadeMarketing = lazy(() => import('./pages/CeleridadeMarketing.jsx'))
+const Metas             = lazy(() => import('./pages/Metas.jsx'))
+const MetasTV           = lazy(() => import('./pages/MetasTV.jsx'))
 const MetaOAuthCallback = lazy(() => import('./pages/MetaOAuthCallback.jsx'))
 const NotFound        = lazy(() => import('./pages/NotFound.jsx'))
 
@@ -65,6 +67,7 @@ export default function App() {
             <Route path="/prospeccao"      element={<RoleRoute path="/prospeccao"><Prospeccao /></RoleRoute>} />
             <Route path="/perfil"          element={<RoleRoute path="/perfil"><MeuPerfil /></RoleRoute>} />
             <Route path="/ranking"         element={<RoleRoute path="/ranking"><RankingComercial /></RoleRoute>} />
+            <Route path="/metas"           element={<RoleRoute path="/metas"><Metas /></RoleRoute>} />
             <Route path="/config/usuarios" element={<RoleRoute path="/config/usuarios"><GerenciarUsuarios /></RoleRoute>} />
           </Route>
 
@@ -74,6 +77,16 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <RoleRoute path="/celeridade-marketing"><CeleridadeMarketing /></RoleRoute>
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Metas — Modo TV (página standalone fullscreen, abre em nova aba) */}
+          <Route
+            path="/metas-tv"
+            element={
+              <ProtectedRoute>
+                <RoleRoute path="/metas-tv"><MetasTV /></RoleRoute>
               </ProtectedRoute>
             }
           />

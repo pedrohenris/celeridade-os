@@ -136,6 +136,14 @@ export const IconRanking = (p) => (
   </svg>
 )
 
+export const IconMetas = (p) => (
+  <svg {...base} {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <circle cx="12" cy="12" r="5" />
+    <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
+  </svg>
+)
+
 export const IconTarefas = (p) => (
   <svg {...base} {...p}>
     <rect x="3" y="4" width="18" height="18" rx="2" />

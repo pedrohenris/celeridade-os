@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { useAuth } from '../hooks/useAuth.jsx'
 import { fmtDataCurta as fmtData } from '../lib/formatters'
 import KanbanBoard from '../components/KanbanBoard.jsx'
 import TaskDrawer from '../components/TaskDrawer.jsx'
@@ -53,6 +54,7 @@ function TabLoader() {
 export default function ProjetoDetalhe() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { isAdmin } = useAuth()
 
   const [projeto, setProjeto] = useState(null)
   const [sprints, setSprints] = useState([])
@@ -127,6 +129,24 @@ export default function ProjetoDetalhe() {
     })
   }
 
+  // Arquivar / desarquivar projeto (ITEM-15) — admin
+  async function toggleArquivar() {
+    const novo = !projeto.arquivado
+    const { error } = await supabase.from('projetos').update({ arquivado: novo }).eq('id', id)
+    if (error) { alert(`Falha: ${error.message}`); return }
+    setProjeto((p) => ({ ...p, arquivado: novo }))
+  }
+
+  // Excluir projeto (ITEM-14) — admin
+  async function excluirProjeto() {
+    if (!confirm(`Excluir o projeto "${projeto.nome}"? Tarefas e sprints também serão removidos. Esta ação é irreversível.`)) return
+    await supabase.from('tasks').delete().eq('projeto_id', id)
+    await supabase.from('sprints').delete().eq('projeto_id', id)
+    const { error } = await supabase.from('projetos').delete().eq('id', id)
+    if (error) { alert(`Falha ao excluir: ${error.message}`); return }
+    navigate('/projetos')
+  }
+
   if (loading) {
     return (
       <div className="space-y-4">
@@ -168,8 +188,19 @@ export default function ProjetoDetalhe() {
               <span><span className="label-uppercase mr-1">Progresso</span><span className="text-white font-bold">{progressoPct}%</span></span>
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-wrap">
+            {projeto.arquivado && <span className="badge bg-gray/15 text-gray self-center">🗄️ Arquivado</span>}
             <button className="btn-secondary" onClick={() => setProjetoModal(true)}>Editar projeto</button>
+            {isAdmin && (
+              <>
+                <button className="btn-secondary" onClick={toggleArquivar}>
+                  {projeto.arquivado ? 'Desarquivar' : '🗄️ Arquivar'}
+                </button>
+                <button className="btn-secondary text-red border-red/40 hover:bg-red/10" onClick={excluirProjeto}>
+                  Excluir
+                </button>
+              </>
+            )}
             <button
               className="btn-primary"
               onClick={() => setTaskModal({ open: true, task: null, initialStatus: 'backlog' })}

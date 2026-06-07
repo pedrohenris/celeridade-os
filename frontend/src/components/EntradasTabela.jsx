@@ -5,7 +5,19 @@ import { toast } from '../lib/toast'
 // Tabela unificada de entradas: parcelas do CRM + movimentações manuais
 // Cada item tem formato { id, origem:'contrato'|'manual', descricao, categoria, valor, data, status, _raw }
 // Props: entradas[], onEdit(movimentacao), onChange()
+const STATUS_ENTRADA = {
+  recebido:     { l: 'Recebido',     c: 'bg-green/15 text-green' },
+  pendente:     { l: 'Pendente',     c: 'bg-yellow/15 text-yellow' },
+  nao_recebido: { l: 'Não recebido', c: 'bg-red/15 text-red' },
+}
+
 export default function EntradasTabela({ entradas, onEdit, onChange }) {
+  async function setEntradaStatus(m, status) {
+    const { error } = await supabase.from('movimentacoes').update({ status }).eq('id', m.id)
+    if (error) { toast.error(`Falha ao atualizar status: ${error.message}`); return }
+    onChange?.()
+  }
+
   async function marcarParcelaPaga(p) {
     const hojeStr = new Date().toISOString().slice(0, 10)
     const { error } = await supabase
@@ -86,7 +98,16 @@ export default function EntradasTabela({ entradas, onEdit, onChange }) {
                         {isPaga ? 'Pago' : 'Pendente'}
                       </span>
                     ) : (
-                      <span className="badge bg-green/15 text-green">Recebido</span>
+                      <select
+                        value={e.status ?? 'recebido'}
+                        onChange={(ev) => setEntradaStatus(e._raw, ev.target.value)}
+                        className={`badge border-0 cursor-pointer outline-none ${STATUS_ENTRADA[e.status]?.c ?? STATUS_ENTRADA.recebido.c}`}
+                        title="Alterar status da entrada"
+                      >
+                        {Object.entries(STATUS_ENTRADA).map(([v, o]) => (
+                          <option key={v} value={v}>{o.l}</option>
+                        ))}
+                      </select>
                     )}
                   </td>
                   <td className="px-4 py-3 text-right">

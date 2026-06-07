@@ -192,8 +192,10 @@ export default function MemoriaAI() {
       {/* Painel de chat */}
       {open && (
         <div style={{
-          position: 'fixed', bottom: 24, right: 24,
-          width: 420, height: 580,
+          position: 'fixed', bottom: 16, right: 12, left: 'auto',
+          width: 'min(420px, calc(100vw - 24px))',
+          height: 'min(580px, calc(100dvh - 90px))',
+          maxWidth: '100vw',
           background: '#FFFFFF',
           borderRadius: 16,
           border: '1px solid #E8E9F2',

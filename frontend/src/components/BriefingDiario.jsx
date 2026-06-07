@@ -52,7 +52,7 @@ export default function BriefingDiario() {
       // Tasks atrasadas minhas
       supabase.from('tasks').select('id, titulo, data_vencimento, prioridade')
         .neq('status', 'concluido').lt('data_vencimento', hoje)
-        .eq('responsavel_id', user.id).order('data_vencimento').limit(5),
+        .eq('responsavel', user.id).order('data_vencimento').limit(5),
       // Tasks vencendo hoje
       supabase.from('tasks').select('id, titulo, prioridade')
         .neq('status', 'concluido').eq('data_vencimento', hoje)

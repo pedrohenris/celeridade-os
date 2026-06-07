@@ -44,7 +44,10 @@ export default function MetricCard({
         )}
       </div>
 
-      <div className={`mt-3 font-display font-extrabold text-[32px] leading-none ${valueColor}`} style={valueStyle}>
+      <div
+        className={`mt-3 font-display font-extrabold text-[24px] sm:text-[28px] lg:text-[32px] leading-tight break-words tabular-nums ${valueColor}`}
+        style={valueStyle}
+      >
         {value}
       </div>
 

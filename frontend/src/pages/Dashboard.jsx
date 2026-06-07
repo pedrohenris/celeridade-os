@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import MetricCard from '../components/MetricCard.jsx'
 import BriefingDiario from '../components/BriefingDiario.jsx'
+import TarefaModal from '../components/TarefaModal.jsx'
 import { IconCheck, IconClock, IconPlus } from '../components/Icons.jsx'
-import { fmtBRL, monthRange } from '../lib/formatters'
+import { fmtBRL, fmtDataCurta, monthRange } from '../lib/formatters'
+import { receitaRecebida, saidasProgramadas } from '../lib/financeiro.js'
 
 export default function Dashboard() {
   const [kpis, setKpis] = useState({
@@ -15,6 +17,9 @@ export default function Dashboard() {
   })
   const [tasksHoje, setTasksHoje] = useState([])
   const [followups, setFollowups] = useState([])
+  const [saidasProg, setSaidasProg] = useState([])
+  const [profiles, setProfiles] = useState([])
+  const [tarefaModal, setTarefaModal] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -34,22 +39,21 @@ export default function Dashboard() {
       const [
         leadsQ,
         parcelasQ,
+        movimentacoesQ,
         tasksAbertasQ,
         tasksAtrasadasQ,
         onboardingsQ,
         tasksHojeQ,
         followupsQ,
+        profilesQ,
       ] = await Promise.all([
         supabase
           .from('leads')
           .select('id', { count: 'exact', head: true })
           .not('status', 'in', '(fechado,perdido)'),
-        supabase
-          .from('parcelas')
-          .select('valor, data_pagamento, status')
-          .eq('status', 'pago')
-          .gte('data_pagamento', start)
-          .lt('data_pagamento', end),
+        // Receita: mesma base do Financeiro (parcelas + entradas recebidas) → ITEM-11
+        supabase.from('parcelas').select('valor, data_pagamento, data_vencimento, status'),
+        supabase.from('movimentacoes').select('tipo, valor, data, status, pago_por, forma_pagamento, reembolsado, data_reembolso'),
         supabase
           .from('tasks')
           .select('id', { count: 'exact', head: true })
@@ -70,16 +74,20 @@ export default function Dashboard() {
           .neq('status', 'concluido')
           .order('prioridade', { ascending: false })
           .limit(8),
+        // Follow-ups pendentes: mesma fonte da aba Tarefas (tasks tipo crm_followup) → ITEM-09
         supabase
-          .from('followups')
-          .select('id, tipo, data_agendada, anotacoes, realizado, lead_id, prospect_id')
-          .eq('realizado', false)
-          .lte('data_agendada', `${hoje}T23:59:59`)
-          .order('data_agendada', { ascending: true })
+          .from('tasks')
+          .select('id, titulo, prioridade, data_vencimento, lead_id')
+          .eq('tipo', 'crm_followup')
+          .neq('status', 'concluido')
+          .order('data_vencimento', { ascending: true })
           .limit(8),
+        supabase.from('profiles').select('id, nome').eq('ativo', true).order('nome'),
       ])
 
-      const receita = (parcelasQ.data ?? []).reduce((s, p) => s + Number(p.valor || 0), 0)
+      const parcelas = parcelasQ.data ?? []
+      const movimentacoes = movimentacoesQ.data ?? []
+      const receita = receitaRecebida(parcelas, movimentacoes, start, end)
 
       setKpis({
         leadsAtivos: leadsQ.count ?? 0,
@@ -90,6 +98,8 @@ export default function Dashboard() {
       })
       setTasksHoje(tasksHojeQ.data ?? [])
       setFollowups(followupsQ.data ?? [])
+      setSaidasProg(saidasProgramadas(movimentacoes).slice(0, 6))
+      setProfiles(profilesQ.data ?? [])
     } catch (e) {
       console.error(e)
       setError('Falha ao carregar dados. Verifique as credenciais do Supabase e o schema.')
@@ -108,10 +118,10 @@ export default function Dashboard() {
     }
   }
 
-  // Marca follow-up como realizado
+  // Marca follow-up (task crm_followup) como concluído
   async function marcarFollowup(id) {
     setFollowups((prev) => prev.filter((f) => f.id !== id))
-    const { error } = await supabase.from('followups').update({ realizado: true }).eq('id', id)
+    const { error } = await supabase.from('tasks').update({ status: 'concluido' }).eq('id', id)
     if (error) {
       console.error(error)
       loadDashboard()
@@ -154,7 +164,7 @@ export default function Dashboard() {
             label="Receita do mês"
             value={fmtBRL(kpis.receitaMes)}
             accent="yellow"
-            hint="Parcelas pagas neste mês"
+            hint="Igual ao Financeiro (parcelas + entradas)"
           />
           <MetricCard
             label="Tarefas em aberto"
@@ -182,7 +192,7 @@ export default function Dashboard() {
               <h3 className="font-display font-bold text-base">Tarefas do dia</h3>
               <p className="text-xs text-gray">Vencem hoje — marque ao concluir.</p>
             </div>
-            <button className="btn-secondary text-xs" title="Em breve">
+            <button className="btn-secondary text-xs" onClick={() => setTarefaModal(true)}>
               <IconPlus width={14} height={14} /> Nova
             </button>
           </div>
@@ -240,24 +250,56 @@ export default function Dashboard() {
                   className="flex items-center gap-3 p-3 rounded-input bg-surface-2 border border-border hover:border-yellow/40 transition-colors"
                 >
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium truncate capitalize">
-                      {f.tipo ?? 'contato'} · {new Date(f.data_agendada).toLocaleString('pt-BR')}
-                    </div>
+                    <div className="text-sm font-medium truncate">{f.titulo ?? 'Follow-up'}</div>
                     <div className="text-[11px] text-gray truncate">
-                      {f.anotacoes || 'Sem anotações'}
+                      {f.data_vencimento ? `Vence ${fmtDataCurta(f.data_vencimento)}` : 'Sem data'}
+                      {f.data_vencimento && f.data_vencimento < hoje && <span className="text-red font-semibold"> · atrasado</span>}
                     </div>
                   </div>
                   <button
                     onClick={() => marcarFollowup(f.id)}
                     className="badge bg-green/15 text-green hover:bg-green/25 transition-colors"
                   >
-                    Realizado
+                    Concluir
                   </button>
                 </li>
               ))}
             </ul>
           )}
         </div>
+      </section>
+
+      {/* Saídas programadas (ITEM-08) */}
+      <section className="card p-5">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h3 className="font-display font-bold text-base">Saídas programadas</h3>
+            <p className="text-xs text-gray">Despesas com vencimento futuro.</p>
+          </div>
+          <span className="badge bg-red/15 text-red">{saidasProg.length}</span>
+        </div>
+        {loading ? (
+          <SkeletonList />
+        ) : saidasProg.length === 0 ? (
+          <EmptyState text="Nenhuma saída programada." />
+        ) : (
+          <ul className="space-y-2">
+            {saidasProg.map((m) => (
+              <li
+                key={m.id ?? `${m.descricao}-${m.data}`}
+                className="flex items-center gap-3 p-3 rounded-input bg-surface-2 border border-border"
+              >
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-medium truncate">{m.descricao || 'Saída'}</div>
+                  <div className="text-[11px] text-gray">
+                    {m.categoria ? `${m.categoria} · ` : ''}vence {fmtDataCurta(m.data)}
+                  </div>
+                </div>
+                <div className="text-sm font-display font-bold text-red shrink-0">{fmtBRL(m.valor)}</div>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       {/* Metas do mês — placeholder visual (depois liga com tabela de metas) */}
@@ -280,6 +322,14 @@ export default function Dashboard() {
           />
         </div>
       </section>
+
+      {/* Modal de nova tarefa (ITEM-12) */}
+      <TarefaModal
+        open={tarefaModal}
+        profiles={profiles}
+        onClose={() => setTarefaModal(false)}
+        onSaved={() => { setTarefaModal(false); loadDashboard() }}
+      />
     </div>
   )
 }

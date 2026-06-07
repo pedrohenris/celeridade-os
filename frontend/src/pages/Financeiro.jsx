@@ -11,6 +11,7 @@ import DREView from '../components/DREView.jsx'
 import CaktoPanel from '../components/CaktoPanel.jsx'
 import { exportarMovimentacoes } from '../lib/exportar.js'
 import { IconPlus, IconSearch } from '../components/Icons.jsx'
+import { receitaRecebida, saidasReais, caixaEmpresa, reembolsosPendentes } from '../lib/financeiro.js'
 
 export default function Financeiro() {
   const [contratos, setContratos] = useState([])
@@ -106,7 +107,7 @@ export default function Financeiro() {
         categoria: m.categoria,
         valor: m.valor,
         data: m.data,
-        status: 'pago', // entradas manuais já estão recebidas
+        status: m.status ?? 'recebido', // status editável (recebido/pendente/não recebido)
         _raw: m,
       })
     }
@@ -160,39 +161,17 @@ export default function Financeiro() {
     )
   }, [contratos, busca])
 
-  // KPIs
+  // KPIs — cálculo canônico (lib/financeiro): receita só conta entradas recebidas;
+  // saída pessoal só conta após reembolsada (regra ITEM-01).
   const kpis = useMemo(() => {
     const { start, end } = monthRange()
-
-    // Receita do mês: parcelas pagas + entradas manuais no mês
-    const receitaParcelas = parcelas
-      .filter(
-        (p) =>
-          (p.status === 'pago' || p.data_pagamento) &&
-          p.data_pagamento >= start &&
-          p.data_pagamento < end,
-      )
-      .reduce((s, p) => s + Number(p.valor || 0), 0)
-    const receitaManuais = movimentacoes
-      .filter((m) => m.tipo === 'entrada' && m.data >= start && m.data < end)
-      .reduce((s, m) => s + Number(m.valor || 0), 0)
-    const receitaMes = receitaParcelas + receitaManuais
-
-    // Saídas do mês
-    const saidasMes = movimentacoes
-      .filter((m) => m.tipo === 'saida' && m.data >= start && m.data < end)
-      .reduce((s, m) => s + Number(m.valor || 0), 0)
-
-    // Saldo
+    const receitaMes = receitaRecebida(parcelas, movimentacoes, start, end)
+    const saidasMes = saidasReais(movimentacoes, start, end)
     const saldo = receitaMes - saidasMes
-
-    // Reembolsos pendentes (todas, não só do mês)
-    const reembolsosPendentes = saidasPessoais
-      .filter((s) => !s.reembolsado)
-      .reduce((sum, s) => sum + Number(s.valor || 0), 0)
-
-    return { receitaMes, saidasMes, saldo, reembolsosPendentes }
-  }, [parcelas, movimentacoes, saidasPessoais])
+    const caixa = caixaEmpresa(parcelas, movimentacoes) // acumulado: total recebido − total saído
+    const pendentes = reembolsosPendentes(movimentacoes)
+    return { receitaMes, saidasMes, saldo, caixa, reembolsosPendentes: pendentes }
+  }, [parcelas, movimentacoes])
 
   function abrirNovaSaida() {
     setModal({ open: true, mov: null, tipoInicial: 'saida' })
@@ -242,19 +221,30 @@ export default function Financeiro() {
         </div>
       </div>
 
+      {/* Caixa da empresa — saldo acumulado (ITEM-03) */}
+      <div className="card p-5 flex flex-wrap items-center justify-between gap-4 border-l-4" style={{ borderLeftColor: kpis.caixa >= 0 ? '#19C37D' : '#FF4D6D' }}>
+        <div>
+          <div className="label-uppercase">💰 Caixa da empresa</div>
+          <div className="text-xs text-gray mt-1">Total de entradas recebidas − total de saídas (acumulado)</div>
+        </div>
+        <div className="font-display font-extrabold text-[34px] leading-none break-words" style={{ color: kpis.caixa >= 0 ? '#19C37D' : '#FF4D6D' }}>
+          {fmtBRL(kpis.caixa)}
+        </div>
+      </div>
+
       {/* KPIs */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <MetricCard
           label="Receita no mês"
           value={fmtBRL(kpis.receitaMes)}
           accent="green"
-          hint="Parcelas pagas + entradas manuais"
+          hint="Parcelas pagas + entradas recebidas"
         />
         <MetricCard
           label="Saídas no mês"
           value={fmtBRL(kpis.saidasMes)}
           accent="red"
-          hint="Todas as despesas"
+          hint="Despesas pagas (reembolso só após quitado)"
         />
         <MetricCard
           label="Saldo do mês"

@@ -7,6 +7,7 @@ import ComentarioThread from './ComentarioThread.jsx'
 import IAVendasPanel from './IAVendasPanel.jsx'
 import CadenciaModal from './CadenciaModal.jsx'
 import { supabase } from '../lib/supabase'
+import { useAuth } from '../hooks/useAuth.jsx'
 import { calcLeadScore, scoreColor, scoreLabel, formatWhatsAppUrl } from '../lib/leadScore.js'
 
 const STATUS_OPCOES = [
@@ -22,8 +23,10 @@ const PRODUTOS = ['GROWTH TECH', 'CELERIDADE OS', 'EDU']
 
 // Modal de criação/edição de lead + upsert do deal associado
 // Props: open, onClose, onSaved, lead (opcional), deal (opcional), initialOwner (UUID), pipeline (string)
-export default function LeadModal({ open, onClose, onSaved, lead, deal, initialOwner, pipeline = 'Principal' }) {
+export default function LeadModal({ open, onClose, onSaved, lead, deal, initialOwner, pipeline = 'Principal', vendedores = [] }) {
   const isEdit = Boolean(lead?.id)
+  const { isAdmin, isSocio, isDiretora } = useAuth()
+  const podeAtribuir = isAdmin || isSocio || isDiretora
   const [activeTab, setActiveTab] = useState('dados') // 'dados' | 'atividades' | 'comentarios'
   const [cadenciaOpen, setCadenciaOpen] = useState(false)
 
@@ -44,6 +47,7 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
     status: 'novo',
     produto: '',
     valor: '',
+    owner_id: '',
   })
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -68,6 +72,7 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
         status: lead.status ?? 'novo',
         produto: deal?.produto ?? '',
         valor: deal?.valor != null ? String(deal.valor) : '',
+        owner_id: lead.owner_id ?? '',
       })
     } else {
       setForm({
@@ -83,6 +88,7 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
         status: 'novo',
         produto: '',
         valor: '',
+        owner_id: initialOwner ?? '',
       })
     }
     setError('')
@@ -142,9 +148,13 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
         updated_at: new Date().toISOString(),
       }
 
-      // Ao criar: anexar owner_id e pipeline
+      // Atribuição de responsável (admin/sócio/diretora) → owner_id
+      if (podeAtribuir && form.owner_id) {
+        leadPayload.owner_id = form.owner_id
+      }
+      // Ao criar: pipeline + fallback de owner
       if (!isEdit) {
-        if (initialOwner) leadPayload.owner_id = initialOwner
+        if (!leadPayload.owner_id && initialOwner) leadPayload.owner_id = initialOwner
         leadPayload.pipeline = pipeline ?? 'Principal'
       }
 
@@ -209,6 +219,7 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
   }
 
   const waUrl = formatWhatsAppUrl(form.telefone)
+  const assignList = vendedores.length ? vendedores : profiles
 
   return (
     <Modal
@@ -389,6 +400,19 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
             </select>
           </div>
         </div>
+
+        {/* Responsável pelo lead (ITEM-05) — admin / sócio / diretora */}
+        {podeAtribuir && (assignList.length > 0) && (
+          <div>
+            <label className="label-uppercase block mb-2">Responsável</label>
+            <select className="input" value={form.owner_id} onChange={set('owner_id')}>
+              <option value="">— sem responsável —</option>
+              {assignList.map((v) => (
+                <option key={v.id} value={v.id}>{v.nome}</option>
+              ))}
+            </select>
+          </div>
+        )}
 
         {/* Bloco de interesse (deal) */}
         <div className="border-t border-border pt-4">

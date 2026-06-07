@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { useAuth } from '../hooks/useAuth.jsx'
 
 // Form de detalhes da task — extraído de TaskModal para ser reusado dentro do TaskDrawer.
 // Props: task, projetoId, sprints[], initialStatus, onSaved(task), onDeleted(task), onRequestClose()
@@ -13,6 +14,8 @@ export default function TaskFormDetalhes({
   onRequestClose,
 }) {
   const isEdit = Boolean(task?.id)
+  const { isAdmin } = useAuth()
+  const [profiles, setProfiles] = useState([])
 
   const [form, setForm] = useState({
     titulo: '',
@@ -21,10 +24,18 @@ export default function TaskFormDetalhes({
     prioridade: 'media',
     data_vencimento: '',
     sprint_id: '',
+    responsavel: '',
   })
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState('')
+
+  // Equipe para atribuição (só admin atribui — ITEM-04)
+  useEffect(() => {
+    if (!isAdmin) return
+    supabase.from('profiles').select('id, nome').eq('ativo', true).order('nome')
+      .then(({ data }) => setProfiles(data ?? []))
+  }, [isAdmin])
 
   useEffect(() => {
     if (isEdit) {
@@ -35,6 +46,7 @@ export default function TaskFormDetalhes({
         prioridade: task.prioridade ?? 'media',
         data_vencimento: task.data_vencimento ?? '',
         sprint_id: task.sprint_id ?? '',
+        responsavel: task.responsavel ?? '',
       })
     } else {
       setForm({
@@ -44,6 +56,7 @@ export default function TaskFormDetalhes({
         prioridade: 'media',
         data_vencimento: '',
         sprint_id: sprints[0]?.id ?? '',
+        responsavel: '',
       })
     }
     setError('')
@@ -65,6 +78,8 @@ export default function TaskFormDetalhes({
       data_vencimento: form.data_vencimento || null,
       sprint_id: form.sprint_id || null,
       projeto_id: projetoId,
+      // Só admin atribui responsável (ITEM-04); demais preservam o valor atual
+      ...(isAdmin ? { responsavel: form.responsavel || null } : {}),
     }
 
     const query = isEdit
@@ -160,6 +175,19 @@ export default function TaskFormDetalhes({
           </select>
         </div>
       </div>
+
+      {/* Responsável — só Admin atribui (ITEM-04) */}
+      {isAdmin && (
+        <div>
+          <label className="label-uppercase block mb-2">Responsável</label>
+          <select className="input" value={form.responsavel} onChange={set('responsavel')}>
+            <option value="">— sem responsável —</option>
+            {profiles.map((p) => (
+              <option key={p.id} value={p.id}>{p.nome}</option>
+            ))}
+          </select>
+        </div>
+      )}
 
       {error && (
         <div className="text-sm text-red border border-red/40 bg-red/10 rounded-input px-3 py-2">

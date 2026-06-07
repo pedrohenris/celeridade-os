@@ -17,7 +17,6 @@ const Marketing       = lazy(() => import('./pages/Marketing.jsx'))
 const Memoria         = lazy(() => import('./pages/Memoria.jsx'))
 const Prospeccao      = lazy(() => import('./pages/Prospeccao.jsx'))
 const Tarefas         = lazy(() => import('./pages/Tarefas.jsx'))
-const Contexto        = lazy(() => import('./pages/Contexto.jsx'))
 const CelerBoards     = lazy(() => import('./pages/CelerBoards.jsx'))
 const CelerBoardDetalhe = lazy(() => import('./pages/CelerBoardDetalhe.jsx'))
 const MeuPerfil       = lazy(() => import('./pages/MeuPerfil.jsx'))
@@ -61,7 +60,6 @@ export default function App() {
             <Route path="/financeiro"      element={<RoleRoute path="/financeiro"><Financeiro /></RoleRoute>} />
             <Route path="/marketing"       element={<RoleRoute path="/marketing"><Marketing /></RoleRoute>} />
             <Route path="/memoria"         element={<RoleRoute path="/memoria"><Memoria /></RoleRoute>} />
-            <Route path="/contexto"        element={<RoleRoute path="/contexto"><Contexto /></RoleRoute>} />
             <Route path="/celeridade-boards"      element={<RoleRoute path="/celeridade-boards"><CelerBoards /></RoleRoute>} />
             <Route path="/celeridade-boards/:id"  element={<RoleRoute path="/celeridade-boards"><CelerBoardDetalhe /></RoleRoute>} />
             <Route path="/prospeccao"      element={<RoleRoute path="/prospeccao"><Prospeccao /></RoleRoute>} />

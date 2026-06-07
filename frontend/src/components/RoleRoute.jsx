@@ -2,8 +2,8 @@ import { Navigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth.jsx'
 
 const MENU_PERMISSIONS = {
-  admin:               ['/dashboard','/tarefas','/crm','/projetos','/onboarding','/financeiro','/marketing','/celeridade-marketing','/memoria','/contexto','/celeridade-boards','/prospeccao','/perfil','/config/usuarios','/ranking','/metas','/metas-tv'],
-  socio:               ['/dashboard','/tarefas','/crm','/projetos','/onboarding','/financeiro','/marketing','/celeridade-marketing','/memoria','/contexto','/celeridade-boards','/prospeccao','/perfil','/ranking','/metas','/metas-tv'],
+  admin:               ['/dashboard','/tarefas','/crm','/projetos','/onboarding','/financeiro','/marketing','/celeridade-marketing','/memoria','/celeridade-boards','/prospeccao','/perfil','/config/usuarios','/ranking','/metas','/metas-tv'],
+  socio:               ['/dashboard','/tarefas','/crm','/projetos','/onboarding','/financeiro','/marketing','/celeridade-marketing','/memoria','/celeridade-boards','/prospeccao','/perfil','/ranking','/metas','/metas-tv'],
   diretora_comercial:  ['/tarefas','/crm','/celeridade-boards','/prospeccao','/perfil','/ranking','/metas','/metas-tv'],
   vendedor:            ['/tarefas','/crm','/celeridade-boards','/prospeccao','/perfil','/metas','/metas-tv'],
   social_media:        ['/tarefas','/celeridade-marketing','/marketing','/celeridade-boards','/perfil'],

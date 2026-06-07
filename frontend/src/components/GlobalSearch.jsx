@@ -171,6 +171,7 @@ export default function GlobalSearch({ open, onClose }) {
             onKeyDown={handleKey}
             placeholder="Buscar leads, tarefas, projetos, prospects, conteúdos…"
             className="flex-1 outline-none text-[15px] bg-transparent text-[#11121A] placeholder:text-gray"
+            style={{ color: '#11121A', WebkitTextFillColor: '#11121A' }}
           />
           {loading && (
             <div className="w-4 h-4 rounded-full border-2 border-blue border-t-transparent animate-spin" />
@@ -214,7 +215,7 @@ export default function GlobalSearch({ open, onClose }) {
                         style={{ background: `${group.color}18` }}
                       >{group.icon}</div>
                       <div className="flex-1 min-w-0">
-                        <div className="text-[13px] font-medium text-[#11121A] truncate">{item.title}</div>
+                        <div className="text-[13px] font-medium text-[#11121A] truncate" style={{ color: '#11121A', WebkitTextFillColor: '#11121A' }}>{item.title}</div>
                         {item.sub && <div className="text-[11px] text-gray truncate">{item.sub}</div>}
                       </div>
                       <div

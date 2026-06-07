@@ -5,6 +5,8 @@
  * `dados` esperado: { parcelas, movimentacoes, deals, leads, profiles }
  */
 
+import { receitaRecebida as _receitaRecebida, saidasReais } from './financeiro.js'
+
 function noPeriodo(dataStr, ini, fim) {
   if (!dataStr) return false
   const d = String(dataStr).slice(0, 10)
@@ -13,21 +15,14 @@ function noPeriodo(dataStr, ini, fim) {
   return true
 }
 
-// Receita recebida no período: parcelas pagas + movimentações tipo entrada (Cakto já espelha aqui)
+// Receita recebida no período — delega ao cálculo canônico (lib/financeiro)
 export function receitaRecebida({ parcelas = [], movimentacoes = [] }, ini, fim) {
-  const p = parcelas
-    .filter(x => (x.status === 'pago' || x.data_pagamento) && noPeriodo(x.data_pagamento, ini, fim))
-    .reduce((s, x) => s + Number(x.valor || 0), 0)
-  const m = movimentacoes
-    .filter(x => x.tipo === 'entrada' && noPeriodo(x.data, ini, fim))
-    .reduce((s, x) => s + Number(x.valor || 0), 0)
-  return p + m
+  return _receitaRecebida(parcelas, movimentacoes, ini, fim)
 }
 
+// Saídas reais no período — respeita a regra de reembolso (lib/financeiro)
 export function saidasPeriodo({ movimentacoes = [] }, ini, fim) {
-  return movimentacoes
-    .filter(x => x.tipo === 'saida' && noPeriodo(x.data, ini, fim))
-    .reduce((s, x) => s + Number(x.valor || 0), 0)
+  return saidasReais(movimentacoes, ini, fim)
 }
 
 // Conjunto de lead_ids de um vendedor
@@ -65,11 +60,13 @@ export function calcularProgresso(meta, dados) {
 
   const ini = meta.periodo_inicio
   const fim = meta.periodo_fim
+  // financeiro.js usa limite superior exclusivo; metas guardam o último dia inclusivo → +1 dia
+  const fimExcl = fim ? new Date(new Date(`${String(fim).slice(0, 10)}T00:00:00`).getTime() + 86400000).toISOString().slice(0, 10) : null
   const owner = meta.tipo_alvo === 'pessoa' ? meta.alvo_id : null
 
   switch (meta.metrica) {
-    case 'receita_recebida': return receitaRecebida(dados, ini, fim)
-    case 'saldo_caixa':      return receitaRecebida(dados, ini, fim) - saidasPeriodo(dados, ini, fim)
+    case 'receita_recebida': return receitaRecebida(dados, ini, fimExcl)
+    case 'saldo_caixa':      return receitaRecebida(dados, ini, fimExcl) - saidasPeriodo(dados, ini, fimExcl)
     case 'deals_fechados':   return dealsFechados(dados, ini, fim, owner)
     case 'leads':            return leadsNoPeriodo(dados, ini, fim, owner)
     default:                 return Number(meta.valor_atual_manual || 0)

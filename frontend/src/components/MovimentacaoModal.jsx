@@ -40,6 +40,7 @@ export default function MovimentacaoModal({
     categoria: '',
     forma_pagamento: 'dinheiro_proprio',
     pago_por: '',
+    status: 'recebido',
   })
 
   // Quando categoria muda para Pró-labore/Distribuição de Lucros, força AI Start + Caixa
@@ -77,6 +78,7 @@ export default function MovimentacaoModal({
         forma_pagamento: movimentacao.forma_pagamento ?? 'dinheiro_proprio',
         // AI Start = pago_por null + forma 'caixa'; reconstituímos o sentinel ao editar
         pago_por: movimentacao.pago_por ?? (movimentacao.forma_pagamento === 'caixa' ? 'aistart' : ''),
+        status: movimentacao.status ?? 'recebido',
       })
     } else {
       setForm({
@@ -87,6 +89,7 @@ export default function MovimentacaoModal({
         categoria: '',
         forma_pagamento: 'dinheiro_proprio',
         pago_por: socios[0]?.id ?? '',
+        status: 'recebido',
       })
     }
     setError('')
@@ -138,6 +141,8 @@ export default function MovimentacaoModal({
         // 'aistart' é sentinel de UI — no banco vira null (pago_por é UUID de sócio).
         // AI Start fica identificado por forma_pagamento = 'caixa' + pago_por null.
         pago_por: isSaida && form.pago_por && form.pago_por !== 'aistart' ? form.pago_por : null,
+        // status só se aplica a entradas (recebido/pendente/não recebido)
+        status: isSaida ? null : (form.status || 'recebido'),
       }
 
       const q = isEdit
@@ -252,6 +257,19 @@ export default function MovimentacaoModal({
             </select>
           </div>
         </div>
+
+        {/* Status da entrada */}
+        {!isSaida && (
+          <div>
+            <label className="label-uppercase block mb-2">Status do recebimento</label>
+            <select className="input" value={form.status} onChange={set('status')}>
+              <option value="recebido">Recebido</option>
+              <option value="pendente">Pendente</option>
+              <option value="nao_recebido">Não recebido</option>
+            </select>
+            <p className="text-[11px] text-gray mt-1">Só entradas <strong>recebidas</strong> contam na receita e no caixa.</p>
+          </div>
+        )}
 
         {/* Bloco de saída */}
         {isSaida && (

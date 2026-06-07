@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import LeadCard from './LeadCard.jsx'
 import { IconPlus } from './Icons.jsx'
 
@@ -47,6 +47,22 @@ export default function PipelineBoard({
 }) {
   const [draggingId, setDraggingId] = useState(null)
   const [dropTarget, setDropTarget] = useState(null)
+
+  // Barra de rolagem horizontal sincronizada no topo (ITEM-13)
+  const topRef = useRef(null)
+  const boardRef = useRef(null)
+  const [scrollW, setScrollW] = useState(0)
+  useEffect(() => {
+    const el = boardRef.current
+    if (!el) return
+    const update = () => setScrollW(el.scrollWidth)
+    update()
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [leads])
+  const syncTop = (e) => { if (boardRef.current) boardRef.current.scrollLeft = e.target.scrollLeft }
+  const syncBoard = (e) => { if (topRef.current) topRef.current.scrollLeft = e.target.scrollLeft }
 
   // Usa funis do banco se disponível, senão fallback hardcoded
   const COLUNAS = colunasExternas
@@ -98,7 +114,13 @@ export default function PipelineBoard({
   }
 
   return (
-    <div className="overflow-x-auto pb-2">
+    <div>
+      {/* Barra de rolagem no topo (sincronizada com o board) */}
+      <div ref={topRef} onScroll={syncTop} className="overflow-x-auto" style={{ height: 14 }} aria-hidden="true">
+        <div style={{ width: scrollW, height: 1 }} />
+      </div>
+
+      <div ref={boardRef} onScroll={syncBoard} className="overflow-x-auto pb-2">
       <div className="flex gap-4 min-w-max">
         {COLUNAS.map((col) => {
           const items = porColuna[col.key] ?? []
@@ -167,6 +189,7 @@ export default function PipelineBoard({
             </div>
           )
         })}
+      </div>
       </div>
     </div>
   )

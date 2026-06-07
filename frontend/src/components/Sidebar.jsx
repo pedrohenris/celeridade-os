@@ -8,7 +8,6 @@ import {
   IconMarketing,
   IconProspect,
   IconContexto,
-  IconEstrategia,
   IconBoard,
   IconTarefas,
   IconLogout,
@@ -52,7 +51,6 @@ const ALL_NAV = [
   { to: '/celeridade-marketing', label: 'Celeridade Marketing', icon: IconMarketing, group: 'conteudo', newTab: true },
   { to: '/celeridade-boards', label: 'Boards',       icon: IconBoard,      group: 'conteudo'  },
   { to: '/memoria',           label: 'Memória',      icon: IconContexto,   group: 'empresa'   },
-  { to: '/contexto',          label: 'Contexto',     icon: IconEstrategia, group: 'empresa'   },
   { to: '/ranking',           label: 'Ranking',      icon: IconRanking,    group: 'clientes'  },
   { to: '/config/usuarios',   label: 'Usuários',     icon: IconSettings,   group: 'admin'     },
 ]

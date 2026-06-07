@@ -169,12 +169,20 @@ export default function CRM() {
       .filter((l) => pipelineStatuses.includes(l.status))
       .reduce((s, l) => s + Number(dealsByLead[l.id]?.valor || 0), 0)
 
+    // Fechados no mês (ITEM-06): conta deals ganhos E leads movidos para 'fechado' no mês.
+    // Usa Set de lead_ids para não duplicar quando há deal ganho + lead fechado.
     const { start, end } = monthRange()
-    const dealsGanhosMes = deals.filter(
-      (d) => d.status === 'ganho' && d.data_fechamento >= start && d.data_fechamento < end,
-    )
-    const fechadosMes = dealsGanhosMes.length
-    const receitaMes = dealsGanhosMes.reduce((s, d) => s + Number(d.valor || 0), 0)
+    const fechadoLeadIds = new Set()
+    deals.forEach((d) => {
+      const df = (d.data_fechamento || '').slice(0, 10)
+      if (d.status === 'ganho' && df && df >= start && df < end) fechadoLeadIds.add(d.lead_id)
+    })
+    leads.forEach((l) => {
+      const upd = (l.updated_at || l.created_at || '').slice(0, 10)
+      if (l.status === 'fechado' && upd >= start && upd < end) fechadoLeadIds.add(l.id)
+    })
+    const fechadosMes = fechadoLeadIds.size
+    const receitaMes = [...fechadoLeadIds].reduce((s, id) => s + Number(dealsByLead[id]?.valor || 0), 0)
 
     const finalizados = leads.filter((l) => l.status === 'fechado' || l.status === 'perdido')
     const ganhos = leads.filter((l) => l.status === 'fechado').length
@@ -536,6 +544,7 @@ export default function CRM() {
         deal={leadModal.lead ? dealsByLead[leadModal.lead.id] : null}
         initialOwner={leadModal.initialOwner}
         pipeline={pipelineAtivo}
+        vendedores={vendedores}
         onClose={() => setLeadModal({ open: false, lead: null })}
         onSaved={handleLeadSaved}
       />

@@ -163,6 +163,18 @@ function KanbanProjetos({ projetos, contagens, onMover, onAbrir }) {
                                     </div>
                                   </div>
                                 )}
+                                {/* Mover (funciona no mobile, onde o drag não pega) — ITEM-07 */}
+                                <select
+                                  value={status}
+                                  onClick={(e) => e.stopPropagation()}
+                                  onChange={(e) => { e.stopPropagation(); if (e.target.value !== status) onMover?.(p, e.target.value) }}
+                                  className="mt-2 w-full text-[11px] rounded-md border border-border bg-surface-2 px-2 py-1.5 text-gray cursor-pointer"
+                                  title="Mover para outra coluna"
+                                >
+                                  {colunas.map(s => (
+                                    <option key={s} value={s}>{STATUS_CONFIG[s].emoji} {STATUS_CONFIG[s].label}</option>
+                                  ))}
+                                </select>
                               </div>
                             )}
                           </Draggable>
@@ -350,8 +362,11 @@ export default function Projetos() {
     await supabase.from('projetos').update({ status: novoStatus }).eq('id', proj.id)
   }
 
-  const projetosFiltrados =
-    filtro === 'todos' ? projetos : projetos.filter(p => p.status === filtro)
+  const projetosFiltrados = useMemo(() => {
+    if (filtro === 'arquivado') return projetos.filter(p => p.arquivado)
+    const ativos = projetos.filter(p => !p.arquivado)
+    return filtro === 'todos' ? ativos : ativos.filter(p => p.status === filtro)
+  }, [projetos, filtro])
 
   return (
     <div className="space-y-6">
@@ -387,7 +402,7 @@ export default function Projetos() {
       {/* Filtro de status (só para cards e kanban) */}
       {view !== 'scrum' && (
         <div className="flex flex-wrap gap-2">
-          {['todos', 'ativo', 'pausado', 'concluido', 'cancelado'].map(s => (
+          {['todos', 'ativo', 'pausado', 'concluido', 'cancelado', 'arquivado'].map(s => (
             <button
               key={s}
               onClick={() => setFiltro(s)}
@@ -398,10 +413,10 @@ export default function Projetos() {
                   : 'bg-surface-2 text-gray border-border hover:text-white',
               ].join(' ')}
               style={filtro === s
-                ? { background: STATUS_CONFIG[s]?.cor ?? '#2222FF', borderColor: STATUS_CONFIG[s]?.cor ?? '#2222FF' }
+                ? { background: STATUS_CONFIG[s]?.cor ?? '#72758A', borderColor: STATUS_CONFIG[s]?.cor ?? '#72758A' }
                 : {}}
             >
-              {s === 'todos' ? 'Todos' : `${STATUS_CONFIG[s]?.emoji} ${STATUS_CONFIG[s]?.label}`}
+              {s === 'todos' ? 'Todos' : s === 'arquivado' ? '🗄️ Arquivados' : `${STATUS_CONFIG[s]?.emoji} ${STATUS_CONFIG[s]?.label}`}
             </button>
           ))}
         </div>

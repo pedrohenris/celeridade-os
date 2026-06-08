@@ -5,6 +5,7 @@ import Image from '@tiptap/extension-image'
 import TaskList from '@tiptap/extension-task-list'
 import TaskItem from '@tiptap/extension-task-item'
 import { supabase } from '../lib/supabase'
+import { tenantPath } from '../lib/tenant'
 import useAutoSave, { AutoSaveBadge } from '../lib/useAutoSave'
 import { toast } from '../lib/toast'
 
@@ -51,7 +52,7 @@ export default function DocumentoEditor({ taskId, initialContent }) {
     async (file) => {
       if (!taskId || !editor) return
       const ext = (file.name?.split('.').pop() || 'png').toLowerCase()
-      const path = `${taskId}/inline/${Date.now()}.${ext}`
+      const path = tenantPath(taskId, 'inline', `${Date.now()}.${ext}`)
       const { error } = await supabase.storage.from('task-files').upload(path, file, {
         contentType: file.type || 'image/png',
         upsert: false,

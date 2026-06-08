@@ -27,6 +27,7 @@ import {
   Arrow as KonvaArrow, Group, Image as KonvaImage, Transformer,
 } from 'react-konva'
 import { supabase } from '../../lib/supabase'
+import { tenantPath } from '../../lib/tenant'
 import { toast } from '../../lib/toast'
 import ContextMenu from './ContextMenu.jsx'
 import {
@@ -300,7 +301,7 @@ export default function MiroBoardCanvas({ projetoId, boardId: boardIdProp, fullH
   // ── Imagem ─────────────────────────────────────────────────────────────────
   async function uploadImagem(file) {
     if (!file?.type.startsWith('image/')) return
-    const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${file.name}`
+    const path = tenantPath(`${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${file.name}`)
     const { error } = await supabase.storage.from('board-images').upload(path, file, { upsert: false })
     if (error) { toast.error('Erro ao subir imagem: ' + error.message); return }
     const { data } = supabase.storage.from('board-images').getPublicUrl(path)

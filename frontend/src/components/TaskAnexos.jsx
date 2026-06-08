@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { tenantPath } from '../lib/tenant'
 import { toast } from '../lib/toast'
 
 const fmtTamanho = (b) => {
@@ -48,7 +49,7 @@ export default function TaskAnexos({ taskId }) {
     if (!file || !taskId) return
     setUploading(true)
     try {
-      const path = `${taskId}/anexos/${Date.now()}-${file.name}`
+      const path = tenantPath(taskId, 'anexos', `${Date.now()}-${file.name}`)
       const { error: upErr } = await supabase.storage
         .from('task-files')
         .upload(path, file, { contentType: file.type, upsert: false })

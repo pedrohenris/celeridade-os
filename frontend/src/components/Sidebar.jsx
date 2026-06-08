@@ -53,6 +53,7 @@ const ALL_NAV = [
   { to: '/memoria',           label: 'Memória',      icon: IconContexto,   group: 'empresa'   },
   { to: '/ranking',           label: 'Ranking',      icon: IconRanking,    group: 'clientes'  },
   { to: '/config/usuarios',   label: 'Usuários',     icon: IconSettings,   group: 'admin'     },
+  { to: '/admin/empresas',    label: 'Empresas',     icon: IconSettings,   group: 'admin', superOnly: true },
 ]
 
 const GROUP_LABELS = {
@@ -65,11 +66,11 @@ const GROUP_LABELS = {
 }
 
 export default function Sidebar({ isMobile = false, mobileOpen = false, onClose }) {
-  const { user, profile, role, signOut } = useAuth()
+  const { user, profile, role, signOut, isSuperAdmin } = useAuth()
   const navigate = useNavigate()
 
   const allowed   = MENU_PERMISSIONS[role ?? 'vendedor'] ?? []
-  const nav       = ALL_NAV.filter(item => allowed.includes(item.to))
+  const nav       = ALL_NAV.filter(item => item.superOnly ? isSuperAdmin : allowed.includes(item.to))
   const roleBadge = ROLE_BADGE[role] ?? ROLE_BADGE.vendedor
 
   // Agrupar itens de nav por group, mantendo apenas grupos com ≥1 item visível

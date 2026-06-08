@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth.jsx'
+import { tenantPath } from '../lib/tenant'
 import ConteudoDrawer from '../components/ConteudoDrawer.jsx'
 import TipoConteudoIcon from '../components/TipoConteudoIcon.jsx'
 import { toast } from '../lib/toast'
@@ -100,7 +101,7 @@ export default function CeleridadeMarketing() {
       if (error) throw error
       let ordem = 0
       for (const file of lista) {
-        const path = `${novo.id}/${Date.now()}-${file.name}`
+        const path = tenantPath(novo.id, `${Date.now()}-${file.name}`)
         const { error: upErr } = await supabase.storage.from('conteudo-midias').upload(path, file, { contentType: file.type, upsert: false })
         if (upErr) { console.warn(upErr); continue }
         const { data: urlData } = supabase.storage.from('conteudo-midias').getPublicUrl(path)

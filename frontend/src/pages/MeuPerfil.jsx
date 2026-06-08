@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth.jsx'
+import { tenantPath } from '../lib/tenant'
 
 const ROLE_LABEL  = { admin: 'Admin', socio: 'Sócio', vendedor: 'Vendedor' }
 const ROLE_CLS    = { admin: 'bg-blue/20 text-blue-light', socio: 'bg-yellow/20 text-yellow', vendedor: 'bg-green/20 text-green' }
@@ -78,7 +79,7 @@ export default function MeuPerfil() {
     const file = e.target.files?.[0]
     if (!file) return
     setUploading(true)
-    const path = `avatars/${user.id}/${Date.now()}-${file.name}`
+    const path = tenantPath(user.id, `${Date.now()}-${file.name}`)
     const { error } = await supabase.storage.from('avatars').upload(path, file, { upsert: true })
     if (!error) {
       const { data } = supabase.storage.from('avatars').getPublicUrl(path)

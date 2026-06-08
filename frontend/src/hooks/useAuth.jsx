@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo, useCallback, createContext, useContext } from 'react'
 import { supabase } from '../lib/supabase'
+import { setEmpresaId as cacheEmpresaId } from '../lib/tenant'
 
 // Contexto de autenticação — expõe user, session, profile, role, loading e helpers
 const AuthContext = createContext(null)
@@ -41,6 +42,7 @@ export function AuthProvider({ children }) {
       .eq('id', userId)
       .single()
     setProfile(data ?? null)
+    cacheEmpresaId(data?.empresa_id ?? null)
     setLoading(false)
   }
 
@@ -55,6 +57,8 @@ export function AuthProvider({ children }) {
 
   const user = session?.user ?? null
   const role         = profile?.role ?? null
+  const empresaId    = profile?.empresa_id ?? null
+  const isSuperAdmin = !!profile?.super_admin
   const isAdmin      = role === 'admin'
   const isSocio      = role === 'socio'
   const isVendedor   = role === 'vendedor'
@@ -67,6 +71,8 @@ export function AuthProvider({ children }) {
     user,
     profile,
     role,
+    empresaId,
+    isSuperAdmin,
     isAdmin,
     isSocio,
     isVendedor,
@@ -76,7 +82,7 @@ export function AuthProvider({ children }) {
     signIn,
     signOut,
     refreshProfile,
-  }), [session, user, profile, role, isAdmin, isSocio, isVendedor, isDiretora, isPrivileged, loading, signIn, signOut, refreshProfile])
+  }), [session, user, profile, role, empresaId, isSuperAdmin, isAdmin, isSocio, isVendedor, isDiretora, isPrivileged, loading, signIn, signOut, refreshProfile])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

@@ -14,8 +14,10 @@ const MENU_PERMISSIONS = {
  * Se não tiver permissão → redireciona para /crm.
  * Props: path (string), children
  */
+const SUPER_ROUTES = ['/admin/empresas']
+
 export default function RoleRoute({ path, children }) {
-  const { role, loading } = useAuth()
+  const { role, loading, isSuperAdmin } = useAuth()
 
   if (loading) {
     return (
@@ -28,6 +30,12 @@ export default function RoleRoute({ path, children }) {
   if (!role) return <Navigate to="/login" replace />
 
   const allowed = MENU_PERMISSIONS[role] ?? []
+
+  // Rotas exclusivas de super-admin (AI Start)
+  if (SUPER_ROUTES.includes(path)) {
+    return isSuperAdmin ? children : <Navigate to={allowed[0] ?? '/perfil'} replace />
+  }
+
   if (!allowed.includes(path)) {
     // Redireciona para a 1ª rota permitida do role (evita loop p/ quem não tem /crm)
     const fallback = allowed[0] ?? '/perfil'

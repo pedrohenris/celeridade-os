@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
+import { tenantPath } from '../lib/tenant'
 import { fmtDataCurta as fmtData } from '../lib/formatters'
 import { AutoSaveBadge } from '../lib/useAutoSave.jsx'
 import CanalIcon from './CanalIcon.jsx'
@@ -209,7 +210,7 @@ export default function ConteudoDrawer({ open, onClose, conteudo, onSaved, onDel
       const isVideo = ['mp4','mov','avi','webm'].includes(ext)
       const isImage = ['jpg','jpeg','png','gif','webp'].includes(ext)
       const tipo = isVideo ? 'video' : isImage ? 'imagem' : 'documento'
-      const path = `${conteudo.id}/${Date.now()}-${file.name}`
+      const path = tenantPath(conteudo.id, `${Date.now()}-${file.name}`)
       const { error: upErr } = await supabase.storage.from('conteudo-midias').upload(path, file, { contentType: file.type, upsert: false })
       if (upErr) { console.error(upErr); continue }
       const { data: urlData } = supabase.storage.from('conteudo-midias').getPublicUrl(path)

@@ -25,6 +25,8 @@ const RankingComercial  = lazy(() => import('./pages/Ranking.jsx'))
 const CeleridadeMarketing = lazy(() => import('./pages/CeleridadeMarketing.jsx'))
 const Metas             = lazy(() => import('./pages/Metas.jsx'))
 const MetasTV           = lazy(() => import('./pages/MetasTV.jsx'))
+const AdminEmpresas     = lazy(() => import('./pages/AdminEmpresas.jsx'))
+const AceitarConvite    = lazy(() => import('./pages/AceitarConvite.jsx'))
 const MetaOAuthCallback = lazy(() => import('./pages/MetaOAuthCallback.jsx'))
 const NotFound        = lazy(() => import('./pages/NotFound.jsx'))
 
@@ -67,6 +69,7 @@ export default function App() {
             <Route path="/ranking"         element={<RoleRoute path="/ranking"><RankingComercial /></RoleRoute>} />
             <Route path="/metas"           element={<RoleRoute path="/metas"><Metas /></RoleRoute>} />
             <Route path="/config/usuarios" element={<RoleRoute path="/config/usuarios"><GerenciarUsuarios /></RoleRoute>} />
+            <Route path="/admin/empresas"  element={<RoleRoute path="/admin/empresas"><AdminEmpresas /></RoleRoute>} />
           </Route>
 
           {/* Celeridade Marketing — página standalone (abre em nova aba, sem o layout do ERP) */}
@@ -91,6 +94,9 @@ export default function App() {
 
           {/* Callback OAuth Meta — rota pública, sem proteção */}
           <Route path="/oauth/meta" element={<MetaOAuthCallback />} />
+
+          {/* Aceitar convite (define senha) — rota pública */}
+          <Route path="/aceitar-convite" element={<AceitarConvite />} />
 
           <Route path="/"  element={<Navigate to="/dashboard" replace />} />
           <Route path="*"  element={<NotFound />} />

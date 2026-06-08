@@ -1,7 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 // F05: CORS restrito ao domínio da aplicação (não mais wildcard)
-const ALLOWED_ORIGIN = Deno.env.get('ALLOWED_ORIGIN') ?? 'https://ai-start-erp.vercel.app'
+const ALLOWED_ORIGIN = Deno.env.get('ALLOWED_ORIGIN') ?? 'https://frontend-iota-lovat-53.vercel.app'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
@@ -46,11 +46,11 @@ Deno.serve(async (req) => {
 
     const { data: callerProfile } = await supabaseCallerClient
       .from('profiles')
-      .select('role')
+      .select('role, empresa_id, super_admin')
       .eq('id', caller.id)
       .single()
 
-    if (callerProfile?.role !== 'admin') {
+    if (callerProfile?.role !== 'admin' && !callerProfile?.super_admin) {
       return new Response(JSON.stringify({ error: 'Forbidden — only admins can invite users' }), {
         status: 403,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -71,12 +71,15 @@ Deno.serve(async (req) => {
       auth: { autoRefreshToken: false, persistSession: false },
     })
 
+    // empresa_id do convidado = empresa do convidador (multi-tenant)
     const { data, error } = await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
       data: {
         nome: nome ?? '',
         cargo: cargo ?? '',
         role: role ?? 'vendedor',
+        empresa_id: callerProfile?.empresa_id ?? null,
       },
+      redirectTo: `${ALLOWED_ORIGIN}/aceitar-convite`,
     })
 
     if (error) {

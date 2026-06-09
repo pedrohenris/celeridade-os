@@ -22,9 +22,10 @@ const VAZIO = {
   valor: '',
   moeda: 'BRL',
   cliente: '',
+  concorrente_id: '',
 }
 
-export default function EventoModal({ open, evento, setores = [], pessoas = [], onClose, onSaved }) {
+export default function EventoModal({ open, evento, setores = [], pessoas = [], concorrentes = [], onClose, onSaved }) {
   const [form, setForm] = useState(VAZIO)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -44,8 +45,9 @@ export default function EventoModal({ open, evento, setores = [], pessoas = [], 
 
   const cfg = tipoConfig(form.tipo)
   const extras = cfg.extras ?? []
-  const showValor   = extras.includes('valor')
-  const showCliente = extras.includes('cliente')
+  const showValor       = extras.includes('valor')
+  const showCliente     = extras.includes('cliente')
+  const showConcorrente = extras.includes('concorrente')
 
   function patch(key, value) {
     setForm(f => ({ ...f, [key]: value }))
@@ -82,6 +84,7 @@ export default function EventoModal({ open, evento, setores = [], pessoas = [], 
       valor: showValor && form.valor !== '' ? Number(form.valor) : null,
       moeda: showValor ? form.moeda : null,
       cliente: showCliente ? (form.cliente?.trim() || null) : null,
+      concorrente_id: showConcorrente ? (form.concorrente_id || null) : null,
     }
 
     const q = evento?.id
@@ -177,6 +180,30 @@ export default function EventoModal({ open, evento, setores = [], pessoas = [], 
             onChange={e => patch('descricao', e.target.value)}
           />
         </div>
+
+        {/* Concorrente vinculado (apenas tipos da cat conc) */}
+        {showConcorrente && (
+          <div className="p-3 bg-[#F9731608] rounded-card border border-[#F97316]/20">
+            <label className="text-[11px] font-semibold uppercase tracking-wide text-[#F97316] block mb-1.5">
+              🏴‍☠️ Concorrente vinculado
+            </label>
+            <select
+              className="input w-full"
+              value={form.concorrente_id}
+              onChange={e => patch('concorrente_id', e.target.value)}
+            >
+              <option value="">— Selecionar concorrente —</option>
+              {concorrentes.map(c => (
+                <option key={c.id} value={c.id}>{c.nome}{c.segmento ? ` · ${c.segmento}` : ''}</option>
+              ))}
+            </select>
+            {concorrentes.length === 0 && (
+              <p className="text-[11px] text-gray mt-1.5">
+                Nenhum concorrente cadastrado. Vá em Memória → Concorrentes para adicionar.
+              </p>
+            )}
+          </div>
+        )}
 
         {/* Campos extras condicionais (valor + cliente) */}
         {(showValor || showCliente) && (

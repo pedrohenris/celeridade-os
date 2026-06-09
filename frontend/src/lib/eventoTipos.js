@@ -34,6 +34,16 @@ export const TIPOS_EVENTO = {
   saida_voluntaria:  { label: 'Saída voluntária',  emoji: '🚪', cat: 'pes', cor: '#E6B800' },
   feedback:          { label: 'Feedback',          emoji: '💬', cat: 'pes', cor: '#06B6D4' },
 
+  // ── CONCORRENTES ─────────────────────────────────────────────
+  conc_novo:          { label: 'Novo concorrente identificado',   emoji: '🏴‍☠️', cat: 'conc', cor: '#F97316', extras: ['concorrente'] },
+  conc_ganhou:        { label: 'Concorrente ganhou lead nosso',   emoji: '😤',  cat: 'conc', cor: '#EF4444', extras: ['concorrente', 'cliente', 'valor'] },
+  conc_perdeu:        { label: 'Concorrente perdeu cliente',      emoji: '😏',  cat: 'conc', cor: '#10B981', extras: ['concorrente', 'cliente'] },
+  conc_novo_servico:  { label: 'Concorrente lançou serviço',      emoji: '📦',  cat: 'conc', cor: '#F97316', extras: ['concorrente'] },
+  conc_mudanca_preco: { label: 'Mudança de preço do concorrente', emoji: '💲',  cat: 'conc', cor: '#E6B800', extras: ['concorrente', 'valor'] },
+  conc_analise:       { label: 'Análise competitiva',             emoji: '🔍',  cat: 'conc', cor: '#6366F1', extras: ['concorrente'] },
+  nos_ganhamos:       { label: 'Ganhamos do concorrente',         emoji: '🏆',  cat: 'conc', cor: '#10B981', extras: ['concorrente', 'cliente', 'valor'] },
+  nos_perdemos:       { label: 'Perdemos pro concorrente',        emoji: '📉',  cat: 'conc', cor: '#EF4444', extras: ['concorrente', 'cliente', 'valor'] },
+
   // ── LEGADO (mantém compat com dados antigos) ────────────────
   venda:             { label: 'Venda',             emoji: '📈', cat: 'com', cor: '#10B981' },
   erro:              { label: 'Erro',              emoji: '🔴', cat: 'op',  cor: '#EF4444' },
@@ -42,10 +52,11 @@ export const TIPOS_EVENTO = {
 }
 
 export const CATEGORIAS = {
-  ia:  { label: 'IA & Projetos', cor: '#6366F1', emoji: '🤖' },
-  op:  { label: 'Operacional',   cor: '#2222FF', emoji: '⚙️' },
-  com: { label: 'Comercial',     cor: '#10B981', emoji: '💼' },
-  pes: { label: 'Pessoas',       cor: '#8B5CF6', emoji: '👥' },
+  ia:   { label: 'IA & Projetos',  cor: '#6366F1', emoji: '🤖' },
+  op:   { label: 'Operacional',    cor: '#2222FF', emoji: '⚙️' },
+  com:  { label: 'Comercial',      cor: '#10B981', emoji: '💼' },
+  pes:  { label: 'Pessoas',        cor: '#8B5CF6', emoji: '👥' },
+  conc: { label: 'Concorrentes',  cor: '#F97316', emoji: '🏴‍☠️' },
 }
 
 export const IMPACTOS = {

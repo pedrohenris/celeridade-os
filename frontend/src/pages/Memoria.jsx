@@ -10,6 +10,8 @@ import { TIPOS_EVENTO, CATEGORIAS, tiposPorCategoria, tipoConfig } from '../lib/
 import EventoModal from '../components/memoria/EventoModal.jsx'
 import PessoaModal from '../components/memoria/PessoaModal.jsx'
 import PessoasGrid from '../components/memoria/PessoasGrid.jsx'
+import ConcorrentesGrid from '../components/memoria/ConcorrentesGrid.jsx'
+import ConcorrenteModal from '../components/memoria/ConcorrenteModal.jsx'
 import TimelineUnificada from '../components/memoria/TimelineUnificada.jsx'
 import SidebarFacetas from '../components/memoria/SidebarFacetas.jsx'
 import MemoriaAI from '../components/memoria/MemoriaAI.jsx'
@@ -45,13 +47,15 @@ const PERIODOS = [
 ]
 
 export default function Memoria() {
-  const [view, setView]             = useState('timeline') // 'timeline' | 'pessoas'
-  const [eventos, setEventos]       = useState([])
-  const [pessoas, setPessoas]       = useState([])
-  const [setores, setSetores]       = useState([])
-  const [loading, setLoading]       = useState(true)
-  const [modal, setModal]           = useState({ open: false, evento: null })
+  const [view, setView]               = useState('timeline') // 'timeline' | 'pessoas' | 'concorrentes'
+  const [eventos, setEventos]         = useState([])
+  const [pessoas, setPessoas]         = useState([])
+  const [setores, setSetores]         = useState([])
+  const [concorrentes, setConcorrentes] = useState([])
+  const [loading, setLoading]         = useState(true)
+  const [modal, setModal]             = useState({ open: false, evento: null })
   const [pessoaModal, setPessoaModal] = useState({ open: false, pessoa: null })
+  const [concModal, setConcModal]     = useState({ open: false, concorrente: null })
 
   // Filtros
   const [busca, setBusca]               = useState('')
@@ -67,14 +71,16 @@ export default function Memoria() {
 
   async function load() {
     setLoading(true)
-    const [eQ, pQ, sQ] = await Promise.all([
+    const [eQ, pQ, sQ, cQ] = await Promise.all([
       supabase.from('eventos').select('*').order('event_date', { ascending: false }),
       supabase.from('pessoas').select('*').order('nome'),
       supabase.from('setores').select('*').order('nome'),
+      supabase.from('concorrentes').select('*').order('nome'),
     ])
     setEventos(eQ.data ?? [])
     setPessoas(pQ.data ?? [])
     setSetores(sQ.data ?? [])
+    setConcorrentes(cQ.data ?? [])
     setLoading(false)
   }
 
@@ -196,6 +202,15 @@ export default function Memoria() {
               <IconPlus width={14} height={14} /> Nova pessoa
             </button>
           )}
+          {view === 'concorrentes' && (
+            <button
+              className="btn-secondary"
+              style={{ borderColor: '#F97316', color: '#F97316' }}
+              onClick={() => setConcModal({ open: true, concorrente: null })}
+            >
+              <IconPlus width={14} height={14} /> Novo concorrente
+            </button>
+          )}
           <button className="btn-primary" onClick={() => setModal({ open: true, evento: null })}>
             <IconPlus width={14} height={14} /> Novo evento
           </button>
@@ -203,11 +218,12 @@ export default function Memoria() {
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
         <KpiCard label="Total de eventos" value={kpis.total}    icon="📅" color="#2222FF" />
         <KpiCard label="Este mês"         value={kpis.esteMes}  icon="⚡" color="#8B5CF6" />
         <KpiCard label="Leads"            value={kpis.leads}    icon="🎯" color="#E6B800" />
         <KpiCard label="Clientes"         value={kpis.clientes} icon="💎" color="#10B981" />
+        <KpiCard label="Concorrentes"     value={concorrentes.filter(c=>c.ativo).length} icon="🏴‍☠️" color="#F97316" />
         <KpiCard
           label="Receitas"
           value={kpis.receitas > 0
@@ -234,6 +250,14 @@ export default function Memoria() {
             view === 'pessoas' ? 'bg-surface shadow-sm text-white' : 'text-gray hover:text-white',
           ].join(' ')}
         >👥 Pessoas <span className="text-[10px] text-gray ml-1">({pessoas.length})</span></button>
+        <button
+          onClick={() => setView('concorrentes')}
+          className={[
+            'text-[12px] px-4 py-1.5 rounded-pill font-semibold transition-all',
+            view === 'concorrentes' ? 'bg-surface shadow-sm text-white' : 'text-gray hover:text-white',
+          ].join(' ')}
+          style={view === 'concorrentes' ? { color: '#F97316' } : {}}
+        >🏴‍☠️ Concorrentes <span className="text-[10px] text-gray ml-1">({concorrentes.filter(c=>c.ativo).length})</span></button>
       </div>
 
       {/* Layout principal: conteúdo + sidebar */}
@@ -242,7 +266,18 @@ export default function Memoria() {
         {/* Coluna principal */}
         <div className="space-y-4 min-w-0">
 
-          {view === 'pessoas' ? (
+          {view === 'concorrentes' ? (
+            loading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {[1,2,3,4,5,6].map(i => <div key={i} className="h-40 rounded-card bg-surface-2 animate-pulse" />)}
+              </div>
+            ) : (
+              <ConcorrentesGrid
+                concorrentes={concorrentes}
+                onConcorrenteClick={(c) => setConcModal({ open: true, concorrente: c })}
+              />
+            )
+          ) : view === 'pessoas' ? (
             loading ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {[1,2,3,4,5,6].map(i => <div key={i} className="h-32 rounded-card bg-surface-2 animate-pulse" />)}
@@ -395,7 +430,15 @@ export default function Memoria() {
         evento={modal.evento}
         setores={setores}
         pessoas={pessoas}
+        concorrentes={concorrentes}
         onClose={() => setModal({ open: false, evento: null })}
+        onSaved={load}
+      />
+
+      <ConcorrenteModal
+        open={concModal.open}
+        concorrente={concModal.concorrente}
+        onClose={() => setConcModal({ open: false, concorrente: null })}
         onSaved={load}
       />
 

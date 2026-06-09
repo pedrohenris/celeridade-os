@@ -9,6 +9,7 @@ import ProspectModal from '../components/ProspectModal.jsx'
 import Modal from '../components/Modal.jsx'
 import LinksContato from '../components/LinksContato.jsx'
 import { IconPlus, IconSearch } from '../components/Icons.jsx'
+import WebhookAPIPanel from '../components/WebhookAPIPanel.jsx'
 
 const STATUS_FILTROS = [
   { v: 'todos', l: 'Todos' },
@@ -37,7 +38,7 @@ export default function Prospeccao() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  const [tab, setTab] = useState('prospects') // 'prospects' | 'followups'
+  const [tab, setTab] = useState('prospects') // 'prospects' | 'followups' | 'webhook'
   const [filtroStatus, setFiltroStatus] = useState('ativos')
   const [filtroFollowup, setFiltroFollowup] = useState('pendentes')
   const [busca, setBusca] = useState('')
@@ -303,19 +304,29 @@ export default function Prospeccao() {
               onClick={() => setTab('followups')}
             />
           )}
+          {/* Webhook API — só admin/socio */}
+          {(isAdmin || isSocio) && (
+            <TabPill
+              label="🤖 Webhook API"
+              active={tab === 'webhook'}
+              onClick={() => setTab('webhook')}
+            />
+          )}
         </div>
 
-        <div className="flex items-center gap-2 bg-surface-2 rounded-pill px-3.5 py-1.5 border border-border flex-1 min-w-[220px]">
-          <IconSearch width={14} height={14} />
-          <input
-            placeholder={
-              tab === 'prospects' ? 'Buscar por nome, empresa, segmento…' : 'Buscar…'
-            }
-            className="bg-transparent outline-none text-[13px] placeholder:text-gray w-full"
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-          />
-        </div>
+        {tab !== 'webhook' && (
+          <div className="flex items-center gap-2 bg-surface-2 rounded-pill px-3.5 py-1.5 border border-border flex-1 min-w-[220px]">
+            <IconSearch width={14} height={14} />
+            <input
+              placeholder={
+                tab === 'prospects' ? 'Buscar por nome, empresa, segmento…' : 'Buscar…'
+              }
+              className="bg-transparent outline-none text-[13px] placeholder:text-gray w-full"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+            />
+          </div>
+        )}
 
         {tab === 'prospects' ? (
           <div className="flex items-center gap-1.5 flex-wrap">
@@ -329,7 +340,7 @@ export default function Prospeccao() {
               />
             ))}
           </div>
-        ) : (
+        ) : tab === 'followups' ? (
           <div className="flex items-center gap-1.5 flex-wrap">
             {FOLLOWUP_FILTROS.map((s) => (
               <TabPill
@@ -340,7 +351,7 @@ export default function Prospeccao() {
               />
             ))}
           </div>
-        )}
+        ) : null}
       </div>
 
       {error && (
@@ -349,7 +360,9 @@ export default function Prospeccao() {
         </div>
       )}
 
-      {loading ? (
+      {tab === 'webhook' ? (
+        <WebhookAPIPanel />
+      ) : loading ? (
         <div className="card h-[300px] animate-pulse" />
       ) : tab === 'prospects' ? (
         isVendedor ? (

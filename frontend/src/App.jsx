@@ -28,6 +28,7 @@ const MetasTV           = lazy(() => import('./pages/MetasTV.jsx'))
 const AdminEmpresas     = lazy(() => import('./pages/AdminEmpresas.jsx'))
 const AceitarConvite    = lazy(() => import('./pages/AceitarConvite.jsx'))
 const MetaOAuthCallback = lazy(() => import('./pages/MetaOAuthCallback.jsx'))
+const Privacidade     = lazy(() => import('./pages/Privacidade.jsx'))
 const NotFound        = lazy(() => import('./pages/NotFound.jsx'))
 
 function PageLoader() {
@@ -97,6 +98,9 @@ export default function App() {
 
           {/* Aceitar convite (define senha) — rota pública */}
           <Route path="/aceitar-convite" element={<AceitarConvite />} />
+
+          {/* Política de privacidade — rota pública (exigida pelo ChatGPT Custom GPT) */}
+          <Route path="/privacidade" element={<Privacidade />} />
 
           <Route path="/"  element={<Navigate to="/dashboard" replace />} />
           <Route path="*"  element={<NotFound />} />

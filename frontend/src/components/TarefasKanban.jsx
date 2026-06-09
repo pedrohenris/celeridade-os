@@ -75,7 +75,7 @@ function KanbanCard({ tarefa, index, responsavelNome, projetoNome, leadNome, onT
             {tarefa.titulo}
           </div>
 
-          {/* Meta: data + atrasada */}
+          {/* Meta: data + hora + atrasada */}
           {tarefa.data_vencimento && (
             <div className={[
               'text-[11px] mb-2 inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-medium',
@@ -84,6 +84,7 @@ function KanbanCard({ tarefa, index, responsavelNome, projetoNome, leadNome, onT
                 : 'bg-surface-2 text-gray',
             ].join(' ')}>
               📅 {fmtData(tarefa.data_vencimento)}
+              {tarefa.hora_vencimento && ` · ${tarefa.hora_vencimento.slice(0, 5)}`}
               {atrasada && ' · atrasada'}
             </div>
           )}

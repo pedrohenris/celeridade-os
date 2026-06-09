@@ -9,6 +9,7 @@ import Modal from './Modal.jsx'
 import { supabase } from '../lib/supabase'
 import { TIPOS_TAREFA, STATUS_TAREFA, PRIORIDADES, RECORRENCIAS } from '../lib/tarefaTipos'
 import { useAuth } from '../hooks/useAuth.jsx'
+import { gcalTaskUrl } from '../lib/gcalLink'
 
 const hoje = () => new Date().toISOString().slice(0, 10)
 
@@ -23,6 +24,7 @@ export default function TarefaModal({ open, onClose, onSaved, tarefa, profiles =
     status: 'pendente',
     prioridade: 'media',
     data_vencimento: hoje(),
+    hora_vencimento: '',
     responsavel: '',
     recorrencia: 'nenhuma',
     observacoes: '',
@@ -40,6 +42,7 @@ export default function TarefaModal({ open, onClose, onSaved, tarefa, profiles =
         status: tarefa.status ?? 'pendente',
         prioridade: tarefa.prioridade ?? 'media',
         data_vencimento: tarefa.data_vencimento ?? hoje(),
+        hora_vencimento: tarefa.hora_vencimento?.slice(0, 5) ?? '',
         responsavel: tarefa.responsavel ?? '',
         recorrencia: tarefa.recorrencia ?? 'nenhuma',
         observacoes: tarefa.observacoes ?? '',
@@ -52,6 +55,7 @@ export default function TarefaModal({ open, onClose, onSaved, tarefa, profiles =
         status: tarefa?.status ?? 'pendente',
         prioridade: 'media',
         data_vencimento: hoje(),
+        hora_vencimento: '',
         responsavel: user?.id ?? '',
         recorrencia: 'nenhuma',
         observacoes: '',
@@ -75,6 +79,7 @@ export default function TarefaModal({ open, onClose, onSaved, tarefa, profiles =
         status: form.status,
         prioridade: form.prioridade,
         data_vencimento: form.data_vencimento || null,
+        hora_vencimento: form.hora_vencimento || null,
         responsavel: form.responsavel || null,
         recorrencia: form.recorrencia,
         observacoes: form.observacoes.trim() || null,
@@ -168,8 +173,8 @@ export default function TarefaModal({ open, onClose, onSaved, tarefa, profiles =
           </div>
         </div>
 
-        {/* Data + Responsável + Recorrência */}
-        <div className="grid grid-cols-3 gap-3">
+        {/* Data + Hora + Responsável + Recorrência */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div>
             <label className="label-uppercase block mb-2">Data</label>
             <input
@@ -177,6 +182,15 @@ export default function TarefaModal({ open, onClose, onSaved, tarefa, profiles =
               className="input"
               value={form.data_vencimento}
               onChange={set('data_vencimento')}
+            />
+          </div>
+          <div>
+            <label className="label-uppercase block mb-2">Hora</label>
+            <input
+              type="time"
+              className="input"
+              value={form.hora_vencimento}
+              onChange={set('hora_vencimento')}
             />
           </div>
           <div>
@@ -197,6 +211,23 @@ export default function TarefaModal({ open, onClose, onSaved, tarefa, profiles =
             </select>
           </div>
         </div>
+
+        {/* Adicionar ao Google Agenda — deep-link pré-preenchido (sem API) */}
+        {form.data_vencimento && (
+          <a
+            href={gcalTaskUrl({
+              titulo: form.titulo,
+              descricao: form.descricao,
+              data: form.data_vencimento,
+              hora: form.hora_vencimento,
+            })}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-2 text-[12px] font-medium px-3 py-2 rounded-input border border-border bg-surface-2 hover:border-blue/50 hover:text-white transition-colors"
+          >
+            <span>📅</span> Adicionar ao Google Agenda
+          </a>
+        )}
 
         {form.recorrencia !== 'nenhuma' && (
           <div className="text-[11px] text-gray bg-surface-2 rounded-input p-2">

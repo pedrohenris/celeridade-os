@@ -23,7 +23,9 @@ function formatData(iso) {
 
 export default function TaskCard({ task, onClick, onDragStart, onDragEnd, dragging }) {
   const atrasada = isAtrasada(task)
+  const horaFmt = task.hora_vencimento ? task.hora_vencimento.slice(0, 5) : null
   const vencFmt = formatData(task.data_vencimento)
+  const vencCompleto = vencFmt ? `${vencFmt}${horaFmt ? ` · ${horaFmt}` : ''}` : null
 
   return (
     <div
@@ -56,8 +58,10 @@ export default function TaskCard({ task, onClick, onDragStart, onDragEnd, draggi
 
       <div className="flex items-center justify-between gap-2 mt-3">
         <div className="text-[10px] text-gray">
-          {vencFmt ? (
-            <span className={atrasada ? 'text-red font-medium' : ''}>Vence {vencFmt}</span>
+          {vencCompleto ? (
+            <span className={atrasada ? 'text-red font-medium' : ''}>
+              {horaFmt ? '🕐 ' : ''}Vence {vencCompleto}
+            </span>
           ) : (
             <span className="opacity-50">sem data</span>
           )}

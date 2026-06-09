@@ -75,21 +75,26 @@ function CalendarioConteudo({ onEventClick, refreshKey }) {
   return (
     <div className="card p-4" style={{ height: 600 }}>
       <style>{`
-        .rbc-calendar { background: transparent; color: #e2e2e2; font-family: 'DM Sans', sans-serif; }
-        .rbc-header { background: #18181A; border-color: #2a2a2e; color: #888; font-size: 11px; padding: 8px 4px; }
-        .rbc-month-view, .rbc-agenda-view { border-color: #2a2a2e; }
-        .rbc-day-bg { border-color: #2a2a2e; }
-        .rbc-off-range-bg { background: #0f0f11; }
-        .rbc-today { background: #2222FF11; }
-        .rbc-toolbar { margin-bottom: 12px; }
-        .rbc-toolbar button { color: #e2e2e2; background: #18181A; border: 1px solid #2a2a2e; border-radius: 8px; padding: 4px 10px; font-size: 12px; cursor: pointer; transition: all .15s; }
-        .rbc-toolbar button:hover { background: #2222FF22; border-color: #2222FF88; color: #fff; }
-        .rbc-toolbar button.rbc-active { background: #2222FF; border-color: #2222FF; color: #fff; }
-        .rbc-toolbar .rbc-toolbar-label { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 15px; color: #fff; }
-        .rbc-date-cell { color: #888; font-size: 11px; padding: 4px 6px; }
-        .rbc-date-cell.rbc-now { color: #2222FF; font-weight: 700; }
+        .rbc-calendar { background: transparent; color: #13203f; font-family: 'Inter', sans-serif; }
+        .rbc-header { background: #f4f6fc; border-color: #e6e8f0; color: #6b7280; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; padding: 8px 4px; }
+        .rbc-month-view, .rbc-agenda-view, .rbc-time-view { border-color: #e6e8f0; border-radius: 10px; overflow: hidden; }
+        .rbc-day-bg { border-color: #eef0f6; }
+        .rbc-month-row + .rbc-month-row { border-color: #eef0f6; }
+        .rbc-off-range-bg { background: #f8f9fc; }
+        .rbc-off-range { color: #c2c7d6; }
+        .rbc-today { background: #2440ff0d; }
+        .rbc-toolbar { margin-bottom: 14px; gap: 4px; }
+        .rbc-toolbar button { color: #13203f; background: #fff; border: 1px solid #e6e8f0; border-radius: 8px; padding: 5px 12px; font-size: 12px; font-weight: 500; cursor: pointer; transition: all .15s; }
+        .rbc-toolbar button:hover { background: #f4f6fc; border-color: #2440ff55; color: #2440ff; }
+        .rbc-toolbar button.rbc-active, .rbc-toolbar button.rbc-active:hover { background: #2440ff; border-color: #2440ff; color: #fff; }
+        .rbc-toolbar .rbc-toolbar-label { font-weight: 700; font-size: 16px; color: #13203f; }
+        .rbc-date-cell { color: #6b7280; font-size: 11px; padding: 4px 6px; }
+        .rbc-date-cell.rbc-now { color: #2440ff; font-weight: 700; }
         .rbc-event { cursor: pointer; }
-        .rbc-show-more { color: #2222FF; font-size: 10px; }
+        .rbc-event.rbc-selected { box-shadow: 0 0 0 2px #2440ff44; }
+        .rbc-show-more { color: #2440ff; font-size: 10px; font-weight: 600; }
+        .rbc-time-content, .rbc-time-header-content, .rbc-timeslot-group { border-color: #eef0f6; }
+        .rbc-current-time-indicator { background: #2440ff; }
       `}</style>
       <Calendar
         localizer={localizer}

@@ -389,6 +389,39 @@ function ProducaoTab({ local, setLocal, conteudoId, isEdit, savingMeta, onSalvar
           </div>
           <input type="datetime-local" className="input" value={local?.data_publicacao?.slice(0,16) ?? ''} onChange={sel('data_publicacao')} />
         </div>
+
+        {/* Agendamento automático no Instagram */}
+        {local?.canal === 'instagram' && (
+          <div className="rounded-input border px-3 py-2.5 text-[12px] space-y-1"
+            style={
+              local?.status === 'agendado'
+                ? { borderColor: 'rgba(36,64,255,.35)', background: 'rgba(36,64,255,.06)' }
+                : { borderColor: 'var(--border, #2a2a2e)', background: 'transparent' }
+            }>
+            {local?.status === 'agendado' ? (
+              <>
+                <div className="text-blue-light font-medium flex items-center gap-1.5">
+                  <span>🤖</span> Publicação automática agendada
+                </div>
+                <p className="text-gray">
+                  No horário da <strong>data de publicação</strong> o post será enviado ao Instagram
+                  automaticamente. Requisitos: Instagram conectado + <strong>1 mídia anexada</strong>
+                  {' '}(aba Mídia) + legenda. O sistema verifica a cada 5 minutos.
+                </p>
+              </>
+            ) : (
+              <p className="text-gray">
+                💡 Para <strong>agendar a publicação automática</strong> no Instagram, mude o status
+                para <strong>"agendado"</strong> e defina a data/hora acima.
+              </p>
+            )}
+            {local?.agendamento_erro && (
+              <div className="mt-1 text-red text-[11px] bg-red/10 border border-red/20 rounded px-2 py-1.5">
+                ⚠️ Última tentativa falhou: {local.agendamento_erro}
+              </div>
+            )}
+          </div>
+        )}
       </section>
 
       {/* Botão salvar identificação */}

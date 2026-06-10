@@ -8,6 +8,7 @@ import { useAuth } from '../hooks/useAuth.jsx'
 import { tenantPath } from '../lib/tenant'
 import ConteudoDrawer from '../components/ConteudoDrawer.jsx'
 import TipoConteudoIcon from '../components/TipoConteudoIcon.jsx'
+import BlogManager from '../components/blog/BlogManager.jsx'
 import { toast } from '../lib/toast'
 import '../styles/celeridadeMarketing.css'
 
@@ -66,6 +67,7 @@ export default function CeleridadeMarketing() {
   const [drawer, setDrawer] = useState({ open: false, conteudo: null })
   const kanbanRef = useRef(null)
   const libRef = useRef(null)
+  const blogRef = useRef(null)
 
   useEffect(() => { document.title = 'Celeridade Marketing'; load() }, [])
 
@@ -232,6 +234,9 @@ export default function CeleridadeMarketing() {
             </button>
             <button className="cm-nav-link" onClick={() => scrollTo(kanbanRef)}>
               <span className="cm-nav-left"><i className="cm-dot" /> Aprovação</span><span className="cm-chip">{aprovacao}</span>
+            </button>
+            <button className="cm-nav-link" onClick={() => scrollTo(blogRef)}>
+              <span className="cm-nav-left"><i className="cm-dot" /> Blog</span><span>→</span>
             </button>
           </div>
 
@@ -414,6 +419,19 @@ export default function CeleridadeMarketing() {
                   {col.cards.length === 0 && <div className="cm-empty" style={{ padding: 14, fontSize: 12 }}>Vazio</div>}
                 </div>
               ))}
+            </div>
+          </div>
+
+          {/* Blog (CMS — grava direto no blog público em SSR) */}
+          <div ref={blogRef} style={{ marginTop: 28 }}>
+            <div className="cm-section-head">
+              <div>
+                <h2>Blog</h2>
+                <p>Escreva, edite e publique artigos no blog público (blog.aistart.com.br). Publicar grava no ar em segundos.</p>
+              </div>
+            </div>
+            <div className="cm-panel" style={{ padding: 18 }}>
+              <BlogManager />
             </div>
           </div>
         </main>

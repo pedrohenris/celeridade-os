@@ -10,6 +10,7 @@ import CanaisPage from '../components/CanaisPage.jsx'
 import GoogleCalendarButton from '../components/GoogleCalendarButton.jsx'
 import MetaConnectButton from '../components/MetaConnectButton.jsx'
 import InstagramInsights from '../components/InstagramInsights.jsx'
+import BlogManager from '../components/blog/BlogManager.jsx'
 import { IconPlus } from '../components/Icons.jsx'
 
 const ABAS = [
@@ -17,6 +18,8 @@ const ABAS = [
   { id: 'kanban',      emoji: '🗂',  label: 'Kanban',     grupo: 'plan' },
   { id: 'calendario',  emoji: '📅',  label: 'Calendário', grupo: 'plan' },
   { id: 'tabela',      emoji: '📋',  label: 'Lista',      grupo: 'plan' },
+  // Publicar — canais próprios
+  { id: 'blog',        emoji: '📝',  label: 'Blog',       grupo: 'publicar' },
   // Analisar — resultados e referência de canais
   { id: 'performance', emoji: '📊',  label: 'Desempenho', grupo: 'analise' },
   { id: 'instagram',   emoji: '📸',  label: 'Instagram',  grupo: 'analise' },
@@ -24,8 +27,9 @@ const ABAS = [
 ]
 
 const GRUPOS = [
-  { key: 'plan',    label: 'Planejar' },
-  { key: 'analise', label: 'Analisar' },
+  { key: 'plan',     label: 'Planejar' },
+  { key: 'publicar', label: 'Publicar' },
+  { key: 'analise',  label: 'Analisar' },
 ]
 
 const monthRange = () => {
@@ -230,6 +234,10 @@ export default function Marketing() {
           onNovoClick={() => setDrawer({ open: true, conteudoId: null })}
           refreshKey={refreshKey}
         />
+      )}
+
+      {aba === 'blog' && (
+        <BlogManager />
       )}
 
       {aba === 'canais' && (

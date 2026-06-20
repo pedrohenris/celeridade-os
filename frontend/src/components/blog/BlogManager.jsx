@@ -8,6 +8,7 @@ import { toast } from '../../lib/toast'
 import { IconPlus, IconSearch } from '../Icons.jsx'
 import { STATUS_BLOG, postUrl } from '../../lib/blog'
 import BlogPostEditor from './BlogPostEditor.jsx'
+import BlogApiPanel from './BlogApiPanel.jsx'
 
 function fmtData(iso) {
   if (!iso) return '—'
@@ -27,6 +28,7 @@ export default function BlogManager() {
   const [busca, setBusca]       = useState('')
 
   const [editor, setEditor] = useState({ open: false, post: null })
+  const [view, setView] = useState('posts') // 'posts' | 'api'
 
   useEffect(() => { load() }, [])
 
@@ -101,11 +103,28 @@ export default function BlogManager() {
           {stats.agendados > 0 && <span className="card px-3 py-1.5 text-yellow">◷ {stats.agendados} agendados</span>}
           <span className="card px-3 py-1.5">✉ {subsCount} inscritos</span>
         </div>
-        <button className="btn-primary" onClick={() => setEditor({ open: true, post: null })}>
-          <IconPlus width={14} height={14} /> Novo post
-        </button>
+        <div className="flex items-center gap-2">
+          <div className="flex gap-1 p-1 bg-surface-2 rounded-pill border border-border">
+            <button onClick={() => setView('posts')}
+              className={['text-[12px] px-3 py-1.5 rounded-pill font-semibold transition-all', view === 'posts' ? 'bg-surface shadow-sm text-white' : 'text-gray hover:text-white'].join(' ')}>
+              📄 Posts
+            </button>
+            <button onClick={() => setView('api')}
+              className={['text-[12px] px-3 py-1.5 rounded-pill font-semibold transition-all', view === 'api' ? 'bg-surface shadow-sm text-white' : 'text-gray hover:text-white'].join(' ')}>
+              🤖 API / GPT
+            </button>
+          </div>
+          {view === 'posts' && (
+            <button className="btn-primary" onClick={() => setEditor({ open: true, post: null })}>
+              <IconPlus width={14} height={14} /> Novo post
+            </button>
+          )}
+        </div>
       </div>
 
+      {view === 'api' && <BlogApiPanel />}
+
+      {view === 'posts' && (<>
       {/* Filtros */}
       <div className="card p-3 flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2 bg-surface-2 rounded-pill px-3 py-1.5 border border-border flex-1 min-w-[200px]">
@@ -216,6 +235,7 @@ export default function BlogManager() {
           </table>
         </div>
       )}
+      </>)}
 
       <BlogPostEditor
         open={editor.open}

@@ -777,6 +777,8 @@ export default function CRM() {
         initialOwner={leadModal.initialOwner}
         initialTab={leadModal.initialTab}
         pipeline={pipelineAtivo}
+        colunas={funisAtivos}
+        initialStatus={leadModal.initialStatus}
         vendedores={vendedores}
         onClose={() => setLeadModal({ open: false, lead: null })}
         onSaved={handleLeadSaved}

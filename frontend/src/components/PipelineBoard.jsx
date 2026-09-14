@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import LeadCard from './LeadCard.jsx'
 import MenuContextoLead from './MenuContextoLead.jsx'
 import { IconPlus } from './Icons.jsx'
+import { chaveDoFunil } from '../lib/statusLead.js'
 
 // Fallback hardcoded caso funis ainda não tenham carregado do banco
 const COLUNAS_PADRAO = [
@@ -15,8 +16,10 @@ const COLUNAS_PADRAO = [
 
 // Converte funis do banco (que têm 'nome') para o formato interno do board
 function colunasFromFunis(funis) {
+  // A normalização mora em lib/statusLead.js: o LeadModal precisa gerar
+  // exatamente a mesma chave, senão o status salvo não casa com nenhuma coluna.
   return funis.map(f => ({
-    key: f.nome.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, '_'),
+    key: chaveDoFunil(f.nome),
     label: f.nome,
     cor: f.cor ?? '#94A3B8',
     id: f.id,

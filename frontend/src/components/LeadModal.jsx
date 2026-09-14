@@ -16,15 +16,10 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth.jsx'
 import { calcLeadScore, scoreColor, scoreLabel, formatWhatsAppUrl, registrarAtividade } from '../lib/leadScore.js'
 import { hojeISO } from '../lib/datas'
+import { opcoesDeStatus } from '../lib/statusLead.js'
 
-const STATUS_OPCOES = [
-  { v: 'novo', l: 'Novo' },
-  { v: 'contato', l: 'Contato' },
-  { v: 'proposta', l: 'Proposta' },
-  { v: 'negociacao', l: 'Negociação' },
-  { v: 'fechado', l: 'Fechado' },
-  { v: 'perdido', l: 'Perdido' },
-]
+// As opções de status vêm das etapas do pipeline ativo (lib/statusLead.js).
+// Lista fixa aqui era o que oferecia "novo" no Pós-perda e sumia com o lead.
 
 // Hoje só vendemos Growth Tech. (Valores legados de deals antigos continuam
 // aparecendo ao editar, mas não são oferecidos para novos.)
@@ -32,9 +27,14 @@ const PRODUTOS = ['Growth Tech']
 
 // Modal de criação/edição de lead + upsert do deal associado
 // Props: open, onClose, onSaved, lead (opcional), deal (opcional), initialOwner (UUID), pipeline (string)
-export default function LeadModal({ open, onClose, onSaved, lead, deal, initialOwner, initialTab, pipeline = 'Principal', vendedores = [], onFecharDeal, onPerderDeal, onLixeira }) {
+export default function LeadModal({ open, onClose, onSaved, lead, deal, initialOwner, initialTab, initialStatus, pipeline = 'Principal', colunas, vendedores = [], onFecharDeal, onPerderDeal, onLixeira }) {
   const isEdit = Boolean(lead?.id)
-  const { isAdmin, isSocio, isDiretora } = useAuth()
+  const { user, isAdmin, isSocio, isDiretora } = useAuth()
+  const STATUS_OPCOES = opcoesDeStatus(colunas)
+  // 'novo' só existe no pipeline Principal. Em Pós-perda a primeira etapa é
+  // "Na geladeira", e um form nascendo com 'novo' salvava um status que nenhuma
+  // coluna daquele funil reconhece — o lead sumia do board.
+  const statusPadrao = STATUS_OPCOES[0]?.v ?? 'novo'
   const podeAtribuir = isAdmin || isSocio || isDiretora
   const [activeTab, setActiveTab] = useState('dados') // 'dados' | 'atividades' | 'comentarios'
   const [cadenciaOpen, setCadenciaOpen] = useState(false)
@@ -56,7 +56,7 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
     origem: '',
     canal_id: '',
     temperatura: 'frio',
-    status: 'novo',
+    status: '',   // preenchido no efeito, quando as etapas do pipeline são conhecidas
     produto: '',
     valor: '',
     owner_id: '',
@@ -94,7 +94,7 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
         origem: lead.origem ?? '',
         canal_id: lead.canal_id ?? '',
         temperatura: lead.temperatura ?? 'frio',
-        status: lead.status ?? 'novo',
+        status: lead.status ?? statusPadrao,
         produto: deal?.produto ?? '',
         valor: deal?.valor != null ? String(deal.valor) : '',
         owner_id: lead.owner_id ?? '',
@@ -113,7 +113,7 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
         origem: '',
         canal_id: '',
         temperatura: 'frio',
-        status: 'novo',
+        status: initialStatus ?? statusPadrao,
         produto: '',
         valor: '',
         owner_id: initialOwner ?? '',

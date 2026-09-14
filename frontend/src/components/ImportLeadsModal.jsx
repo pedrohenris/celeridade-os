@@ -178,7 +178,7 @@ export default function ImportLeadsModal({ open, onClose, onImported, pipeline =
     <Modal
       open={open}
       onClose={() => { reset(); onClose?.() }}
-      title="📥 Importar leads via CSV"
+      title="Importar leads via CSV"
       size="lg"
     >
       {step === 'upload' && (
@@ -282,7 +282,7 @@ export default function ImportLeadsModal({ open, onClose, onImported, pipeline =
               <div className="text-2xl font-bold text-yellow">{result.duplicates?.length ?? 0}</div>
               <div className="text-[11px] text-gray">Duplicados (ignorados)</div>
             </div>
-            <div className="bg-surface-2 border border-border rounded-card p-3">
+            <div className="card p-3">
               <div className="text-2xl font-bold text-gray">{result.skipped}</div>
               <div className="text-[11px] text-gray">Inválidos (ignorados)</div>
             </div>

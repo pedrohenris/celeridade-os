@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase'
 import { fmtBRL, fmtDataCurta as fmtData } from '../lib/formatters'
 import { toast } from '../lib/toast'
+import { hojeISO } from '../lib/datas'
 
 // Tabela unificada de entradas: parcelas do CRM + movimentações manuais
 // Cada item tem formato { id, origem:'contrato'|'manual', descricao, categoria, valor, data, status, _raw }
@@ -9,6 +10,7 @@ const STATUS_ENTRADA = {
   recebido:     { l: 'Recebido',     c: 'bg-green/15 text-green' },
   pendente:     { l: 'Pendente',     c: 'bg-yellow/15 text-yellow' },
   nao_recebido: { l: 'Não recebido', c: 'bg-red/15 text-red' },
+  calote:       { l: 'Calote',       c: 'bg-red/25 text-red font-bold' },
 }
 
 export default function EntradasTabela({ entradas, onEdit, onChange }) {
@@ -19,7 +21,7 @@ export default function EntradasTabela({ entradas, onEdit, onChange }) {
   }
 
   async function marcarParcelaPaga(p) {
-    const hojeStr = new Date().toISOString().slice(0, 10)
+    const hojeStr = hojeISO()
     const { error } = await supabase
       .from('parcelas')
       .update({ status: 'pago', data_pagamento: hojeStr })

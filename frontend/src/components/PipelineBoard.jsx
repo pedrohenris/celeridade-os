@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import LeadCard from './LeadCard.jsx'
+import MenuContextoLead from './MenuContextoLead.jsx'
 import { IconPlus } from './Icons.jsx'
 
 // Fallback hardcoded caso funis ainda não tenham carregado do banco
@@ -43,10 +44,20 @@ export default function PipelineBoard({
   onAddLead,
   onLeadMove,
   onCloseRequest,
-  onLostRequest,
+  onPerdaRequest,
+  onLixeira,
+  pipelines = [],
+  pipelineAtual,
+  onMoverPipeline,
+  onWhatsapp,
+  pessoas = [],
+  podeTrocarResponsavel = false,
+  onResponsavel,
 }) {
   const [draggingId, setDraggingId] = useState(null)
   const [dropTarget, setDropTarget] = useState(null)
+  // Menu de contexto (botão direito no card): guarda o lead e onde clicou.
+  const [menu, setMenu] = useState(null)
 
   // Barra de rolagem horizontal sincronizada no topo (ITEM-13)
   const topRef = useRef(null)
@@ -105,8 +116,9 @@ export default function PipelineBoard({
       onCloseRequest?.(lead)
       return
     }
-    if (colKey === 'perdido') {
-      onLostRequest?.(lead)
+    // Perdido e Congelado exigem o formulário de diagnóstico (o move só acontece ao salvar)
+    if (colKey === 'perdido' || colKey === 'congelado') {
+      onPerdaRequest?.(lead, colKey)
       return
     }
 
@@ -138,12 +150,12 @@ export default function PipelineBoard({
               onDragOver={(e) => handleDragOver(e, col.key)}
               onDrop={(e) => handleDrop(e, col.key)}
               className={[
-                'rounded-card border transition-colors w-[86vw] max-w-[300px] sm:w-[280px] shrink-0',
-                isTarget ? 'border-blue bg-blue/5' : 'border-border bg-surface',
+                'card transition-all w-[86vw] max-w-[300px] sm:w-[280px] shrink-0',
+                isTarget ? 'glass-azul' : '',
               ].join(' ')}
             >
               {/* header */}
-              <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+              <div className="flex items-center justify-between px-4 py-3 border-b" style={{ borderColor: '#E3E9F3' }}>
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="h-2 w-2 rounded-full" style={{ background: col.cor ?? '#94A3B8' }} />
                   <span className="font-display font-bold text-[13px]">{col.label}</span>
@@ -160,9 +172,9 @@ export default function PipelineBoard({
 
               {/* valor total da coluna */}
               {valorColuna > 0 && (
-                <div className="px-4 py-2 border-b border-border text-[11px] text-gray flex items-center justify-between">
+                <div className="px-4 py-2 border-b text-[11px] text-gray flex items-center justify-between" style={{ borderColor: '#E3E9F3' }}>
                   <span className="label-uppercase">Valor</span>
-                  <span className="text-white font-display font-bold">
+                  <span className="text-green font-display font-bold">
                     {fmtBRLCompact(valorColuna)}
                   </span>
                 </div>
@@ -175,6 +187,7 @@ export default function PipelineBoard({
                 ) : (
                   items.map((lead) => (
                     <LeadCard
+                      onContextMenu={(e, l) => setMenu({ lead: l, x: e.clientX, y: e.clientY })}
                       key={lead.id}
                       lead={lead}
                       deal={dealsByLead[lead.id]}
@@ -182,6 +195,7 @@ export default function PipelineBoard({
                       onClick={onLeadClick}
                       onDragStart={handleDragStart}
                       onDragEnd={handleDragEnd}
+                      onLixeira={onLixeira}
                     />
                   ))
                 )}
@@ -191,6 +205,24 @@ export default function PipelineBoard({
         })}
       </div>
       </div>
+
+      {menu && (
+        <MenuContextoLead
+          lead={menu.lead}
+          x={menu.x}
+          y={menu.y}
+          pipelines={pipelines}
+          pipelineAtual={pipelineAtual}
+          pessoas={pessoas}
+          podeTrocarResponsavel={podeTrocarResponsavel}
+          onResponsavel={onResponsavel}
+          onAbrir={onLeadClick}
+          onWhatsapp={onWhatsapp}
+          onMover={onMoverPipeline}
+          onLixeira={onLixeira}
+          onFechar={() => setMenu(null)}
+        />
+      )}
     </div>
   )
 }

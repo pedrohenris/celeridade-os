@@ -14,16 +14,16 @@ export default function Modal({ open, onClose, title, children, footer, size = '
 
   if (!open) return null
 
-  const maxW = { sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-lg', xl: 'max-w-2xl' }[size]
+  const maxW = { sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-lg', xl: 'max-w-2xl', '2xl': 'max-w-5xl', full: 'max-w-[96vw]' }[size]
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-3 sm:p-4 bg-[#141B2E]/60 backdrop-blur-sm overflow-y-auto"
       onMouseDown={(e) => { mouseDownOnBackdrop.current = e.target === e.currentTarget }}
       onClick={(e) => { if (e.target === e.currentTarget && mouseDownOnBackdrop.current) onClose?.(); mouseDownOnBackdrop.current = false }}
     >
       <div
-        className={`card w-full ${maxW} p-4 sm:p-6 my-4 sm:my-0 max-h-[92vh] overflow-y-auto`}
+        className={`glass-strong rounded-card w-full ${maxW} p-4 sm:p-6 my-4 sm:my-0 max-h-[92vh] overflow-y-auto`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-5 gap-3">
@@ -32,14 +32,15 @@ export default function Modal({ open, onClose, title, children, footer, size = '
             onClick={onClose}
             aria-label="Fechar"
             style={{
-              minWidth: 44, minHeight: 44, borderRadius: 8,
-              border: '1px solid #E8E9F2', background: 'transparent',
+              minWidth: 44, minHeight: 44, borderRadius: 10,
+              border: '1px solid #E3E9F3', background: '#F4F6FA',
+              backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)',
               cursor: 'pointer', color: '#94A3B8',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               fontSize: 20, lineHeight: 1, flexShrink: 0, transition: 'all 0.12s',
             }}
-            onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#FEF2F2'; e.currentTarget.style.color = '#FF4D6D'; e.currentTarget.style.borderColor = '#FCA5A5' }}
-            onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#94A3B8'; e.currentTarget.style.borderColor = '#E8E9F2' }}
+            onMouseEnter={e => { e.currentTarget.style.background = 'linear-gradient(140deg, rgba(233,56,92,0.24), rgba(255,255,255,0.22) 62%)'; e.currentTarget.style.color = '#E9385C'; e.currentTarget.style.borderColor = '#E3E9F3' }}
+            onMouseLeave={e => { e.currentTarget.style.background = '#F4F6FA'; e.currentTarget.style.color = '#94A3B8'; e.currentTarget.style.borderColor = '#E3E9F3' }}
           >
             ×
           </button>

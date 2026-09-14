@@ -55,7 +55,7 @@ export default function AceitarConvite() {
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4" style={{ background: 'linear-gradient(180deg,#f8faff,#eef3ff)' }}>
-      <div className="w-full max-w-md bg-white border border-border rounded-2xl shadow-xl p-7" style={{ color: '#11121A' }}>
+      <div className="w-full max-w-md glass-strong rounded-2xl p-7" style={{ color: '#11121A' }}>
         <h1 className="font-display font-extrabold text-2xl mb-1">Bem-vindo ao Celeridade OS</h1>
         <p className="text-sm text-gray mb-5">Defina sua senha para ativar seu acesso.</p>
 

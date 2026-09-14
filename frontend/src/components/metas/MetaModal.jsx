@@ -7,6 +7,7 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth.jsx'
 import { toast } from '../../lib/toast'
 import { METRICA_UNIDADE } from '../../lib/metas.js'
+import { hojeISO } from '../../lib/datas'
 
 const TIPO_ALVO = [
   { v: 'metrica', l: 'Métrica geral (empresa)' },
@@ -24,7 +25,7 @@ const METRICAS = [
 const CORES = ['#2222FF', '#7C3CFF', '#19C37D', '#FFD000', '#FF4D6D', '#14B8A6', '#FF9F1C']
 const TIPO_PREMIO = ['dinheiro', 'pix', 'brinde', 'outro']
 
-const hoje = () => new Date().toISOString().slice(0, 10)
+const hoje = () => hojeISO()
 
 export default function MetaModal({ open, onClose, onSaved, meta, setores = [], profiles = [] }) {
   const { user } = useAuth()

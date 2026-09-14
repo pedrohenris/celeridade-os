@@ -8,9 +8,10 @@ import { useAuth } from '../../hooks/useAuth.jsx'
 import { toast } from '../../lib/toast'
 
 const METRICAS = [
-  { v: 'deals_fechados',   l: 'Contratos fechados' },
-  { v: 'receita_recebida', l: 'Receita (deals ganhos)' },
-  { v: 'leads',            l: 'Leads adquiridos' },
+  { v: 'deals_fechados',   l: 'Contratos fechados (auto)' },
+  { v: 'receita_recebida', l: 'Receita (deals ganhos) (auto)' },
+  { v: 'leads',            l: 'Leads adquiridos (auto)' },
+  { v: 'manual',           l: 'Manual (eu lanço por pessoa)' },
 ]
 const TIPO_PREMIO = ['pix', 'dinheiro', 'brinde']
 const MEDALHA = ['🥇', '🥈', '🥉', '🏅', '🏅']
@@ -35,6 +36,7 @@ export default function IncentivoModal({ open, onClose, onSaved, incentivo }) {
       setForm({
         titulo: incentivo.titulo ?? '', descricao: incentivo.descricao ?? '',
         metrica: incentivo.metrica ?? 'deals_fechados', alvo_quantidade: String(incentivo.alvo_quantidade ?? 2),
+        unidade: incentivo.unidade ?? '',
         escopo: incentivo.escopo ?? 'individual',
         janela_inicio: toLocal(incentivo.janela_inicio), janela_fim: toLocal(incentivo.janela_fim),
         status: incentivo.status ?? 'ativo',
@@ -43,7 +45,7 @@ export default function IncentivoModal({ open, onClose, onSaved, incentivo }) {
         .then(({ data }) => setPremios(data ?? []))
     } else {
       setForm({
-        titulo: '', descricao: '', metrica: 'deals_fechados', alvo_quantidade: '2',
+        titulo: '', descricao: '', metrica: 'deals_fechados', alvo_quantidade: '2', unidade: '',
         escopo: 'individual', janela_inicio: toLocal(new Date()), janela_fim: toLocal(fimDefault), status: 'ativo',
       })
       setPremios([{ posicao: 1, titulo: '1º lugar', tipo: 'pix', valor: '3000', descricao: '' }])
@@ -62,6 +64,7 @@ export default function IncentivoModal({ open, onClose, onSaved, incentivo }) {
     try {
       const payload = {
         titulo: form.titulo.trim(), descricao: form.descricao || null, metrica: form.metrica,
+        unidade: form.metrica === 'manual' ? (form.unidade?.trim() || null) : null,
         alvo_quantidade: Number(form.alvo_quantidade || 1), escopo: form.escopo,
         janela_inicio: form.janela_inicio ? new Date(form.janela_inicio).toISOString() : new Date().toISOString(),
         janela_fim: form.janela_fim ? new Date(form.janela_fim).toISOString() : null,
@@ -120,6 +123,14 @@ export default function IncentivoModal({ open, onClose, onSaved, incentivo }) {
             </select>
           </div>
         </div>
+
+        {form.metrica === 'manual' && (
+          <div>
+            <label className="label-uppercase block mb-2">Unidade (o que conta)</label>
+            <input className="input" value={form.unidade} onChange={set('unidade')} placeholder="Ex.: reuniões, propostas, no-show" />
+            <p className="text-[11px] text-gray mt-1">Métrica manual: você lança o número de cada pessoa no card do incentivo (não é automático).</p>
+          </div>
+        )}
 
         <div className="grid grid-cols-2 gap-3">
           <div><label className="label-uppercase block mb-2">Início</label><input type="datetime-local" className="input" value={form.janela_inicio} onChange={set('janela_inicio')} /></div>

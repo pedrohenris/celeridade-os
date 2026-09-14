@@ -8,6 +8,7 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth.jsx'
 import { toast } from '../../lib/toast'
 import Modal from '../Modal.jsx'
+import { IcRobot } from '../ui/UiIcons.jsx'
 
 const ENDPOINT = 'https://ibtxxduwighraaqahagn.supabase.co/functions/v1/webhook-blog'
 
@@ -99,7 +100,7 @@ export default function BlogApiPanel() {
   return (
     <div className="space-y-5">
       <div>
-        <h3 className="font-semibold text-[15px]">🤖 API do Blog — publicar via GPT / automação</h3>
+        <h3 className="font-semibold text-[15px] flex items-center gap-2"><span className="text-blue"><IcRobot width={18} height={18} /></span> API do Blog — publicar via GPT / automação</h3>
         <p className="text-[13px] text-gray mt-1">
           Um agente de IA (Custom GPT, n8n, etc.) envia o artigo por HTTP e ele é publicado no blog.
           A imagem de capa é baixada e re-hospedada automaticamente (URL permanente).
@@ -206,7 +207,7 @@ export default function BlogApiPanel() {
       </Modal>
 
       {/* Modal revelar chave */}
-      <Modal open={reveal.open} onClose={() => setReveal({ open: false, key: '', nome: '' })} title="✅ Chave criada" size="sm">
+      <Modal open={reveal.open} onClose={() => setReveal({ open: false, key: '', nome: '' })} title="Chave criada" size="sm">
         <div className="space-y-4">
           <div className="rounded-input border border-yellow/40 bg-yellow/10 px-3 py-2 text-[12px] text-yellow">
             ⚠️ Copie agora — não será exibida novamente.

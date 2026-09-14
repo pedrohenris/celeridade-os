@@ -161,7 +161,7 @@ export default function MetaConnectButton({ onAccountChange }) {
         style={{
           display: 'flex', alignItems: 'center', gap: 7,
           padding: '7px 14px', borderRadius: 8,
-          border: '1px solid #E8E9F2', background: '#FFFFFF',
+          border: '1px solid #E3E9F3', background: '#F4F6FA', backdropFilter: 'blur(18px)',
           fontSize: 12, fontWeight: 600, color: '#11121A',
           cursor: working ? 'not-allowed' : 'pointer',
           opacity: working ? 0.7 : 1,

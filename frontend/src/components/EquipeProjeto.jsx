@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { toast } from '../lib/toast'
+import { getEmpresaId } from '../lib/tenant'
 
 const PAPEIS = ['Responsável', 'Colaborador', 'Revisor', 'Observador']
 
@@ -34,7 +35,7 @@ export default function EquipeProjeto({ projetoId }) {
     setLoading(true)
     const [mQ, pQ] = await Promise.all([
       supabase.from('projeto_membros').select('*').eq('projeto_id', projetoId),
-      supabase.from('profiles').select('id, nome, cargo, avatar_url, role').eq('ativo', true).order('nome'),
+      supabase.from('profiles').select('id, nome, cargo, avatar_url, role').eq('ativo', true).eq('empresa_id', getEmpresaId() || '00000000-0000-0000-0000-000000000000').order('nome'),
     ])
     setMembros(mQ.data ?? [])
     setProfiles(pQ.data ?? [])
@@ -49,7 +50,7 @@ export default function EquipeProjeto({ projetoId }) {
     if (!addProfile) return
     setSaving(true)
     const { data, error } = await supabase.from('projeto_membros')
-      .insert({ projeto_id: projetoId, perfil_id: addProfile, papel: addPapel })
+      .insert({ projeto_id: projetoId, perfil_id: addProfile, papel: (addPapel || '').trim() || null })
       .select().single()
     setSaving(false)
     if (error) { toast.error(`Falha: ${error.message}`); return }
@@ -74,6 +75,7 @@ export default function EquipeProjeto({ projetoId }) {
 
   return (
     <div className="space-y-4">
+      <datalist id="papeis-sugestoes">{PAPEIS.map(p => <option key={p} value={p} />)}</datalist>
       {/* Adicionar membro */}
       <div className="card p-4">
         <div className="label-uppercase mb-3">Adicionar membro</div>
@@ -84,9 +86,8 @@ export default function EquipeProjeto({ projetoId }) {
               <option key={p.id} value={p.id}>{p.nome}{p.cargo ? ` · ${p.cargo}` : ''}</option>
             ))}
           </select>
-          <select className="input w-40" value={addPapel} onChange={e => setAddPapel(e.target.value)}>
-            {PAPEIS.map(p => <option key={p} value={p}>{p}</option>)}
-          </select>
+          <input className="input w-44" list="papeis-sugestoes" placeholder="Função (ex.: Comercial)"
+            value={addPapel} onChange={e => setAddPapel(e.target.value)} />
           <button className="btn-primary" onClick={adicionar} disabled={!addProfile || saving}>
             {saving ? 'Adicionando…' : '+ Adicionar'}
           </button>
@@ -115,13 +116,13 @@ export default function EquipeProjeto({ projetoId }) {
                     <div className="text-[13px] font-medium text-[#11121A] truncate">{p?.nome ?? 'Pessoa removida'}</div>
                     {p?.cargo && <div className="text-[11px] text-gray truncate">{p.cargo}</div>}
                   </div>
-                  <select
-                    className="input w-36 text-[12px] py-1"
-                    value={m.papel ?? 'Colaborador'}
-                    onChange={e => mudarPapel(m.id, e.target.value)}
-                  >
-                    {PAPEIS.map(pp => <option key={pp} value={pp}>{pp}</option>)}
-                  </select>
+                  <input
+                    className="input w-40 text-[12px] py-1"
+                    list="papeis-sugestoes"
+                    placeholder="Função"
+                    defaultValue={m.papel ?? ''}
+                    onBlur={e => { const v = e.target.value.trim(); if (v !== (m.papel ?? '')) mudarPapel(m.id, v || null) }}
+                  />
                   <button onClick={() => remover(m.id)} className="text-[12px] text-gray hover:text-red px-2" title="Remover">✕</button>
                 </div>
               )

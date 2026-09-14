@@ -25,7 +25,7 @@ export default function DocumentoEditor({ taskId, initialContent }) {
     editorProps: {
       attributes: {
         class:
-          'prose prose-invert max-w-none min-h-[300px] px-4 py-3 focus:outline-none text-[14px] leading-relaxed',
+          'prose max-w-none min-h-[300px] px-4 py-3 focus:outline-none text-[14px] leading-relaxed',
       },
       handlePaste: (view, event) => {
         const items = event.clipboardData?.items

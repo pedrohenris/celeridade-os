@@ -42,3 +42,7 @@ supabase/.temp/
 
 # Claude / agentes
 .claude/
+
+# Backups locais de refatoração (não versionar)
+*.bak
+*.bak-*

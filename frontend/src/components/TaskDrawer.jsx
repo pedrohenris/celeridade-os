@@ -1,13 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, lazy, Suspense } from 'react'
 import { supabase } from '../lib/supabase'
-import TaskFormDetalhes from './TaskFormDetalhes.jsx'
+import TaskPropriedades from './TaskPropriedades.jsx'
 import DocumentoEditor from './DocumentoEditor.jsx'
 import TaskAnexos from './TaskAnexos.jsx'
 import TaskLinks from './TaskLinks.jsx'
 import ComentarioThread from './ComentarioThread.jsx'
 import { IconX } from './Icons.jsx'
 
-// Drawer lateral para edição completa de task.
+// Editor de blocos (BlockNote) carregado sob demanda — mantém o pacote fora do
+// bundle principal; só baixa quando a página da tarefa é aberta.
+const TaskPageEditor = lazy(() => import('./TaskPageEditor.jsx'))
+
+// Drawer lateral da tarefa, em PÁGINA ÚNICA estilo Notion:
+// título + propriedades (autosave) → corpo (editor de blocos) → anexos/links → comentários.
 // Props: open, onClose, onSaved, task, projetoId, sprints[], initialStatus
 export default function TaskDrawer({
   open,
@@ -18,13 +23,19 @@ export default function TaskDrawer({
   sprints = [],
   initialStatus,
 }) {
-  const [aba, setAba] = useState('detalhes') // 'detalhes' | 'workspace' | 'comentarios'
+  const [currentTask, setCurrentTask] = useState(task)
   const [workspace, setWorkspace] = useState(null)
-  const [modo, setModo] = useState('documento')
+  const [modo, setModo] = useState('pagina')
   const [loadingWs, setLoadingWs] = useState(false)
+  const [expanded, setExpanded] = useState(false)
 
-  const isEdit = Boolean(task?.id)
-  const taskId = task?.id
+  const taskId = currentTask?.id
+  const isEdit = Boolean(taskId)
+
+  // Sincroniza a tarefa local ao abrir/trocar de tarefa.
+  useEffect(() => {
+    setCurrentTask(task)
+  }, [task, open])
 
   // Esc fecha o drawer
   useEffect(() => {
@@ -34,14 +45,13 @@ export default function TaskDrawer({
     return () => window.removeEventListener('keydown', onKey)
   }, [open, onClose])
 
-  // Reset de aba ao abrir
+  // Carrega a área de trabalho quando há tarefa (não recarrega a cada autosave de propriedade).
   useEffect(() => {
-    if (open) setAba('detalhes')
-  }, [open, task?.id])
-
-  // Carrega workspace quando a aba for aberta e existir taskId
-  useEffect(() => {
-    if (!open || aba !== 'workspace' || !taskId) return
+    if (!open || !taskId) {
+      setWorkspace(null)
+      return
+    }
+    let cancel = false
     ;(async () => {
       setLoadingWs(true)
       const { data, error } = await supabase
@@ -49,16 +59,22 @@ export default function TaskDrawer({
         .select('*')
         .eq('task_id', taskId)
         .maybeSingle()
+      if (cancel) return
       setLoadingWs(false)
       if (!error && data) {
         setWorkspace(data)
-        setModo(data.modo ?? 'documento')
+        // Só usa o editor legado (Documento/TipTap) se houver conteúdo legado de fato.
+        // Linhas antigas nasceram com modo='documento' por default e ficavam em branco.
+        setModo(data.modo === 'documento' && data.documento_json ? 'documento' : 'pagina')
       } else {
         setWorkspace(null)
-        setModo('documento')
+        setModo('pagina')
       }
     })()
-  }, [open, aba, taskId])
+    return () => {
+      cancel = true
+    }
+  }, [open, taskId])
 
   async function trocarModo(novoModo) {
     setModo(novoModo)
@@ -71,165 +87,147 @@ export default function TaskDrawer({
       )
   }
 
+  function handleSaved(t) {
+    if (t?._deleted) {
+      onSaved?.(t)
+      onClose?.()
+      return
+    }
+    setCurrentTask(t)
+    onSaved?.(t)
+  }
+
   if (!open) return null
+
+  const temLegado = !!workspace?.documento_json
+  const modos = [
+    { v: 'pagina', l: 'Página' },
+    ...(temLegado ? [{ v: 'documento', l: 'Documento (antigo)' }] : []),
+  ]
 
   return (
     <div className="fixed inset-0 z-50 flex" onClick={onClose}>
-      {/* Backdrop */}
-      <div className="flex-1 bg-black/60 backdrop-blur-sm" />
+      {/* Backdrop — quando expandido, fica leve e estreito p/ manter a barra lateral visível */}
+      <div className={`flex-1 ${expanded ? 'bg-[#141B2E]/20' : 'bg-[#141B2E]/60 backdrop-blur-sm'}`} />
       {/* Drawer */}
       <aside
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[760px] bg-surface border-l border-border h-full flex flex-col shadow-2xl animate-[slideIn_0.2s_ease-out]"
+        className={[
+          'glass-strong rounded-none h-full flex flex-col shadow-2xl animate-[slideIn_0.2s_ease-out] transition-[width] duration-200',
+          expanded ? 'w-[calc(100vw-250px)] max-w-none' : 'w-full max-w-[820px]',
+        ].join(' ')}
+        style={{ '--trilho': expanded ? '1600px' : '100%' }}
       >
-        {/* Header */}
-        <div className="px-5 py-4 border-b border-border flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h3 className="font-display font-bold text-[15px] truncate">
-              {isEdit ? task.titulo || 'Editar task' : 'Nova task'}
-            </h3>
-            {isEdit && (
-              <div className="label-uppercase mt-0.5">
-                {task.status} · {task.prioridade}
-              </div>
-            )}
+        {/* Top bar minimal */}
+        <div className="px-5 py-3 border-b flex items-center justify-between gap-3 shrink-0" style={{ borderColor: '#E3E9F3' }}>
+          <span className="label-uppercase">{isEdit ? 'Tarefa' : 'Nova tarefa'}</span>
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => setExpanded((v) => !v)}
+              className="text-gray hover:text-text-primary p-1.5 rounded hover:bg-surface-2"
+              aria-label={expanded ? 'Recolher' : 'Expandir'}
+              title={expanded ? 'Recolher' : 'Expandir para a janela'}
+            >
+              {expanded ? (
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 9L4 4M9 9V5M9 9H5M15 9l5-5M15 9V5M15 9h4M9 15l-5 5M9 15v4M9 15H5M15 15l5 5M15 15v4M15 15h4" /></svg>
+              ) : (
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 3h6v6M21 3l-7 7M9 21H3v-6M3 21l7-7" /></svg>
+              )}
+            </button>
+            <button
+              onClick={onClose}
+              className="text-gray hover:text-text-primary p-1.5 rounded hover:bg-surface-2"
+              aria-label="Fechar"
+            >
+              <IconX width={18} height={18} />
+            </button>
           </div>
-          <button
-            onClick={onClose}
-            className="text-gray hover:text-white p-1.5 rounded hover:bg-surface-2"
-            aria-label="Fechar"
-          >
-            <IconX width={18} height={18} />
-          </button>
         </div>
 
-        {/* Tabs */}
-        <div className="px-5 pt-3 border-b border-border flex gap-1">
-          <TabBtn label="Detalhes" active={aba === 'detalhes'} onClick={() => setAba('detalhes')} />
-          <TabBtn
-            label="Área de trabalho"
-            active={aba === 'workspace'}
-            onClick={() => setAba('workspace')}
-            disabled={!isEdit}
-            title={!isEdit ? 'Salve a task primeiro' : undefined}
-          />
-          <TabBtn
-            label="💬 Comentários"
-            active={aba === 'comentarios'}
-            onClick={() => setAba('comentarios')}
-            disabled={!isEdit}
-            title={!isEdit ? 'Salve a task primeiro' : undefined}
-          />
-        </div>
-
-        {/* Conteúdo */}
-        <div className="flex-1 overflow-hidden flex flex-col">
-          {aba === 'detalhes' ? (
-            <div className="p-5 overflow-y-auto">
-              <TaskFormDetalhes
-                task={task}
-                projetoId={projetoId}
-                sprints={sprints}
-                initialStatus={initialStatus}
-                onSaved={(t) => {
-                  onSaved?.(t)
-                }}
-                onDeleted={(t) => {
-                  onSaved?.(t)
-                  onClose?.()
-                }}
-                onRequestClose={onClose}
-              />
-            </div>
-          ) : aba === 'comentarios' ? (
-            <div className="p-5 overflow-y-auto flex-1">
-              <ComentarioThread entidadeTipo="task" entidadeId={taskId} />
-            </div>
-          ) : (
-            <WorkspaceArea
-              taskId={taskId}
-              workspace={workspace}
-              modo={modo}
-              onChangeModo={trocarModo}
-              loading={loadingWs}
+        {/* Página única, rolável */}
+        <div className="flex-1 overflow-y-auto">
+          {/* Propriedades */}
+          <div className="px-6 pt-6 pb-2 trilho-pagina">
+            <TaskPropriedades
+              task={currentTask}
+              projetoId={projetoId}
+              sprints={sprints}
+              initialStatus={initialStatus}
+              onSaved={handleSaved}
+              onDeleted={handleSaved}
             />
+          </div>
+
+          {isEdit ? (
+            <>
+              {/* Corpo (editor). O seletor de modo só aparece quando há documento legado. */}
+              <div className="border-t mt-2" style={{ borderColor: '#E3E9F3' }}>
+                {modos.length > 1 && (
+                  <div className="px-6 pt-3 trilho-pagina flex items-center gap-1">
+                    {modos.map((m) => (
+                      <button
+                        key={m.v}
+                        onClick={() => trocarModo(m.v)}
+                        className={[
+                          'text-[12px] px-3 py-1.5 rounded-pill transition-colors',
+                          modo === m.v
+                            ? 'bg-blue text-white'
+                            : 'glass-chip text-gray hover:text-text-primary',
+                        ].join(' ')}
+                      >
+                        {m.l}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {loadingWs ? (
+                  <div className="p-6 text-sm text-gray trilho-pagina">Carregando…</div>
+                ) : modo === 'documento' ? (
+                  <div className="trilho-pagina py-2">
+                    <DocumentoEditor
+                      taskId={taskId}
+                      initialContent={workspace?.documento_json ?? null}
+                    />
+                  </div>
+                ) : (
+                  <Suspense
+                    fallback={
+                      <div className="p-6 text-sm text-gray trilho-pagina">
+                        Carregando editor…
+                      </div>
+                    }
+                  >
+                    <div className="trilho-pagina">
+                      <TaskPageEditor
+                        key={taskId}
+                        taskId={taskId}
+                        initialContent={workspace?.pagina_json ?? null}
+                      />
+                    </div>
+                  </Suspense>
+                )}
+              </div>
+
+              {/* Anexos + Links */}
+              <div className="border-t px-6 py-4 trilho-pagina grid grid-cols-2 gap-4" style={{ borderColor: '#E3E9F3' }}>
+                <TaskAnexos taskId={taskId} />
+                <TaskLinks taskId={taskId} />
+              </div>
+
+              {/* Comentários */}
+              <div className="border-t px-6 py-4 trilho-pagina" style={{ borderColor: '#E3E9F3' }}>
+                <h4 className="label-uppercase mb-3">Comentários</h4>
+                <ComentarioThread entidadeTipo="task" entidadeId={taskId} />
+              </div>
+            </>
+          ) : (
+            <div className="px-6 pb-8 trilho-pagina text-[13px] text-gray">
+              Crie a tarefa para abrir a página de trabalho (corpo, anexos e comentários).
+            </div>
           )}
         </div>
-
-        {/* slideIn definido globalmente em index.css */}
       </aside>
-    </div>
-  )
-}
-
-function TabBtn({ label, active, onClick, disabled, title }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      title={title}
-      className={[
-        'px-4 py-2 text-[13px] font-medium border-b-2 transition-colors -mb-px',
-        disabled
-          ? 'text-gray/40 cursor-not-allowed border-transparent'
-          : active
-          ? 'text-white border-blue'
-          : 'text-gray border-transparent hover:text-white',
-      ].join(' ')}
-    >
-      {label}
-    </button>
-  )
-}
-
-function WorkspaceArea({ taskId, workspace, modo, onChangeModo, loading }) {
-  return (
-    <div className="flex-1 flex flex-col overflow-hidden">
-      {/* Toolbar de modos */}
-      <div className="px-5 py-2 border-b border-border flex items-center gap-1 bg-surface-2/40">
-        {[
-          { v: 'documento', l: 'Documento' },
-          { v: 'mapa_mental', l: 'Mapa mental' },
-          { v: 'checklist', l: 'Checklist' },
-        ].map((m) => (
-          <button
-            key={m.v}
-            onClick={() => onChangeModo(m.v)}
-            className={[
-              'text-[12px] px-3 py-1.5 rounded border transition-colors',
-              modo === m.v
-                ? 'bg-blue text-white border-blue'
-                : 'bg-surface border-border text-gray hover:text-white',
-            ].join(' ')}
-          >
-            {m.l}
-          </button>
-        ))}
-      </div>
-
-      {/* Área principal */}
-      <div className="flex-1 overflow-hidden">
-        {loading ? (
-          <div className="p-5 text-sm text-gray">Carregando área de trabalho…</div>
-        ) : modo === 'documento' ? (
-          <DocumentoEditor taskId={taskId} initialContent={workspace?.documento_json ?? null} />
-        ) : modo === 'mapa_mental' ? (
-          <div className="p-5 text-sm text-gray">
-            Mapa mental em breve — o esqueleto já está no plano.
-          </div>
-        ) : (
-          <div className="p-5 text-sm text-gray">
-            Checklist em breve — o esqueleto já está no plano.
-          </div>
-        )}
-      </div>
-
-      {/* Rodapé: anexos + links */}
-      <div className="border-t border-border grid grid-cols-2 gap-4 p-4 bg-surface-2/40 max-h-[220px] overflow-y-auto">
-        <TaskAnexos taskId={taskId} />
-        <TaskLinks taskId={taskId} />
-      </div>
     </div>
   )
 }

@@ -8,6 +8,7 @@
  */
 
 import { useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase'
 
 export default function MetaOAuthCallback() {
   const [status,  setStatus]  = useState('Autorizando…')
@@ -27,32 +28,27 @@ export default function MetaOAuthCallback() {
       if (code && verifier) {
         setStatus('Trocando código por token…')
 
-        const igAppId     = import.meta.env.VITE_META_IG_APP_ID
         const redirectUri = `${window.location.origin}/oauth/meta`
 
-        const body = new URLSearchParams({
-          client_id:     igAppId,
-          code,
-          grant_type:    'authorization_code',
-          redirect_uri:  redirectUri,
-          code_verifier: verifier,
+        // Troca server-side (api.instagram.com não permite CORS no navegador)
+        const { data, error } = await supabase.functions.invoke('instagram-oauth-exchange', {
+          body: { code, redirect_uri: redirectUri, code_verifier: verifier },
         })
+        if (error) {
+          let msg = error.message
+          try { const j = await error.context?.json?.(); if (j?.error) msg = j.error } catch { /* noop */ }
+          throw new Error(msg)
+        }
+        if (data?.error) throw new Error(data.error)
 
-        const res  = await fetch('https://api.instagram.com/oauth/access_token', {
-          method:  'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body:    body.toString(),
-        })
-        const data = await res.json()
-
-        if (data.access_token) {
+        if (data?.access_token) {
           setStatus('✅ Autorizado! Fechando…')
           notify({ type: 'META_OAUTH_TOKEN', token: data.access_token })
           window.close()
           return
         }
 
-        throw new Error(data.error_message ?? data.error_description ?? JSON.stringify(data))
+        throw new Error('Resposta inesperada do servidor. Feche e tente novamente.')
       }
 
       // Fallback: fluxo hash (implicit)

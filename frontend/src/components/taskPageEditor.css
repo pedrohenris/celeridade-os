@@ -1,0 +1,64 @@
+/* Força o BlockNote no tema claro do Celeridade OS, independente do que o
+   navegador/Mantine detectarem (corrige fundo escuro quando o SO está em dark).
+   O fundo do editor vem de `--mantine-color-body` aplicado em `.bn-mantine`,
+   por isso o override precisa mirar ESSE elemento/variável. Escopo: só este editor. */
+.task-page-editor .bn-mantine,
+.task-page-editor .bn-mantine[data-mantine-color-scheme="dark"],
+.task-page-editor .bn-mantine[data-mantine-color-scheme="light"] {
+  --mantine-color-scheme: light !important;
+  --mantine-color-body: #FFFFFF !important;
+  --mantine-color-text: #11121A !important;
+  --bn-colors-editor-background: #FFFFFF !important;
+  --bn-colors-editor-text: #11121A !important;
+  --bn-colors-menu-background: #FFFFFF !important;
+  --bn-colors-menu-text: #11121A !important;
+  --bn-colors-tooltip-background: #FFFFFF !important;
+  --bn-colors-tooltip-text: #11121A !important;
+  --bn-colors-hovered-background: #F1F3F5 !important;
+  --bn-colors-hovered-text: #11121A !important;
+  --bn-colors-selected-background: #E6F1FB !important;
+  --bn-colors-selected-text: #11121A !important;
+  --bn-colors-disabled-background: #F8FAFC !important;
+  --bn-colors-disabled-text: #9AA0A6 !important;
+  --bn-colors-side-menu: #9AA0A6 !important;
+  --bn-colors-border: #E5E7EB !important;
+  color-scheme: light !important;
+}
+
+/* Reforço direto no fundo dos contêineres do editor */
+.task-page-editor,
+.task-page-editor .bn-mantine,
+.task-page-editor .bn-container,
+.task-page-editor .bn-editor,
+.task-page-editor .ProseMirror {
+  background-color: #FFFFFF !important;
+}
+
+/* ── Largura de leitura ───────────────────────────────────────────────────
+   O BlockNote fixa `padding-inline: 54px` no `.bn-editor` e não limita a
+   largura. Em drawer largo isso deixa a linha comprida demais e o texto
+   quase colado na borda. Aqui a margem vira uma variável única e o conteúdo
+   ganha teto de largura, como no Notion.
+
+   Para ajustar, mexa SÓ nestes dois valores — todo o resto (cabeçalho,
+   centralização, quebra em tela estreita) acompanha sozinho. */
+.task-page-editor {
+  /* 54px é o gutter onde o BlockNote desenha o ⠿ e o + de cada bloco.
+     Abaixo disso as alças ficam cortadas — é o piso, não uma escolha. */
+  --pagina-margem: 54px;
+}
+
+.task-page-editor .bn-editor {
+  padding-inline: var(--pagina-margem) !important;
+}
+
+/* Cabeçalho ("Digite /" + status de salvamento) alinhado com o texto, não
+   com a borda do painel — senão a dica fica flutuando à esquerda do conteúdo. */
+.task-page-editor .pagina-topo {
+  padding-inline: var(--pagina-margem);
+}
+
+/* Em tela estreita a margem grande come o espaço útil de escrita. */
+@media (max-width: 760px) {
+  .task-page-editor { --pagina-margem: 22px; }
+}

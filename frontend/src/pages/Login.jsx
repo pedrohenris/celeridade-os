@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { useNavigate, Navigate } from 'react-router-dom'
+import { useNavigate, Navigate, Link } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth.jsx'
 
-const LOGO_CELERIDADE = 'https://magenta-panther-881806.hostingersite.com/hcgi/platform/api/files/pbc_1380797434/6tfyuqbiia81hob/logotipo_celeridade_jhek0afvbq.png'
-const LOGO_AISTART    = 'https://magenta-panther-881806.hostingersite.com/hcgi/platform/api/files/pbc_1380797434/zif407h0oz4u0tc/logo_i6vv2me98n.png'
+// Servidas pelo próprio app (public/) — antes vinham de um host externo que caiu (503).
+const LOGO_CELERIDADE = '/celeridade-logo.png'
+const LOGO_AISTART    = '/aistart.png'
 
 export default function Login() {
   const { signIn, user } = useAuth()
@@ -28,16 +29,17 @@ export default function Login() {
   return (
     <div style={{
       minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
-      backgroundColor: '#F1F5F9', padding: 24,
+      padding: 24,
       fontFamily: 'Inter, sans-serif',
-      background: 'linear-gradient(135deg, #EFF6FF 0%, #F5F3FF 50%, #F0FDFA 100%)',
+
     }}>
       {/* Card principal */}
       <div style={{
-        backgroundColor: '#FFFFFF', borderRadius: 16, padding: 40,
+        backgroundColor: '#F4F6FA', borderRadius: 24, padding: 40,
+        backdropFilter: 'var(--glass-blur-forte)', WebkitBackdropFilter: 'var(--glass-blur-forte)',
         width: '100%', maxWidth: 420,
-        boxShadow: '0 4px 24px rgba(0,0,0,0.08), 0 1px 4px rgba(0,0,0,0.04)',
-        border: '1px solid #E8E9F2',
+        boxShadow: 'var(--glass-shadow)',
+        border: '1px solid #E3E9F3',
       }}>
 
         {/* Logos */}
@@ -75,12 +77,12 @@ export default function Login() {
               onChange={e => setEmail(e.target.value)}
               style={{
                 width: '100%', padding: '10px 14px', boxSizing: 'border-box',
-                border: '2px solid #E8E9F2', borderRadius: 8,
+                border: '2px solid #E3E9F3', borderRadius: 12, backgroundColor: '#F4F6FA',
                 fontSize: 14, color: '#11121A', outline: 'none',
                 fontFamily: 'Inter, sans-serif', transition: 'border-color 0.15s',
               }}
               onFocus={e => e.target.style.borderColor = '#2222FF'}
-              onBlur={e => e.target.style.borderColor = '#E8E9F2'}
+              onBlur={e => e.target.style.borderColor = '#E3E9F3'}
             />
           </div>
 
@@ -98,12 +100,12 @@ export default function Login() {
               onChange={e => setPassword(e.target.value)}
               style={{
                 width: '100%', padding: '10px 14px', boxSizing: 'border-box',
-                border: '2px solid #E8E9F2', borderRadius: 8,
+                border: '2px solid #E3E9F3', borderRadius: 12, backgroundColor: '#F4F6FA',
                 fontSize: 14, color: '#11121A', outline: 'none',
                 fontFamily: 'Inter, sans-serif', transition: 'border-color 0.15s',
               }}
               onFocus={e => e.target.style.borderColor = '#2222FF'}
-              onBlur={e => e.target.style.borderColor = '#E8E9F2'}
+              onBlur={e => e.target.style.borderColor = '#E3E9F3'}
             />
           </div>
 
@@ -136,12 +138,25 @@ export default function Login() {
           </button>
         </form>
 
-        <p style={{ marginTop: 24, textAlign: 'center', fontSize: 12, color: '#94A3B8' }}>
+        {/* Quem foi cadastrado pelo admin chega aqui sem senha nenhuma. */}
+        <p style={{ marginTop: 20, textAlign: 'center', fontSize: 13, color: '#72758A' }}>
+          Primeira vez aqui?{' '}
+          <Link
+            to="/primeiro-acesso"
+            style={{ color: '#2222FF', fontWeight: 600, textDecoration: 'none' }}
+            onMouseEnter={e => e.currentTarget.style.textDecoration = 'underline'}
+            onMouseLeave={e => e.currentTarget.style.textDecoration = 'none'}
+          >
+            Criar minha senha
+          </Link>
+        </p>
+
+        <p style={{ marginTop: 14, textAlign: 'center', fontSize: 12, color: '#94A3B8' }}>
           Problemas para acessar? Fale com o administrador.
         </p>
 
         {/* Footer */}
-        <div style={{ marginTop: 24, paddingTop: 20, borderTop: '1px solid #F1F5F9', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+        <div style={{ marginTop: 24, paddingTop: 20, borderTop: '1px solid #E3E9F3', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
           <span style={{ fontSize: 11, color: '#CBD5E1' }}>powered by</span>
           <img src={LOGO_AISTART} alt="AI Start" style={{ height: 14, opacity: 0.5, objectFit: 'contain' }} onError={e => e.target.style.display = 'none'} />
         </div>

@@ -1,21 +1,28 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { patchDeStatus } from '../lib/statusTarefa.js'
 import { Link, useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth.jsx'
 import { fmtDataCurta as fmtData } from '../lib/formatters'
+import { registrarProjetoVisitado } from '../lib/pins'
 import KanbanBoard from '../components/KanbanBoard.jsx'
 import TaskDrawer from '../components/TaskDrawer.jsx'
 import SprintModal from '../components/SprintModal.jsx'
 import ProjetoModal from '../components/ProjetoModal.jsx'
 import EquipeProjeto from '../components/EquipeProjeto.jsx'
-import { IconPlus } from '../components/Icons.jsx'
+import Dropdown from '../components/Dropdown.jsx'
+import {
+  IconPlus, IconDashboard, IconTarefas, IconFinance, IconRanking,
+  IconCalendar, IconRoadmap, IconCRM, IconDoc, IconBoard,
+} from '../components/Icons.jsx'
 
 // Lazy load das abas pesadas (Financeiro / Miro Board)
 const OrcamentoView         = lazy(() => import('../components/financeiroProjeto/OrcamentoView.jsx'))
 const CotacoesComparador    = lazy(() => import('../components/financeiroProjeto/CotacoesComparador.jsx'))
 const CronogramaPagamentos  = lazy(() => import('../components/financeiroProjeto/CronogramaPagamentos.jsx'))
-const MiroBoardCanvas       = lazy(() => import('../components/miroBoard/MiroBoardCanvas.jsx'))
+const ExcalidrawBoard       = lazy(() => import('../components/miroBoard/ExcalidrawBoard.jsx'))
 const RoadmapTimeline       = lazy(() => import('../components/roadmap/RoadmapTimeline.jsx'))
+const ProjetoPageEditor     = lazy(() => import('../components/ProjetoPageEditor.jsx'))
 
 const statusBadge = {
   ativo: 'bg-green/15 text-green',
@@ -31,21 +38,25 @@ const sprintStatusLabel = {
 }
 
 const sprintStatusBadge = {
-  planejada: 'bg-white/10 text-gray',
+  planejada: 'bg-surface-2 text-gray',
   em_andamento: 'bg-blue/15 text-blue-light',
   concluida: 'bg-green/15 text-green',
 }
 
 const ABAS = [
-  { key: 'visao',      label: 'Visão geral', emoji: '📋' },
-  { key: 'tasks',      label: 'Tarefas',     emoji: '✅' },
-  { key: 'financeiro', label: 'Financeiro',  emoji: '💰' },
-  { key: 'cotacoes',   label: 'Cotações',    emoji: '📊' },
-  { key: 'pagamentos', label: 'Pagamentos',  emoji: '📅' },
-  { key: 'roadmap',    label: 'Roadmap',     emoji: '🗺️' },
-  { key: 'equipe',     label: 'Equipe',      emoji: '👥' },
-  { key: 'miro',       label: 'Celeridade Board',  emoji: '🎨' },
+  { key: 'visao',      label: 'Visão geral',      Icon: IconDashboard },
+  { key: 'tasks',      label: 'Tarefas',          Icon: IconTarefas },
+  { key: 'financeiro', label: 'Financeiro',       Icon: IconFinance },
+  { key: 'cotacoes',   label: 'Cotações',         Icon: IconRanking },
+  { key: 'pagamentos', label: 'Pagamentos',       Icon: IconCalendar },
+  { key: 'roadmap',    label: 'Roadmap',          Icon: IconRoadmap },
+  { key: 'equipe',     label: 'Equipe',           Icon: IconCRM },
+  { key: 'documento',  label: 'Documento',        Icon: IconDoc },
+  { key: 'notas',      label: 'Notas',            Icon: IconDoc },
+  { key: 'miro',       label: 'Celeridade Board', Icon: IconBoard },
 ]
+
+const NotasDoProjeto = lazy(() => import('../components/notas/NotasDoProjeto.jsx'))
 
 function TabLoader() {
   return <div className="card p-10 text-center text-gray text-sm">Carregando…</div>
@@ -54,7 +65,7 @@ function TabLoader() {
 export default function ProjetoDetalhe() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { isAdmin } = useAuth()
+  const { isAdmin, user } = useAuth()
 
   const [projeto, setProjeto] = useState(null)
   const [sprints, setSprints] = useState([])
@@ -69,6 +80,26 @@ export default function ProjetoDetalhe() {
   const [taskModal, setTaskModal] = useState({ open: false, task: null, initialStatus: null })
   const [sprintModal, setSprintModal] = useState({ open: false, sprint: null })
   const [projetoModal, setProjetoModal] = useState(false)
+
+  // Abas: NULL = todas (projetos antigos). Só o supervisor (criador) ou admin gerencia.
+  const enabledKeys = Array.isArray(projeto?.abas) ? projeto.abas : ABAS.map((a) => a.key)
+  const podeGerenciarAbas = isAdmin || projeto?.criado_por === user?.id
+  const abasVisiveis = ABAS.filter((a) => a.key === 'visao' || enabledKeys.includes(a.key))
+  const abasAddaveis = ABAS.filter((a) => a.key !== 'visao' && !enabledKeys.includes(a.key))
+
+  async function salvarAbas(novas) {
+    setProjeto((p) => ({ ...p, abas: novas }))
+    const { error } = await supabase.from('projetos').update({ abas: novas }).eq('id', id)
+    if (error) loadTudo()
+  }
+  function removerAba(key) {
+    if (key === 'visao') return
+    salvarAbas(enabledKeys.filter((k) => k !== key))
+    if (aba === key) setAba('visao')
+  }
+  function adicionarAba(key) {
+    salvarAbas(ABAS.map((a) => a.key).filter((k) => enabledKeys.includes(k) || k === key))
+  }
 
   useEffect(() => {
     loadTudo()
@@ -89,6 +120,7 @@ export default function ProjetoDetalhe() {
       if (tasksQ.error) throw tasksQ.error
 
       setProjeto(projQ.data)
+      registrarProjetoVisitado(projQ.data)   // alimenta "projetos recentes" no Dashboard
       setSprints(sprintsQ.data ?? [])
       setTasks(tasksQ.data ?? [])
     } catch (e) {
@@ -107,7 +139,7 @@ export default function ProjetoDetalhe() {
 
   async function handleMoveTask(task, novoStatus) {
     setTasks((prev) => prev.map((t) => (t.id === task.id ? { ...t, status: novoStatus } : t)))
-    const { error } = await supabase.from('tasks').update({ status: novoStatus }).eq('id', task.id)
+    const { error } = await supabase.from('tasks').update(patchDeStatus(novoStatus, task.status)).eq('id', task.id)
     if (error) { console.error(error); loadTudo() }
   }
 
@@ -182,7 +214,7 @@ export default function ProjetoDetalhe() {
             <div className="label-uppercase">{projeto.cliente || 'Sem cliente'}</div>
             <h2 className="font-display font-bold text-2xl mt-1">{projeto.nome}</h2>
             <div className="flex items-center gap-4 mt-2 text-[12px] text-gray flex-wrap">
-              <span className={`badge ${statusBadge[projeto.status] ?? 'bg-white/10'}`}>{projeto.status}</span>
+              <span className={`badge ${statusBadge[projeto.status] ?? 'bg-surface-2 text-gray'}`}>{projeto.status}</span>
               <span><span className="label-uppercase mr-1">Início</span>{fmtData(projeto.data_inicio)}</span>
               <span><span className="label-uppercase mr-1">Fim</span>{fmtData(projeto.data_fim)}</span>
               <span><span className="label-uppercase mr-1">Progresso</span><span className="text-white font-bold">{progressoPct}%</span></span>
@@ -212,22 +244,50 @@ export default function ProjetoDetalhe() {
       </div>
 
       {/* Tab nav */}
-      <div className="flex gap-1.5 p-1.5 rounded-card bg-surface-2 border border-border overflow-x-auto">
-        {ABAS.map((a) => (
-          <button
-            key={a.key}
-            onClick={() => setAba(a.key)}
-            className={[
-              'px-4 py-2 rounded-input text-[13px] font-semibold transition-all whitespace-nowrap',
-              aba === a.key
-                ? 'bg-surface text-blue shadow-card'
-                : 'text-gray hover:text-white',
-            ].join(' ')}
-          >
-            <span className="mr-1.5">{a.emoji}</span>
-            {a.label}
-          </button>
+      <div className="glass-chip flex gap-1.5 p-1.5 overflow-x-auto items-center">
+        {abasVisiveis.map((a) => (
+          <div key={a.key} className="relative group shrink-0">
+            <button
+              onClick={() => setAba(a.key)}
+              className={[
+                'inline-flex items-center gap-1.5 px-4 py-2 rounded-input text-[13px] font-semibold transition-all whitespace-nowrap',
+                aba === a.key ? 'bg-blue text-white shadow-card' : 'text-gray hover:text-white',
+              ].join(' ')}
+            >
+              <a.Icon width={15} height={15} />
+              {a.label}
+            </button>
+            {podeGerenciarAbas && a.key !== 'visao' && (
+              <button
+                onClick={(e) => { e.stopPropagation(); removerAba(a.key) }}
+                title="Remover aba"
+                className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red text-white text-[10px] leading-none items-center justify-center hidden group-hover:flex"
+              >×</button>
+            )}
+          </div>
         ))}
+        {podeGerenciarAbas && abasAddaveis.length > 0 && (
+          <div className="shrink-0">
+            <Dropdown
+              title="Adicionar aba"
+              alinhar="left"
+              largura={190}
+              className="px-3 py-2 rounded-input text-[16px] font-bold text-blue hover:bg-blue/10 leading-none"
+              painelClassName="glass-strong rounded-card shadow-card p-1"
+              gatilho="+"
+            >
+              {({ fechar }) => abasAddaveis.map((a) => (
+                <button
+                  key={a.key}
+                  onClick={() => { fechar(); adicionarAba(a.key) }}
+                  className="w-full text-left px-3 py-2 rounded-input text-[13px] text-gray hover:bg-surface-2 hover:text-white flex items-center gap-2"
+                >
+                  <a.Icon width={15} height={15} />{a.label}
+                </button>
+              ))}
+            </Dropdown>
+          </div>
+        )}
       </div>
 
       {/* Conteúdo por aba */}
@@ -282,9 +342,21 @@ export default function ProjetoDetalhe() {
         <EquipeProjeto projetoId={id} />
       )}
 
+      {aba === 'documento' && (
+        <Suspense fallback={<TabLoader />}>
+          <ProjetoPageEditor projetoId={id} initialContent={projeto.pagina_json} />
+        </Suspense>
+      )}
+
+      {aba === 'notas' && (
+        <Suspense fallback={<TabLoader />}>
+          <NotasDoProjeto projetoId={id} />
+        </Suspense>
+      )}
+
       {aba === 'miro' && (
         <Suspense fallback={<TabLoader />}>
-          <MiroBoardCanvas projetoId={id} />
+          <ExcalidrawBoard projetoId={id} />
         </Suspense>
       )}
 
@@ -325,7 +397,7 @@ function VisaoGeral({ projeto, tasks, sprints, progressoPct, concluidas }) {
             {concluidas} de {tasks.length} tasks · <span className="text-white">{progressoPct}%</span>
           </div>
         </div>
-        <div className="h-2 rounded-pill bg-surface-2 overflow-hidden">
+        <div className="h-2 rounded-pill overflow-hidden" style={{ background: '#F4F6FA' }}>
           <div className="h-full bg-blue transition-all" style={{ width: `${progressoPct}%` }} />
         </div>
       </div>
@@ -347,9 +419,17 @@ function VisaoGeral({ projeto, tasks, sprints, progressoPct, concluidas }) {
   )
 }
 
+// Tint de vidro por semântica da métrica (verde = concluído/ok · âmbar = em curso)
+const MINI_TINT = {
+  'text-blue': 'glass-azul',
+  'text-green': 'glass-verde',
+  'text-yellow': 'glass-ambar',
+  'text-purple': 'glass-roxo',
+}
+
 function Mini({ label, valor, cor }) {
   return (
-    <div className="card p-3">
+    <div className={`card hover-lift p-3 ${MINI_TINT[cor] ?? ''}`}>
       <div className="label-uppercase">{label}</div>
       <div className={`font-display font-bold text-2xl mt-1 ${cor}`}>{valor}</div>
     </div>
@@ -384,7 +464,7 @@ function TasksTab({ tasks, tasksFiltradas, sprints, sprintAtiva, setSprintAtiva,
                   key={s.id}
                   onClick={() => setSprintAtiva(s.id)}
                   className={['card p-3 text-left transition-colors',
-                    sprintAtiva === s.id ? 'border-blue/60' : 'hover:border-blue/40'].join(' ')}
+                    sprintAtiva === s.id ? 'glass-azul' : 'hover-lift'].join(' ')}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="font-display font-bold text-[13px] truncate">{s.nome}</div>
@@ -433,7 +513,7 @@ function SprintPill({ label, count, active, onClick, muted }) {
     <button
       onClick={onClick}
       className={['card p-3 text-left transition-colors',
-        active ? 'border-blue/60' : 'hover:border-blue/40',
+        active ? 'glass-azul' : 'hover-lift',
         muted ? 'opacity-80' : ''].join(' ')}
     >
       <div className="font-display font-bold text-[13px]">{label}</div>

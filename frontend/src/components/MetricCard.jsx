@@ -8,13 +8,8 @@ export default function MetricCard({
   positive = true,
   hint,
 }) {
-  const accentBar = {
-    blue: 'bg-blue',
-    yellow: 'bg-yellow',
-    green: 'bg-green',
-    red: 'bg-red',
-  }[accent]
-
+  // Painel sempre neutro. A diferenciação vem do VALOR em cor SÓLIDA
+  // (verde = dinheiro entrando · vermelho = saída · âmbar = atenção).
   // yellow usa amber-700 (#B45309) para garantir contraste AA no fundo branco
   const valueColor = {
     blue: 'text-blue',
@@ -26,9 +21,7 @@ export default function MetricCard({
   const valueStyle = accent === 'yellow' ? { color: '#B45309' } : {}
 
   return (
-    <div className="card relative overflow-hidden p-5">
-      {/* linha de acento no topo */}
-      <div className={`absolute top-0 left-0 right-0 h-0.5 ${accentBar}`} />
+    <div className="card hover-lift relative overflow-hidden p-5">
 
       <div className="flex items-start justify-between">
         <div className="label-uppercase">{label}</div>

@@ -5,12 +5,13 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { IconCRM, IconTarefas, IconProjects, IconProspect, IconMarketing, IconContexto, IconSearch } from './Icons.jsx'
 
 const MODULES = [
   {
     key: 'leads',
     label: 'Leads',
-    icon: '🎯',
+    Icon: IconCRM,
     color: '#2222FF',
     query: async (q) => {
       const { data } = await supabase.from('leads').select('id, nome, empresa, status')
@@ -26,7 +27,7 @@ const MODULES = [
   {
     key: 'tasks',
     label: 'Tarefas',
-    icon: '✅',
+    Icon: IconTarefas,
     color: '#19C37D',
     query: async (q) => {
       const { data } = await supabase.from('tasks').select('id, titulo, status, tipo')
@@ -41,7 +42,7 @@ const MODULES = [
   {
     key: 'projetos',
     label: 'Projetos',
-    icon: '📁',
+    Icon: IconProjects,
     color: '#7C3CFF',
     query: async (q) => {
       const { data } = await supabase.from('projetos').select('id, nome, cliente, status')
@@ -56,7 +57,7 @@ const MODULES = [
   {
     key: 'prospects',
     label: 'Prospecção',
-    icon: '📋',
+    Icon: IconProspect,
     color: '#FFD000',
     query: async (q) => {
       const { data } = await supabase.from('prospects').select('id, nome, empresa, segmento')
@@ -71,7 +72,7 @@ const MODULES = [
   {
     key: 'conteudos',
     label: 'Conteúdos',
-    icon: '📣',
+    Icon: IconMarketing,
     color: '#14B8A6',
     query: async (q) => {
       const { data } = await supabase.from('conteudos').select('id, titulo, canal, status')
@@ -86,7 +87,7 @@ const MODULES = [
   {
     key: 'memoria',
     label: 'Memória',
-    icon: '🧠',
+    Icon: IconContexto,
     color: '#FF4D6D',
     query: async (q) => {
       const { data } = await supabase.from('eventos').select('id, titulo, tipo')
@@ -152,15 +153,15 @@ export default function GlobalSearch({ open, onClose }) {
   return (
     <div
       className="fixed inset-0 z-[200] flex items-start justify-center pt-[12vh] px-4"
-      style={{ background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)' }}
+      style={{ background: 'rgba(20,27,46,0.50)', backdropFilter: 'blur(4px)' }}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl bg-white rounded-2xl shadow-2xl overflow-hidden border border-border"
+        className="w-full max-w-2xl glass-strong rounded-2xl overflow-hidden"
         onClick={e => e.stopPropagation()}
       >
         {/* Input */}
-        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-border">
+        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[#E3E9F3]">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
             <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
           </svg>
@@ -176,14 +177,14 @@ export default function GlobalSearch({ open, onClose }) {
           {loading && (
             <div className="w-4 h-4 rounded-full border-2 border-blue border-t-transparent animate-spin" />
           )}
-          <kbd className="text-[11px] px-2 py-0.5 rounded border border-border text-gray">Esc</kbd>
+          <kbd className="text-[11px] px-2 py-0.5 rounded border border-[#E3E9F3] bg-[#F4F6FA] text-gray">Esc</kbd>
         </div>
 
         {/* Resultados */}
         <div className="max-h-[60vh] overflow-y-auto">
           {query.trim() === '' ? (
             <div className="py-12 text-center text-gray text-[13px]">
-              <div className="text-3xl mb-3">🔍</div>
+              <div className="flex justify-center mb-3 text-gray/40"><IconSearch width={30} height={30} /></div>
               <div>Digite para buscar em todos os módulos</div>
               <div className="text-[11px] mt-2 text-gray/70">Leads · Tarefas · Projetos · Prospecção · Marketing · Memória</div>
             </div>
@@ -194,8 +195,11 @@ export default function GlobalSearch({ open, onClose }) {
           ) : (
             grouped.map(group => (
               <div key={group.key}>
-                <div className="px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-gray bg-surface-2 border-b border-border flex items-center gap-2">
-                  <span>{group.icon}</span>
+                <div
+                  className="px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-gray border-b border-[#E3E9F3] flex items-center gap-2"
+                  style={{ background: `linear-gradient(140deg, ${group.color}1F, rgba(255,255,255,0.20) 62%)` }}
+                >
+                  <span style={{ color: group.color }}><group.Icon width={13} height={13} /></span>
                   <span style={{ color: group.color }}>{group.label}</span>
                 </div>
                 {group.items.map((item, i) => {
@@ -206,14 +210,14 @@ export default function GlobalSearch({ open, onClose }) {
                       key={item.id}
                       onClick={() => go(item)}
                       className={[
-                        'w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors border-b border-border/50',
-                        isActive ? 'bg-blue/8' : 'hover:bg-surface-2',
+                        'w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors border-b border-[#E3E9F3]',
+                        isActive ? 'bg-blue/10' : 'hover:bg-[#EDF1F7]',
                       ].join(' ')}
                     >
                       <div
-                        className="w-7 h-7 rounded-lg flex items-center justify-center text-[14px] shrink-0"
-                        style={{ background: `${group.color}18` }}
-                      >{group.icon}</div>
+                        className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
+                        style={{ background: `${group.color}18`, color: group.color }}
+                      ><group.Icon width={15} height={15} /></div>
                       <div className="flex-1 min-w-0">
                         <div className="text-[13px] font-medium text-[#11121A] truncate" style={{ color: '#11121A', WebkitTextFillColor: '#11121A' }}>{item.title}</div>
                         {item.sub && <div className="text-[11px] text-gray truncate">{item.sub}</div>}
@@ -223,7 +227,7 @@ export default function GlobalSearch({ open, onClose }) {
                         style={{ background: `${group.color}18`, color: group.color }}
                       >{group.label}</div>
                       {isActive && (
-                        <kbd className="text-[10px] px-1.5 py-0.5 rounded border border-border text-gray ml-1">↵</kbd>
+                        <kbd className="text-[10px] px-1.5 py-0.5 rounded border border-[#E3E9F3] bg-[#F4F6FA] text-gray ml-1">↵</kbd>
                       )}
                     </button>
                   )
@@ -234,10 +238,10 @@ export default function GlobalSearch({ open, onClose }) {
         </div>
 
         {/* Footer */}
-        <div className="flex items-center gap-4 px-4 py-2 border-t border-border bg-surface-2 text-[10px] text-gray">
-          <span><kbd className="border border-border rounded px-1">↑↓</kbd> navegar</span>
-          <span><kbd className="border border-border rounded px-1">↵</kbd> abrir</span>
-          <span><kbd className="border border-border rounded px-1">Esc</kbd> fechar</span>
+        <div className="flex items-center gap-4 px-4 py-2 border-t border-[#E3E9F3] bg-[#F4F6FA] text-[10px] text-gray">
+          <span><kbd className="border border-[#E3E9F3] bg-[#F4F6FA] rounded px-1">↑↓</kbd> navegar</span>
+          <span><kbd className="border border-[#E3E9F3] bg-[#F4F6FA] rounded px-1">↵</kbd> abrir</span>
+          <span><kbd className="border border-[#E3E9F3] bg-[#F4F6FA] rounded px-1">Esc</kbd> fechar</span>
         </div>
       </div>
     </div>

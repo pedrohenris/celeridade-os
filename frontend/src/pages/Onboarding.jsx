@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import MetricCard from '../components/MetricCard.jsx'
+import OnboardingModal from '../components/OnboardingModal.jsx'
 import { toast } from '../lib/toast'
+import { hojeISO } from '../lib/datas'
 
 const STATUS_BADGE = {
   ativo:      'bg-blue/15 text-blue-light',
@@ -22,6 +24,17 @@ export default function Onboarding() {
   const [etapas, setEtapas] = useState([])
   const [loading, setLoading] = useState(true)
   const [expandido, setExpandido] = useState({})
+  const [editModal, setEditModal] = useState({ open: false, onboarding: null })
+
+  async function excluirOnboarding(o) {
+    if (!confirm(`Excluir o onboarding de "${o.cliente ?? 'cliente'}"? As etapas também serão removidas. O deal e o contrato não são afetados.`)) return
+    // remove etapas primeiro (seguro independente de cascade)
+    await supabase.from('onboarding_etapas').delete().eq('onboarding_id', o.id)
+    const { error } = await supabase.from('onboardings').delete().eq('id', o.id)
+    if (error) return toast.error(`Falha ao excluir: ${error.message}`)
+    toast.success('Onboarding excluído')
+    load()
+  }
 
   useEffect(() => { load() }, [])
 
@@ -67,9 +80,9 @@ export default function Onboarding() {
 
   async function toggleEtapa(etapa) {
     const novo = !etapa.concluido
-    setEtapas(prev => prev.map(e => e.id === etapa.id ? { ...e, concluido: novo, data_conclusao: novo ? new Date().toISOString().slice(0,10) : null } : e))
+    setEtapas(prev => prev.map(e => e.id === etapa.id ? { ...e, concluido: novo, data_conclusao: novo ? hojeISO() : null } : e))
     const { error } = await supabase.from('onboarding_etapas')
-      .update({ concluido: novo, data_conclusao: novo ? new Date().toISOString().slice(0,10) : null })
+      .update({ concluido: novo, data_conclusao: novo ? hojeISO() : null })
       .eq('id', etapa.id)
     if (error) toast.error('Falha ao atualizar etapa')
   }
@@ -93,24 +106,25 @@ export default function Onboarding() {
         <div className="card h-64 animate-pulse" />
       ) : enriquecidos.length === 0 ? (
         <div className="card p-12 text-center text-gray text-sm">
-          <div className="text-3xl mb-2">🚀</div>
+          <div className="flex justify-center mb-2 text-gray/50"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z" /><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z" /><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /></svg></div>
           Nenhum onboarding ainda. Eles são criados automaticamente ao fechar um deal como ganho.
         </div>
       ) : (
         <div className="space-y-3">
           {enriquecidos.map(o => {
             const aberto = expandido[o.id]
-            const barCor = o.concluido ? '#19C37D' : o.atrasado ? '#FF4D6D' : o.emRisco ? '#FFD000' : '#2222FF'
+            const barCor = o.concluido ? '#0FA968' : o.atrasado ? '#E9385C' : o.emRisco ? '#E08600' : '#2222FF'
+            const tint = o.concluido ? 'glass-verde' : o.atrasado ? 'glass-vermelho' : o.emRisco ? 'glass-ambar' : ''
             return (
-              <div key={o.id} className="card p-4" style={{ borderLeft: `3px solid ${barCor}` }}>
+              <div key={o.id} className={`card ${tint} hover-lift p-4`}>
                 <div className="flex items-center justify-between gap-3 flex-wrap">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <h3 className="font-display font-bold text-[15px]">{o.cliente ?? 'Cliente'}</h3>
-                      <span className={`badge text-[11px] ${STATUS_BADGE[o.status] ?? 'bg-white/10 text-gray'}`}>{o.status}</span>
-                      {o.atrasado && <span className="badge text-[11px] bg-red/15 text-red">⚠ Atrasado</span>}
-                      {o.emRisco && <span className="badge text-[11px] bg-yellow/15 text-yellow">⏰ Vence em {o.dias}d</span>}
-                      {o.concluido && <span className="badge text-[11px] bg-green/15 text-green">✓ Completo</span>}
+                      <span className={`badge text-[11px] ${STATUS_BADGE[o.status] ?? 'bg-surface-2 text-gray'}`}>{o.status}</span>
+                      {o.atrasado && <span className="badge text-[11px] bg-red/15 text-red inline-flex items-center gap-1"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" /></svg> Atrasado</span>}
+                      {o.emRisco && <span className="badge text-[11px] bg-yellow/15 text-yellow inline-flex items-center gap-1"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg> Vence em {o.dias}d</span>}
+                      {o.concluido && <span className="badge text-[11px] bg-green/15 text-green inline-flex items-center gap-1"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg> Completo</span>}
                     </div>
                     <div className="text-[11px] text-gray mt-1">
                       {o.feitas}/{o.total} etapas
@@ -128,6 +142,14 @@ export default function Onboarding() {
                         {aberto ? '− ocultar' : '+ etapas'}
                       </button>
                     )}
+                    <button onClick={() => setEditModal({ open: true, onboarding: o })}
+                      className="text-[11px] text-gray hover:text-blue">
+                      Editar
+                    </button>
+                    <button onClick={() => excluirOnboarding(o)}
+                      className="text-[11px] text-gray hover:text-red">
+                      Excluir
+                    </button>
                   </div>
                 </div>
 
@@ -164,6 +186,13 @@ export default function Onboarding() {
           })}
         </div>
       )}
+
+      <OnboardingModal
+        open={editModal.open}
+        onboarding={editModal.onboarding}
+        onClose={() => setEditModal({ open: false, onboarding: null })}
+        onSaved={load}
+      />
     </div>
   )
 }

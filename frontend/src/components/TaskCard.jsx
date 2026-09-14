@@ -1,17 +1,18 @@
 // Card de task no Kanban — drag-and-drop nativo HTML5
+import { hojeISO } from '../lib/datas'
 // Props: task, onClick (para editar), onDragStart
 
 const prioridadeStyle = {
-  urgente: 'bg-red/15 text-red border-red/30',
-  alta: 'bg-yellow/15 text-yellow border-yellow/30',
-  media: 'bg-blue/15 text-blue-light border-blue/30',
-  baixa: 'bg-white/10 text-gray border-border',
+  urgente: 'bg-red/15 text-red',
+  alta: 'bg-yellow/15 text-yellow',
+  media: 'bg-blue/15 text-blue-light',
+  baixa: 'bg-surface-2 text-gray',
 }
 
 // Verifica se a task está atrasada (vencimento < hoje e não concluída)
 function isAtrasada(task) {
   if (!task.data_vencimento || task.status === 'concluido') return false
-  const hoje = new Date().toISOString().slice(0, 10)
+  const hoje = hojeISO()
   return task.data_vencimento < hoje
 }
 
@@ -35,15 +36,14 @@ export default function TaskCard({ task, onClick, onDragStart, onDragEnd, draggi
       onClick={() => onClick?.(task)}
       className={[
         'group cursor-pointer select-none',
-        'bg-surface-2 border border-border rounded-card p-3',
-        'hover:-translate-y-0.5 hover:border-blue/40 hover:shadow-card transition-all',
+        'lead-glass rounded-card p-3 transition-all',
         dragging ? 'opacity-40' : '',
-        atrasada ? 'border-l-2 border-l-red' : '',
+        atrasada ? 'glass-vermelho' : '',
       ].join(' ')}
     >
       <div className="flex items-start justify-between gap-2 mb-2">
         <span
-          className={`badge border ${prioridadeStyle[task.prioridade] ?? prioridadeStyle.media}`}
+          className={`badge ${prioridadeStyle[task.prioridade] ?? prioridadeStyle.media}`}
         >
           {task.prioridade}
         </span>

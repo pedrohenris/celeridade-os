@@ -34,6 +34,8 @@ export default function ProspectModal({ open, onClose, onSaved, prospect }) {
     empresa: '',
     email: '',
     telefone: '',
+    telefone2: '',
+    whatsapp: '',
     website: '',
     instagram: '',
     linkedin: '',
@@ -59,6 +61,8 @@ export default function ProspectModal({ open, onClose, onSaved, prospect }) {
         empresa: prospect.empresa ?? '',
         email: prospect.email ?? '',
         telefone: prospect.telefone ?? '',
+        telefone2: prospect.telefone2 ?? '',
+        whatsapp: prospect.whatsapp ?? '',
         website: prospect.website ?? '',
         instagram: prospect.instagram ?? '',
         linkedin: prospect.linkedin ?? '',
@@ -72,6 +76,8 @@ export default function ProspectModal({ open, onClose, onSaved, prospect }) {
         empresa: '',
         email: '',
         telefone: '',
+        telefone2: '',
+        whatsapp: '',
         website: '',
         instagram: '',
         linkedin: '',
@@ -98,6 +104,8 @@ export default function ProspectModal({ open, onClose, onSaved, prospect }) {
         empresa: form.empresa || null,
         email: form.email || null,
         telefone: form.telefone || null,
+        telefone2: form.telefone2 || null,
+        whatsapp: form.whatsapp || null,
         website: form.website || null,
         instagram: form.instagram || null,
         linkedin: form.linkedin || null,
@@ -211,6 +219,28 @@ export default function ProspectModal({ open, onClose, onSaved, prospect }) {
               onChange={set('telefone')}
               placeholder="(11) 99999-0000"
             />
+          </div>
+          <div>
+            <label className="label-uppercase block mb-2">Telefone 2</label>
+            <input
+              className="input"
+              value={form.telefone2}
+              onChange={set('telefone2')}
+              placeholder="(opcional)"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="label-uppercase block mb-2">WhatsApp</label>
+            <input
+              className="input"
+              value={form.whatsapp}
+              onChange={set('whatsapp')}
+              placeholder="(11) 99999-0000"
+            />
+            <p className="text-[10px] text-gray mt-1">Número usado no botão de chat do WhatsApp.</p>
           </div>
           <div>
             <label className="label-uppercase block mb-2">Site</label>

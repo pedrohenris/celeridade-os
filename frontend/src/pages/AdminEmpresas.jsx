@@ -8,8 +8,9 @@ import { useAuth } from '../hooks/useAuth.jsx'
 import { toast } from '../lib/toast'
 import Modal from '../components/Modal.jsx'
 import { IconPlus } from '../components/Icons.jsx'
+import { trocarPara } from '../components/TrocarEmpresa.jsx'
 
-const PLANO_LABEL = { trial: 'Trial', essencial: 'Essencial', growth: 'Growth', enterprise: 'Enterprise' }
+const PLANO_LABEL = { trial: 'Trial', essencial: 'Essencial', growth: 'Growth', enterprise: 'Enterprise', nd: 'ND (parceria Nathalia)' }
 const STATUS_BADGE = {
   ativa: 'bg-green/15 text-green', trial: 'bg-yellow/15 text-yellow', suspensa: 'bg-red/15 text-red',
 }
@@ -17,7 +18,6 @@ const STATUS_BADGE = {
 export default function AdminEmpresas() {
   const { isSuperAdmin } = useAuth()
   const [empresas, setEmpresas] = useState([])
-  const [contagens, setContagens] = useState({})
   const [loading, setLoading] = useState(true)
   const [modal, setModal] = useState(false)
   const [form, setForm] = useState({ empresa_nome: '', owner_nome: '', owner_email: '', plano: 'growth' })
@@ -27,14 +27,12 @@ export default function AdminEmpresas() {
 
   async function load() {
     setLoading(true)
-    const [eQ, pQ] = await Promise.all([
-      supabase.from('empresas').select('*').order('created_at', { ascending: false }),
-      supabase.from('profiles').select('empresa_id'),
-    ])
-    setEmpresas(eQ.data ?? [])
-    const c = {}
-    for (const p of pQ.data ?? []) c[p.empresa_id] = (c[p.empresa_id] ?? 0) + 1
-    setContagens(c)
+    // Vem tudo da RPC. Contar usuários com um select em `profiles` parou de
+    // funcionar quando a tabela passou a ser isolada por tenant: só voltariam
+    // os perfis da empresa ativa, e as outras apareceriam com zero usuário.
+    const { data, error } = await supabase.rpc('empresas_disponiveis')
+    if (error) toast.error('Falha ao carregar empresas: ' + error.message)
+    setEmpresas(data ?? [])
     setLoading(false)
   }
 
@@ -75,8 +73,11 @@ export default function AdminEmpresas() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-display font-bold text-xl">🏢 Empresas (tenants)</h2>
-          <p className="text-sm text-gray">Provisione novas empresas-cliente e acompanhe os tenants ativos.</p>
+          <h2 className="font-display font-bold text-xl">Empresas (tenants)</h2>
+          <p className="text-sm text-gray">
+            Provisione novas empresas-cliente e escolha em qual delas você está trabalhando.
+            O sistema inteiro passa a mostrar só os dados da empresa em que você entrou.
+          </p>
         </div>
         <button className="btn-primary" onClick={() => setModal(true)}>
           <IconPlus width={14} height={14} /> Nova empresa
@@ -96,6 +97,7 @@ export default function AdminEmpresas() {
                   <th className="text-center px-4 py-2.5 label-uppercase font-normal">Status</th>
                   <th className="text-center px-4 py-2.5 label-uppercase font-normal">Usuários</th>
                   <th className="text-right px-4 py-2.5 label-uppercase font-normal">Criada em</th>
+                  <th className="text-right px-4 py-2.5 label-uppercase font-normal">Contexto</th>
                 </tr>
               </thead>
               <tbody>
@@ -104,12 +106,20 @@ export default function AdminEmpresas() {
                     <td className="px-4 py-3 font-semibold">{e.nome}</td>
                     <td className="px-4 py-3 text-gray">{PLANO_LABEL[e.plano] ?? e.plano}</td>
                     <td className="px-4 py-3 text-center"><span className={`badge ${STATUS_BADGE[e.status] ?? 'bg-surface-2 text-gray'}`}>{e.status}</span></td>
-                    <td className="px-4 py-3 text-center">{contagens[e.id] ?? 0}</td>
+                    <td className="px-4 py-3 text-center">{e.usuarios ?? 0}</td>
                     <td className="px-4 py-3 text-right text-gray">{e.created_at ? new Date(e.created_at).toLocaleDateString('pt-BR') : '—'}</td>
+                    <td className="px-4 py-3 text-right">
+                      {e.ativa ? (
+                        <span className="badge bg-blue/12 text-blue">você está aqui</span>
+                      ) : (
+                        <button className="text-[12.5px] text-blue hover:underline"
+                                onClick={() => trocarPara(e.id, e.nome)}>entrar →</button>
+                      )}
+                    </td>
                   </tr>
                 ))}
                 {empresas.length === 0 && (
-                  <tr><td colSpan="5" className="px-4 py-10 text-center text-gray">Nenhuma empresa ainda.</td></tr>
+                  <tr><td colSpan="6" className="px-4 py-10 text-center text-gray">Nenhuma empresa ainda.</td></tr>
                 )}
               </tbody>
             </table>
@@ -131,6 +141,7 @@ export default function AdminEmpresas() {
             <div>
               <label className="label-uppercase block mb-2">Plano</label>
               <select className="input" value={form.plano} onChange={set('plano')}>
+                <option value="nd">ND — parceria Nathalia</option>
                 <option value="trial">Trial</option>
                 <option value="essencial">Essencial</option>
                 <option value="growth">Growth</option>

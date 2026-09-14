@@ -3,7 +3,7 @@ import { toast } from '../lib/toast'
 import LinksContato from './LinksContato.jsx'
 
 const statusBadge = {
-  novo: 'bg-white/10 text-gray',
+  novo: 'bg-surface-2 text-gray',
   contatado: 'bg-blue/15 text-blue-light',
   respondeu: 'bg-yellow/15 text-yellow',
   qualificado: 'bg-green/15 text-green',
@@ -46,7 +46,7 @@ export default function ProspectsTabela({ prospects, onEdit, onChange }) {
     <div className="card overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-[13px]">
-          <thead className="bg-surface-2 text-gray">
+          <thead className="text-gray" style={{ background: '#F4F6FA' }}>
             <tr>
               <th className="text-left px-4 py-2.5 label-uppercase font-normal">Nome</th>
               <th className="text-left px-4 py-2.5 label-uppercase font-normal">Empresa</th>
@@ -63,7 +63,7 @@ export default function ProspectsTabela({ prospects, onEdit, onChange }) {
               const isConvertido = p.status === 'convertido'
               const isDescartado = p.status === 'descartado'
               return (
-                <tr key={p.id} className="border-t border-border hover:bg-surface-2/50">
+                <tr key={p.id} className="border-t hover:bg-[#E3E9F3] transition-colors" style={{ borderColor: '#E3E9F3' }}>
                   <td className="px-4 py-3 text-white">{p.nome}</td>
                   <td className="px-4 py-3 text-gray">{p.empresa ?? '—'}</td>
                   <td className="px-4 py-3 text-gray">{p.segmento ?? '—'}</td>
@@ -86,7 +86,7 @@ export default function ProspectsTabela({ prospects, onEdit, onChange }) {
                     <LinksContato site={p.website} instagram={p.instagram} linkedin={p.linkedin} />
                   </td>
                   <td className="px-4 py-3 text-center">
-                    <span className={`badge ${statusBadge[p.status] ?? 'bg-white/10 text-gray'}`}>
+                    <span className={`badge ${statusBadge[p.status] ?? 'bg-surface-2 text-gray'}`}>
                       {statusLabel[p.status] ?? p.status}
                     </span>
                   </td>

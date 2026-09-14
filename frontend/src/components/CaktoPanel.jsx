@@ -9,13 +9,14 @@ import { fmtBRL, fmtDataCurta as fmtData } from '../lib/formatters'
 import { toast } from '../lib/toast'
 import Modal from './Modal.jsx'
 import { caktoStatus, caktoSalvarConfig, caktoSincronizar } from '../lib/cakto.js'
+import { IcGear } from './ui/UiIcons.jsx'
 
 const STATUS_BADGE = (s) => {
   const v = String(s ?? '').toLowerCase()
   if (['paid', 'approved', 'aprovado', 'pago', 'completed', 'purchase_approved'].some(x => v.includes(x))) return 'bg-green/15 text-green'
   if (['refund', 'chargeback', 'estorno', 'refused', 'recusado', 'canceled'].some(x => v.includes(x))) return 'bg-red/15 text-red'
   if (['pix', 'boleto', 'pending', 'pendente', 'gerado', 'waiting'].some(x => v.includes(x))) return 'bg-yellow/15 text-yellow'
-  return 'bg-white/10 text-gray'
+  return 'bg-surface-2 text-gray'
 }
 
 const METODO_LABEL = {
@@ -63,9 +64,9 @@ export default function CaktoPanel() {
   return (
     <div className="space-y-4">
       {/* Barra de status / ações */}
-      <div className="card p-4 flex flex-wrap items-center gap-3">
+      <div className={`card ${conectado ? 'glass-verde' : ''} p-4 flex flex-wrap items-center gap-3`}>
         <div className="flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-full" style={{ background: conectado ? '#19C37D' : '#CBD5E1' }} />
+          <span className="w-2.5 h-2.5 rounded-full" style={{ background: conectado ? '#0FA968' : '#CBD5E1' }} />
           <span className="text-[13px] font-semibold">
             Cakto {conectado ? 'conectada' : 'não configurada'}
           </span>
@@ -76,11 +77,11 @@ export default function CaktoPanel() {
         <div className="flex-1" />
         {podeConfig && (
           <>
-            <button className="btn-secondary text-[12px] px-3 py-2" onClick={() => setConfigOpen(true)}>
-              ⚙️ Configurar
+            <button className="btn-secondary text-[12px] px-3 py-2 inline-flex items-center gap-1.5" onClick={() => setConfigOpen(true)}>
+              <IcGear width={13} height={13} /> Configurar
             </button>
-            <button className="btn-primary text-[12px] px-3 py-2" onClick={sincronizar} disabled={sincronizando || !conectado}>
-              {sincronizando ? 'Sincronizando…' : '🔄 Sincronizar pedidos'}
+            <button className="btn-primary text-[12px] px-3 py-2 inline-flex items-center gap-1.5" onClick={sincronizar} disabled={sincronizando || !conectado}>
+              {sincronizando ? 'Sincronizando…' : <><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="23 4 23 10 17 10" /><polyline points="1 20 1 14 7 14" /><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" /></svg> Sincronizar pedidos</>}
             </button>
           </>
         )}
@@ -88,11 +89,11 @@ export default function CaktoPanel() {
 
       {/* Aviso de configuração */}
       {podeConfig && !conectado && (
-        <div className="card p-4 border-l-4 border-yellow bg-yellow/5">
+        <div className="card glass-ambar p-4">
           <div className="text-[13px] font-semibold text-yellow mb-1">Configure a integração</div>
           <p className="text-[12px] text-gray">
             Gere um <b>client_id</b> e <b>client_secret</b> no painel da Cakto (Integrações → Cakto API),
-            defina um <b>secret de webhook</b> e cole tudo em <b>⚙️ Configurar</b>.
+            defina um <b>secret de webhook</b> e cole tudo em <b>Configurar</b>.
             Depois aponte o webhook da Cakto para a URL exibida lá.
           </p>
         </div>
@@ -117,7 +118,7 @@ export default function CaktoPanel() {
                 <tr><td colSpan="6" className="px-4 py-8 text-center text-gray">Carregando…</td></tr>
               ) : transacoes.length === 0 ? (
                 <tr><td colSpan="6" className="px-4 py-10 text-center text-gray">
-                  <div className="text-2xl mb-2">💳</div>
+                  <div className="flex justify-center mb-2 text-gray/40"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="5" width="20" height="14" rx="2" /><line x1="2" y1="10" x2="22" y2="10" /></svg></div>
                   Nenhuma transação da Cakto ainda.<br />
                   <span className="text-[12px]">Configure a integração e sincronize, ou aguarde os webhooks de novas vendas.</span>
                 </td></tr>
@@ -177,7 +178,7 @@ function ConfigModal({ open, onClose, webhookUrl, status, onSaved }) {
   const has = (k) => status?.[k]
 
   return (
-    <Modal open={open} onClose={onClose} title="⚙️ Configurar Cakto" size="lg">
+    <Modal open={open} onClose={onClose} title="Configurar Cakto" size="lg">
       <div className="space-y-4">
         <p className="text-[12px] text-gray">
           As credenciais são guardadas <b>criptografadas no servidor</b> (nunca no navegador).
@@ -204,7 +205,10 @@ function ConfigModal({ open, onClose, webhookUrl, status, onSaved }) {
         </div>
 
         {/* URL do webhook para colar no painel Cakto */}
-        <div className="rounded-input border border-border bg-surface-2 p-3">
+        <div
+          className="p-3"
+          style={{ background: '#F4F6FA', border: '1px solid #E3E9F3', borderRadius: 14 }}
+        >
           <div className="label-uppercase mb-1.5">URL do webhook (cole no painel da Cakto)</div>
           <div className="flex items-center gap-2">
             <code className="text-[11px] text-blue-light flex-1 break-all">{webhookUrl || 'https://ibtxxduwighraaqahagn.supabase.co/functions/v1/cakto-webhook'}</code>

@@ -10,7 +10,13 @@ import 'yet-another-react-lightbox/styles.css'
 import { createEvent, updateEvent, deleteEvent } from '../lib/googleCalendar.js'
 import { publishIGPhoto, publishIGReel, getIGInsights } from '../lib/metaGraph.js'
 import { gerarCopyIA } from '../lib/iaMarketing.js'
+import { listarFormatos, criarFormato } from '../lib/formatos.js'
+import { listarContasIG } from '../lib/metaContas.js'
+import { solicitarAprovacao, aprovarConteudo } from '../lib/aprovacao.js'
+import ComentariosPost from './marketing/ComentariosPost.jsx'
+import { useAuth } from '../hooks/useAuth.jsx'
 import { toast } from '../lib/toast'
+import { hojeISO } from '../lib/datas'
 
 // Botão "✨ Gerar com IA" — chama a Edge Function e devolve o texto via onResult
 function BotaoIA({ campo, local, onResult, tom }) {
@@ -36,8 +42,8 @@ function BotaoIA({ campo, local, onResult, tom }) {
   }
   return (
     <button type="button" onClick={gerar} disabled={loading}
-      className="text-[11px] font-semibold px-2 py-0.5 rounded-full border transition-colors disabled:opacity-50"
-      style={{ borderColor: '#7C3CFF55', color: '#7C3CFF', background: '#7C3CFF10' }}>
+      className="glass-chip text-[11px] font-semibold px-2.5 py-0.5 rounded-full transition-colors disabled:opacity-50"
+      style={{ '--tint': '#7C3CFF33', color: '#7C3CFF' }}>
       {loading ? '✨ Gerando…' : '✨ Gerar com IA'}
     </button>
   )
@@ -50,14 +56,14 @@ const PILARES = ['ia_no_trabalho','empreender_com_ia','citizen_developer']
 const FORMATOS = ['feed','stories','reels','carrossel','video_curto','video_longo']
 const STATUS_OPT = ['ideia','roteiro','producao','revisao','agendado','postado']
 const STATUS_CLS = {
-  ideia:     'bg-white/10 text-gray',
+  ideia:     'bg-gray/15 text-gray',
   roteiro:   'bg-yellow/15 text-yellow',
   producao:  'bg-blue/15 text-blue-light',
   revisao:   'bg-yellow/15 text-yellow',
   agendado:  'bg-green/15 text-green',
   postado:   'bg-green/15 text-green',
 }
-const hoje = () => new Date().toISOString().slice(0, 10)
+const hoje = () => hojeISO()
 
 // Benchmarks de engajamento por canal (bom / ótimo %)
 const BENCH = {
@@ -123,58 +129,95 @@ export default function ConteudoDrawer({ open, onClose, conteudo, onSaved, onDel
   const [loadingMidias, setLoadingMidias] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [lightbox, setLightbox] = useState({ open: false, index: 0 })
+  const [draftId, setDraftId] = useState(null)
 
-  const isEdit = Boolean(conteudo?.id)
+  // docId = conteúdo existente OU rascunho criado ao abrir um novo.
+  const docId  = conteudo?.id ?? draftId
+  const isEdit = Boolean(docId)
 
   useEffect(() => {
     if (!open) return
     setAba('producao')
-    setLocal(conteudo ? { ...conteudo } : {
+    setMidias([])
+    if (conteudo?.id) {
+      setDraftId(null)
+      setLocal({ ...conteudo })
+      return
+    }
+    // Conteúdo novo: cria um rascunho na hora para liberar mídia, campos e aprovação inline.
+    setDraftId(null)
+    setLocal({
       titulo: '', tipo: 'post', canal: 'instagram', pilar: '', formato: 'feed',
       status: 'ideia', data_publicacao: '', roteiro: '', copy: '', legenda: '',
-      hashtags: '', cta: '', notas_producao: '', link_post: '', kpi_alcance: 0,
-      kpi_impressoes: 0, kpi_engajamento: 0, kpi_curtidas: 0, kpi_comentarios: 0,
-      kpi_compartilhamentos: 0, kpi_salvamentos: 0, kpi_cliques_link: 0,
-      kpi_visualizacoes: 0, kpi_retencao_pct: '', kpi_leads_gerados: 0,
-      kpi_seguidores_ganhos: 0, kpi_notas: '',
+      hashtags: '', cta: '', notas_producao: '', link_post: '',
     })
+    let cancel = false
+    supabase.from('conteudos')
+      .insert({ titulo: '', tipo: 'post', canal: 'instagram', status: 'ideia' })
+      .select().single()
+      .then(({ data, error }) => {
+        if (cancel) return
+        if (error || !data) { toast.error('Não consegui iniciar o conteúdo. Tente novamente.'); return }
+        setDraftId(data.id)
+        setLocal(l => ({ ...data, ...l, id: data.id }))
+      })
+    return () => { cancel = true }
   }, [open, conteudo?.id])
 
   useEffect(() => {
-    if (open && aba === 'midia' && conteudo?.id) loadMidias()
-  }, [open, aba, conteudo?.id])
+    if (open && aba === 'midia' && docId) loadMidias()
+  }, [open, aba, docId])
 
+  const closeRef = useRef(null)
   useEffect(() => {
     if (!open) return
-    const esc = (e) => e.key === 'Escape' && onClose?.()
+    const esc = (e) => e.key === 'Escape' && closeRef.current?.()
     window.addEventListener('keydown', esc)
     return () => window.removeEventListener('keydown', esc)
-  }, [open, onClose])
+  }, [open])
 
   async function loadMidias() {
+    if (!docId) return
     setLoadingMidias(true)
-    const { data } = await supabase.from('conteudo_midias').select('*').eq('conteudo_id', conteudo.id).order('ordem')
+    const { data } = await supabase.from('conteudo_midias').select('*').eq('conteudo_id', docId).order('ordem')
     setLoadingMidias(false)
     setMidias(data ?? [])
   }
 
+  // Fecha o drawer; se for um rascunho vazio (sem título, mídia ou texto), descarta.
+  async function handleClose() {
+    if (draftId && !conteudo?.id) {
+      const vazio = !(local?.titulo?.trim()) && midias.length === 0 &&
+        !local?.roteiro && !local?.copy && !local?.legenda && !local?.link_post
+      if (vazio) {
+        await supabase.from('conteudo_midias').delete().eq('conteudo_id', draftId)
+        await supabase.from('conteudos').delete().eq('id', draftId)
+        onSaved?.()
+      }
+    }
+    onClose?.()
+  }
+  closeRef.current = handleClose
+
+  // Atualiza um ou mais campos no banco + estado local (auto-save).
+  async function patchMeta(patch) {
+    setLocal(l => ({ ...l, ...patch }))
+    if (!docId) return
+    await supabase.from('conteudos').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', docId)
+    onSaved?.()
+  }
+
   async function salvarMeta(e) {
     e?.preventDefault()
-    if (!local?.titulo?.trim()) return
+    if (!docId) return
     setSavingMeta(true)
     const payload = {
-      titulo: local.titulo.trim(), tipo: local.tipo || null, canal: local.canal || null,
+      titulo: (local.titulo || '').trim(), tipo: local.tipo || null, canal: local.canal || null,
       pilar: local.pilar || null, formato: local.formato || null, status: local.status,
+      formato_id: local.formato_id || null,
       data_publicacao: local.data_publicacao || null,
     }
-    let data
-    if (isEdit) {
-      const { data: d } = await supabase.from('conteudos').update({ ...payload, updated_at: new Date().toISOString() }).eq('id', conteudo.id).select().single()
-      data = d
-    } else {
-      const { data: d } = await supabase.from('conteudos').insert(payload).select().single()
-      data = d
-    }
+    let { data } = await supabase.from('conteudos').update({ ...payload, updated_at: new Date().toISOString() }).eq('id', docId).select().single()
 
     // ── Sync Google Calendar ─────────────────────────────────────────────
     if (data && googleToken && data.data_publicacao) {
@@ -199,23 +242,23 @@ export default function ConteudoDrawer({ open, onClose, conteudo, onSaved, onDel
     // ────────────────────────────────────────────────────────────────────
 
     setSavingMeta(false)
-    if (data) { onSaved?.(data); if (!isEdit) onClose?.() }
+    if (data) { setLocal(l => ({ ...l, ...data })); onSaved?.(data) }
   }
 
   async function handleUpload(files) {
-    if (!conteudo?.id || !files?.length) return
+    if (!docId || !files?.length) { if (!docId) toast.error('Aguarde o conteúdo iniciar…'); return }
     setUploading(true)
     for (const file of files) {
       const ext = file.name.split('.').pop().toLowerCase()
       const isVideo = ['mp4','mov','avi','webm'].includes(ext)
       const isImage = ['jpg','jpeg','png','gif','webp'].includes(ext)
       const tipo = isVideo ? 'video' : isImage ? 'imagem' : 'documento'
-      const path = tenantPath(conteudo.id, `${Date.now()}-${file.name}`)
+      const path = tenantPath(docId, `${Date.now()}-${file.name}`)
       const { error: upErr } = await supabase.storage.from('conteudo-midias').upload(path, file, { contentType: file.type, upsert: false })
-      if (upErr) { console.error(upErr); continue }
+      if (upErr) { console.error(upErr); toast.error(`Falha ao enviar ${file.name}`); continue }
       const { data: urlData } = supabase.storage.from('conteudo-midias').getPublicUrl(path)
       await supabase.from('conteudo_midias').insert({
-        conteudo_id: conteudo.id, nome: file.name, tipo, storage_path: path,
+        conteudo_id: docId, nome: file.name, tipo, storage_path: path,
         url_publica: urlData?.publicUrl, tamanho_bytes: file.size,
         ordem: midias.length,
       })
@@ -232,31 +275,32 @@ export default function ConteudoDrawer({ open, onClose, conteudo, onSaved, onDel
   }
 
   async function salvarKPI(campo, valor) {
-    if (!conteudo?.id) return
+    if (!docId) return
     const numVal = campo === 'kpi_retencao_pct' ? parseFloat(valor) || null : parseInt(valor) || 0
-    await supabase.from('conteudos').update({ [campo]: numVal, updated_at: new Date().toISOString() }).eq('id', conteudo.id)
+    await supabase.from('conteudos').update({ [campo]: numVal, updated_at: new Date().toISOString() }).eq('id', docId)
     setLocal(l => ({ ...l, [campo]: numVal }))
     onSaved?.({ ...local, [campo]: numVal })
   }
 
   async function salvarLinkPost(link) {
-    if (!conteudo?.id) return
+    if (!docId) return
     const payload = { link_post: link || null, data_postagem_real: link ? new Date().toISOString() : null }
     if (link) payload.status = 'postado'
-    await supabase.from('conteudos').update({ ...payload, updated_at: new Date().toISOString() }).eq('id', conteudo.id)
+    await supabase.from('conteudos').update({ ...payload, updated_at: new Date().toISOString() }).eq('id', docId)
     setLocal(l => ({ ...l, ...payload }))
     onSaved?.({ ...local, ...payload })
   }
 
   async function excluir() {
-    if (!isEdit || !confirm('Excluir este conteúdo?')) return
+    if (!docId || !confirm('Excluir este conteúdo?')) return
     // Remover do Google Calendar antes de deletar
     if (googleToken && local?.google_calendar_event_id) {
       try { await deleteEvent(googleToken, local.google_calendar_event_id) }
       catch (e) { console.warn('[Google Calendar] Erro ao remover evento:', e.message) }
     }
-    await supabase.from('conteudos').delete().eq('id', conteudo.id)
-    onDelete?.({ ...conteudo, _deleted: true })
+    await supabase.from('conteudo_midias').delete().eq('conteudo_id', docId)
+    await supabase.from('conteudos').delete().eq('id', docId)
+    onDelete?.({ id: docId, _deleted: true })
     onClose?.()
   }
 
@@ -265,13 +309,13 @@ export default function ConteudoDrawer({ open, onClose, conteudo, onSaved, onDel
   const imagens = midias.filter(m => m.tipo === 'imagem')
 
   return (
-    <div className="fixed inset-0 z-50 flex" onClick={onClose}>
-      <div className="flex-1 bg-black/60 backdrop-blur-sm" />
+    <div className="fixed inset-0 z-50 flex" onClick={handleClose}>
+      <div className="flex-1 bg-[#141B2E]/50 backdrop-blur-sm" />
       <aside onClick={e => e.stopPropagation()}
-        className="w-full max-w-[680px] bg-surface border-l border-border h-full flex flex-col shadow-2xl animate-[slideIn_0.2s_ease-out]">
+        className="w-full max-w-[680px] glass-strong h-full flex flex-col animate-[slideIn_0.2s_ease-out]">
 
         {/* Header */}
-        <div className="px-5 py-4 border-b border-border flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-4 flex items-center justify-between gap-3 shrink-0" style={{ borderBottom: '1px solid #E3E9F3' }}>
           <div className="min-w-0 flex-1">
             {local?.canal && <div className="flex items-center gap-2 mb-1"><CanalIcon canal={local.canal} size={16} /><span className="label-uppercase">{local.canal}</span></div>}
             <h3 className="font-display font-bold text-[15px] truncate">{local?.titulo || (isEdit ? 'Editar conteúdo' : 'Novo conteúdo')}</h3>
@@ -279,12 +323,12 @@ export default function ConteudoDrawer({ open, onClose, conteudo, onSaved, onDel
           </div>
           <div className="flex items-center gap-2">
             {isEdit && <button onClick={excluir} className="text-[12px] text-red hover:underline">Excluir</button>}
-            <button onClick={onClose} className="text-gray hover:text-white p-1.5 rounded hover:bg-surface-2"><IconX width={18} height={18} /></button>
+            <button onClick={handleClose} className="text-gray hover:text-white p-1.5 rounded hover:bg-[#EDF1F7]"><IconX width={18} height={18} /></button>
           </div>
         </div>
 
         {/* Tabs */}
-        <div className="px-5 pt-3 border-b border-border flex gap-1 shrink-0">
+        <div className="px-5 pt-3 flex gap-1 shrink-0" style={{ borderBottom: '1px solid #E3E9F3' }}>
           {[['producao','Produção'],['midia','Mídia'],['pos','Pós-postagem']].map(([id, label]) => (
             <button key={id} onClick={() => setAba(id)}
               className={['px-4 py-2 text-[13px] font-medium border-b-2 -mb-px transition-colors',
@@ -297,7 +341,7 @@ export default function ConteudoDrawer({ open, onClose, conteudo, onSaved, onDel
         {/* Conteúdo */}
         <div className="flex-1 overflow-y-auto p-5">
           {aba === 'producao' && (
-            <ProducaoTab local={local} setLocal={setLocal} conteudoId={conteudo?.id}
+            <ProducaoTab local={local} setLocal={setLocal} conteudoId={docId} onPatch={patchMeta}
               isEdit={isEdit} savingMeta={savingMeta} onSalvar={salvarMeta} onSaved={onSaved} />
           )}
           {aba === 'midia' && (
@@ -308,7 +352,7 @@ export default function ConteudoDrawer({ open, onClose, conteudo, onSaved, onDel
           )}
           {aba === 'pos' && (
             <PosTab
-              conteudo={conteudo}
+              conteudo={docId ? { ...local, id: docId } : null}
               local={local}
               setLocal={setLocal}
               onSalvarLink={salvarLinkPost}
@@ -332,7 +376,7 @@ export default function ConteudoDrawer({ open, onClose, conteudo, onSaved, onDel
 }
 
 // ─── aba PRODUÇÃO ─────────────────────────────────────────────────────────────
-function ProducaoTab({ local, setLocal, conteudoId, isEdit, savingMeta, onSalvar, onSaved }) {
+function ProducaoTab({ local, setLocal, conteudoId, onPatch, isEdit, savingMeta, onSalvar, onSaved }) {
   const roteiro   = useFieldSave(conteudoId, 'roteiro',          local?.roteiro)
   const copy      = useFieldSave(conteudoId, 'copy',             local?.copy)
   const legenda   = useFieldSave(conteudoId, 'legenda',          local?.legenda)
@@ -343,7 +387,50 @@ function ProducaoTab({ local, setLocal, conteudoId, isEdit, savingMeta, onSalvar
   const anyStatus = [roteiro.status, copy.status, legenda.status, hashtags.status, cta.status, notas.status]
     .find(s => s === 'saving') ?? [roteiro.status, copy.status].find(s => s === 'saved') ?? 'idle'
 
-  const sel = (k) => (e) => setLocal(l => ({ ...l, [k]: e.target.value }))
+  // selects/datas salvam na hora; título salva no blur (evita gravar a cada tecla)
+  const sel = (k) => (e) => onPatch({ [k]: e.target.value })
+
+  // Formatos (categorias editoriais reutilizáveis)
+  const [formatos, setFormatos] = useState([])
+  useEffect(() => { listarFormatos().then(setFormatos) }, [])
+  const [contasIG, setContasIG] = useState([])
+  useEffect(() => { listarContasIG().then(setContasIG) }, [])
+  async function criarFormatoInline() {
+    const nome = window.prompt('Nome do novo formato (ex.: Corte de Podcast):')
+    if (!nome || !nome.trim()) return
+    try {
+      const novo = await criarFormato({ nome })
+      setFormatos(prev => [...prev, novo].sort((a, b) => (a.ordem - b.ordem) || a.nome.localeCompare(b.nome)))
+      onPatch({ formato_id: novo.id })
+    } catch (e) { toast.error(e.message) }
+  }
+
+  // Aprovação
+  const { isAdmin, isSocio } = useAuth()
+  const podeAprovar = isAdmin || isSocio
+  const [aprovando, setAprovando] = useState(false)
+  async function enviarAprovacao() {
+    if (!conteudoId) { toast.error('Aguarde o conteúdo iniciar…'); return }
+    if (!local?.data_publicacao) { toast.error('Defina a data e o horário de publicação antes de solicitar.'); return }
+    setAprovando(true)
+    try {
+      const link = `${window.location.origin}/celeridade-marketing?conteudo=${conteudoId}`
+      const r = await solicitarAprovacao(conteudoId, local.data_publicacao, link)
+      setLocal(l => ({ ...l, status: 'revisao', enviado_aprovacao_em: new Date().toISOString() }))
+      if (r?.whatsapp) toast.success('Solicitado! O aprovador recebeu no WhatsApp o card e o horário.')
+      else toast.success(`Solicitado.${r?.whatsapp_erro ? ' (WhatsApp não enviado: ' + r.whatsapp_erro + ')' : ''}`)
+      onSaved?.()
+    } catch (e) { toast.error(e.message) } finally { setAprovando(false) }
+  }
+  async function aprovar() {
+    setAprovando(true)
+    try {
+      await aprovarConteudo(conteudoId)
+      setLocal(l => ({ ...l, status: 'agendado' }))
+      toast.success('Aprovado! Será publicado automaticamente no horário agendado.')
+      onSaved?.()
+    } catch (e) { toast.error(e.message) } finally { setAprovando(false) }
+  }
 
   return (
     <form onSubmit={onSalvar} className="space-y-5">
@@ -355,7 +442,10 @@ function ProducaoTab({ local, setLocal, conteudoId, isEdit, savingMeta, onSalvar
         <div className="label-uppercase text-blue-light">Identificação</div>
         <div>
           <label className="label-uppercase block mb-2">Título*</label>
-          <input required className="input" value={local?.titulo ?? ''} onChange={sel('titulo')} placeholder="Qual o tema deste conteúdo?" />
+          <input required className="input" value={local?.titulo ?? ''}
+            onChange={e => setLocal(l => ({ ...l, titulo: e.target.value }))}
+            onBlur={e => onPatch({ titulo: e.target.value })}
+            placeholder="Qual o tema deste conteúdo?" />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div><label className="label-uppercase block mb-2">Tipo</label>
@@ -379,6 +469,28 @@ function ProducaoTab({ local, setLocal, conteudoId, isEdit, savingMeta, onSalvar
             </select></div>
         </div>
         <div>
+          <label className="label-uppercase block mb-2">Formato</label>
+          <div className="flex gap-2">
+            <select className="input flex-1" value={local?.formato_id ?? ''} onChange={sel('formato_id')}>
+              <option value="">— nenhum —</option>
+              {formatos.map(f => <option key={f.id} value={f.id}>{f.nome}</option>)}
+            </select>
+            <button type="button" className="btn-secondary shrink-0 px-3" title="Criar novo formato" onClick={criarFormatoInline}>
+              <IconPlus width={14} height={14} />
+            </button>
+          </div>
+        </div>
+        {local?.canal === 'instagram' && (
+          <div>
+            <label className="label-uppercase block mb-2">Conta do Instagram</label>
+            <select className="input" value={local?.meta_account_id ?? ''} onChange={sel('meta_account_id')}>
+              <option value="">{contasIG.length ? '— escolher conta —' : '— nenhuma conta conectada —'}</option>
+              {contasIG.map(c => <option key={c.id} value={c.id}>@{c.ig_name}</option>)}
+            </select>
+            {contasIG.length === 0 && <p className="text-[11px] text-gray mt-1">Conecte contas em Integrações.</p>}
+          </div>
+        )}
+        <div>
           <div className="flex items-center justify-between mb-2">
             <label className="label-uppercase">Data de publicação</label>
             {local?.google_calendar_event_id && (
@@ -392,12 +504,8 @@ function ProducaoTab({ local, setLocal, conteudoId, isEdit, savingMeta, onSalvar
 
         {/* Agendamento automático no Instagram */}
         {local?.canal === 'instagram' && (
-          <div className="rounded-input border px-3 py-2.5 text-[12px] space-y-1"
-            style={
-              local?.status === 'agendado'
-                ? { borderColor: 'rgba(36,64,255,.35)', background: 'rgba(36,64,255,.06)' }
-                : { borderColor: 'var(--border, #2a2a2e)', background: 'transparent' }
-            }>
+          <div className={['rounded-input px-3 py-2.5 text-[12px] space-y-1',
+            local?.status === 'agendado' ? 'card glass-azul' : 'card'].join(' ')}>
             {local?.status === 'agendado' ? (
               <>
                 <div className="text-blue-light font-medium flex items-center gap-1.5">
@@ -416,9 +524,31 @@ function ProducaoTab({ local, setLocal, conteudoId, isEdit, savingMeta, onSalvar
               </p>
             )}
             {local?.agendamento_erro && (
-              <div className="mt-1 text-red text-[11px] bg-red/10 border border-red/20 rounded px-2 py-1.5">
+              <div className="glass-vermelho mt-1 text-red text-[11px] rounded-input px-2 py-1.5">
                 ⚠️ Última tentativa falhou: {local.agendamento_erro}
               </div>
+            )}
+          </div>
+        )}
+
+        {/* Aprovação */}
+        {isEdit && (
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            {!['revisao', 'agendado', 'postado'].includes(local?.status) && (
+              <button type="button" className="btn-primary" onClick={enviarAprovacao} disabled={aprovando}>
+                {aprovando ? 'Solicitando…' : 'Solicitar aprovação'}
+              </button>
+            )}
+            {local?.status === 'revisao' && podeAprovar && (
+              <button type="button" className="btn-primary" onClick={aprovar} disabled={aprovando}>
+                {aprovando ? 'Aprovando…' : 'Aprovar e agendar'}
+              </button>
+            )}
+            {local?.status === 'revisao' && !podeAprovar && (
+              <span className="text-[12px] text-yellow font-medium">Aguardando aprovação do admin…</span>
+            )}
+            {local?.status === 'agendado' && (
+              <span className="text-[12px] text-blue-light font-medium">Aprovado — publica automaticamente no horário.</span>
             )}
           </div>
         )}
@@ -427,13 +557,13 @@ function ProducaoTab({ local, setLocal, conteudoId, isEdit, savingMeta, onSalvar
       {/* Botão salvar identificação */}
       <div className="flex gap-2">
         <button type="submit" className="btn-primary" disabled={savingMeta}>
-          {savingMeta ? 'Salvando…' : isEdit ? 'Atualizar identificação' : 'Criar conteúdo'}
+          {savingMeta ? 'Salvando…' : 'Salvar'}
         </button>
       </div>
 
       {/* Texto — só exibido após criar */}
       {isEdit && (
-        <section className="space-y-4 border-t border-border pt-5">
+        <section className="space-y-4 pt-5" style={{ borderTop: '1px solid #E3E9F3' }}>
           <div className="label-uppercase text-blue-light">Roteiro e Copy</div>
 
           <div>
@@ -513,7 +643,7 @@ function MidiaTab({ midias, loading, uploading, onUpload, onRemover, isEdit, lig
 
   if (!isEdit) return (
     <div className="card p-8 text-center text-sm text-gray">
-      Salve o conteúdo primeiro para poder adicionar mídias.
+      Preparando o conteúdo… aguarde um instante e a área de mídia abre.
     </div>
   )
 
@@ -522,8 +652,8 @@ function MidiaTab({ midias, loading, uploading, onUpload, onRemover, isEdit, lig
       {/* Drop zone */}
       <div ref={dropRef} onDragOver={e => { e.preventDefault(); setDragOver(true) }}
         onDragLeave={() => setDragOver(false)} onDrop={onDrop}
-        className={['border-2 border-dashed rounded-card p-8 text-center transition-colors cursor-pointer',
-          dragOver ? 'border-blue bg-blue/10' : 'border-border hover:border-blue/50'].join(' ')}>
+        className={['card border-2 border-dashed p-8 text-center transition-colors cursor-pointer',
+          dragOver ? 'glass-azul border-blue' : 'border-[#E3E9F3] hover:border-blue/50'].join(' ')}>
         <div className="text-3xl mb-2">🎬</div>
         <div className="text-[13px] text-gray mb-3">Arraste arquivos aqui ou clique para selecionar</div>
         <div className="text-[11px] text-gray mb-4">Imagens: JPG PNG GIF WEBP · Vídeos: MP4 MOV AVI</div>
@@ -545,16 +675,17 @@ function MidiaTab({ midias, loading, uploading, onUpload, onRemover, isEdit, lig
               <div className="label-uppercase mb-3">Imagens ({imagens.length})</div>
               <div className="grid grid-cols-3 gap-2">
                 {imagens.map((m, idx) => (
-                  <div key={m.id} className="relative group rounded-card overflow-hidden border border-border aspect-square bg-surface-2">
+                  <div key={m.id} className="relative group rounded-card overflow-hidden aspect-square"
+                    style={{ background: '#F4F6FA', border: '1px solid #E3E9F3' }}>
                     <img src={m.url_publica} alt={m.nome} className="w-full h-full object-cover cursor-pointer"
                       onClick={() => setLightbox({ open: true, index: idx })} />
-                    <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center gap-2 transition-opacity">
+                    <div className="absolute inset-0 bg-[#141B2E]/60 opacity-0 group-hover:opacity-100 flex items-center justify-center gap-2 transition-opacity">
                       <button onClick={() => window.open(m.url_publica, '_blank')}
                         className="text-[11px] text-white bg-blue/80 px-2 py-1 rounded">download</button>
                       <button onClick={() => onRemover(m)}
                         className="text-[11px] text-white bg-red/80 px-2 py-1 rounded">remover</button>
                     </div>
-                    <div className="absolute bottom-0 left-0 right-0 bg-black/70 px-2 py-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="absolute bottom-0 left-0 right-0 bg-[#141B2E]/70 px-2 py-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       <div className="text-[9px] text-white truncate">{m.nome}</div>
                     </div>
                   </div>
@@ -566,7 +697,7 @@ function MidiaTab({ midias, loading, uploading, onUpload, onRemover, isEdit, lig
           {/* Vídeos */}
           {midias.filter(m => m.tipo === 'video').map(m => (
             <div key={m.id} className="card overflow-hidden">
-              <video controls className="w-full bg-black max-h-[300px]" src={m.url_publica}>
+              <video controls className="w-full bg-[#000] max-h-[300px]" src={m.url_publica}>
                 <source src={m.url_publica} />
                 Seu browser não suporta vídeo HTML5.
               </video>
@@ -790,7 +921,7 @@ function PosTab({ conteudo, local, setLocal, onSalvarLink, onSalvarKPI, onSaved,
           ⏳ Este conteúdo ainda não foi marcado como postado. Publique abaixo ou cole o link manualmente.
         </div>
       ) : local?.ig_media_id ? (
-        <div className="p-3 rounded-input bg-green/10 border border-green/30 text-green text-[12px] flex items-center gap-2">
+        <div className="card glass-verde p-3 rounded-input text-green text-[12px] flex items-center gap-2">
           <span>📸</span>
           <span>Publicado via ERP · ID: <code className="font-mono text-[11px]">{local.ig_media_id}</code></span>
           {local?.ig_synced_at && (
@@ -801,7 +932,7 @@ function PosTab({ conteudo, local, setLocal, onSalvarLink, onSalvarKPI, onSaved,
 
       {/* ── Publicar no Instagram ─────────────────────────────────────────── */}
       {canal === 'instagram' && local?.status !== 'postado' && (
-        <div className="space-y-3 border border-border rounded-card p-4">
+        <div className="card space-y-3 p-4">
           <div className="flex items-center justify-between">
             <div className="label-uppercase text-blue-light">Publicar via API do Instagram</div>
             {!metaAccount && (
@@ -825,7 +956,7 @@ function PosTab({ conteudo, local, setLocal, onSalvarLink, onSalvarKPI, onSaved,
                 <span className="text-gray">{publishProgress.step}</span>
                 <span className="text-blue-light">{publishProgress.pct}%</span>
               </div>
-              <div className="h-1.5 rounded-full bg-border overflow-hidden">
+              <div className="h-1.5 rounded-full bg-[#F4F6FA] overflow-hidden">
                 <div
                   className="h-full bg-blue rounded-full transition-all duration-500"
                   style={{ width: `${publishProgress.pct}%` }}
@@ -835,7 +966,7 @@ function PosTab({ conteudo, local, setLocal, onSalvarLink, onSalvarKPI, onSaved,
           )}
 
           {publishError && (
-            <div className="text-[12px] text-red bg-red/10 border border-red/30 rounded-input p-3 whitespace-pre-line">
+            <div className="card glass-vermelho text-[12px] text-red rounded-input p-3 whitespace-pre-line">
               ⚠️ {publishError}
             </div>
           )}
@@ -846,7 +977,7 @@ function PosTab({ conteudo, local, setLocal, onSalvarLink, onSalvarKPI, onSaved,
             className={['flex items-center gap-2 px-4 py-2.5 rounded-input text-[13px] font-semibold transition-all',
               canPublishIG
                 ? 'bg-gradient-to-r from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white hover:opacity-90'
-                : 'bg-surface-2 text-gray cursor-not-allowed border border-border',
+                : 'glass-chip rounded-input text-gray cursor-not-allowed',
             ].join(' ')}
           >
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
@@ -924,15 +1055,16 @@ function PosTab({ conteudo, local, setLocal, onSalvarLink, onSalvarKPI, onSaved,
 
         {/* Feedback sync */}
         {syncMsg && (
-          <div className="text-[12px] text-green bg-green/10 border border-green/30 rounded-input p-3">{syncMsg}</div>
+          <div className="card glass-verde text-[12px] text-green rounded-input p-3">{syncMsg}</div>
         )}
         {syncError && (
-          <div className="text-[12px] text-red bg-red/10 border border-red/30 rounded-input p-3">⚠️ {syncError}</div>
+          <div className="card glass-vermelho text-[12px] text-red rounded-input p-3">⚠️ {syncError}</div>
         )}
 
         <div className="grid grid-cols-2 gap-3">
           {KPIS_GRID.map(({ campo, label, icone }) => (
-            <div key={campo} className="bg-surface-2 border border-border rounded-input p-3">
+            <div key={campo} className="rounded-input p-3"
+              style={{ background: '#F4F6FA', border: '1px solid #E3E9F3' }}>
               <label className="text-[10px] text-gray block mb-1">{icone} {label}</label>
               <input type="number" min="0" className="bg-transparent outline-none text-[14px] font-display font-bold w-full"
                 key={`${conteudo?.id}-${campo}-${local?.[campo]}`}
@@ -941,7 +1073,8 @@ function PosTab({ conteudo, local, setLocal, onSalvarLink, onSalvarKPI, onSaved,
                 onKeyDown={e => e.key === 'Enter' && e.target.blur()} />
             </div>
           ))}
-          <div className="bg-surface-2 border border-border rounded-input p-3">
+          <div className="rounded-input p-3"
+            style={{ background: '#F4F6FA', border: '1px solid #E3E9F3' }}>
             <label className="text-[10px] text-gray block mb-1">⏱ Retenção média %</label>
             <input type="number" min="0" max="100" step="0.1" className="bg-transparent outline-none text-[14px] font-display font-bold w-full"
               key={`${conteudo?.id}-retencao-${local?.kpi_retencao_pct}`}
@@ -960,7 +1093,8 @@ function PosTab({ conteudo, local, setLocal, onSalvarLink, onSalvarKPI, onSaved,
 
         {/* Taxas calculadas */}
         {alcance > 0 && (
-          <div className="border border-border rounded-input p-4 space-y-2">
+          <div className="rounded-input p-4 space-y-2"
+            style={{ background: '#F4F6FA', border: '1px solid #E3E9F3' }}>
             <div className="label-uppercase mb-3">Taxas calculadas</div>
             {[
               { label: 'Taxa de engajamento', val: taxaEng,  suffix: '%', cor: taxaEng  ? engCor(canal, parseFloat(taxaEng))  : 'text-gray' },
@@ -974,6 +1108,12 @@ function PosTab({ conteudo, local, setLocal, onSalvarLink, onSalvarKPI, onSaved,
             ))}
           </div>
         )}
+
+        {/* Comentários do Instagram */}
+        <div className="pt-5" style={{ borderTop: '1px solid #E3E9F3' }}>
+          <div className="label-uppercase text-blue-light mb-3">Comentários do Instagram</div>
+          <ComentariosPost conteudoId={conteudo?.id} />
+        </div>
       </div>
     </div>
   )

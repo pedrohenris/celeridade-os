@@ -171,10 +171,10 @@ export default function OrcamentoView({ projetoId }) {
               key={o.id}
               onClick={() => selecionarOrcamento(o)}
               className={[
-                'px-3 py-1.5 rounded-pill text-[12px] font-semibold border transition-all',
+                'px-3 py-1.5 rounded-pill text-[12px] font-semibold transition-all',
                 ativo
-                  ? 'bg-blue text-white border-blue'
-                  : 'bg-surface-2 text-gray border-border hover:text-white hover:border-blue/40',
+                  ? 'bg-blue text-white'
+                  : 'glass-chip text-gray hover:text-white',
               ].join(' ')}
             >
               {o.titulo}
@@ -186,14 +186,15 @@ export default function OrcamentoView({ projetoId }) {
         })}
         <button
           onClick={criarOrcamento}
-          className="px-3 py-1.5 rounded-pill text-[12px] font-semibold border border-dashed border-blue/40 text-blue hover:bg-blue/5 transition-colors"
+          className="glass-chip px-3 py-1.5 rounded-pill text-[12px] font-semibold text-blue hover:text-blue-dark transition-colors"
+          style={{ '--tint': '#2222FF24' }}
         >
           + Novo orçamento
         </button>
       </div>
 
       {/* Header + ações */}
-      <div className="card p-5">
+      <div className="card glass-verde p-5 fade-up">
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div className="min-w-0">
             <div className="label-uppercase">Orçamento</div>
@@ -205,7 +206,7 @@ export default function OrcamentoView({ projetoId }) {
           </div>
           <div className="text-right">
             <div className="label-uppercase">Valor total</div>
-            <div className="font-display font-bold text-2xl text-blue">{fmtBRL(orcamento.valor_total)}</div>
+            <div className="font-display font-bold text-2xl text-green">{fmtBRL(orcamento.valor_total)}</div>
           </div>
         </div>
 
@@ -217,10 +218,10 @@ export default function OrcamentoView({ projetoId }) {
               key={key}
               onClick={() => atualizarStatus(key)}
               className={[
-                'badge transition-colors border',
+                'badge transition-all',
                 orcamento.status === key
-                  ? `${info.bg} ${info.color} border-current`
-                  : 'border-border text-gray hover:text-white',
+                  ? `${info.bg} ${info.color}`
+                  : 'glass-chip text-gray hover:text-white',
               ].join(' ')}
             >
               {info.label}

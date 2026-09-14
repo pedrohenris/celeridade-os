@@ -7,21 +7,28 @@
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd'
 import { Link } from 'react-router-dom'
 import { tipoTarefaConfig, prioridadeConfig, isAtrasada, RECORRENCIAS } from '../lib/tarefaTipos'
+import { IcCalendar, IcClipboard } from './ui/UiIcons.jsx'
+import KanbanScroller from './KanbanScroller.jsx'
+import ParticipantesEditor from './ParticipantesEditor.jsx'
+import { STATUS_TAREFA, agruparPorStatus, normalizarStatus } from '../lib/statusTarefa.js'
+import { hojeISO } from '../lib/datas'
 
-const COLUNAS = [
-  { key: 'pendente',     label: 'Pendente',      cor: '#94A3B8', emoji: '⚪' },
-  { key: 'em_andamento', label: 'Em andamento',  cor: '#2222FF', emoji: '🔵' },
-  { key: 'bloqueado',    label: 'Bloqueado',     cor: '#EF4444', emoji: '🔴' },
-  { key: 'concluido',    label: 'Concluído',     cor: '#10B981', emoji: '🟢' },
-]
-
-const initials = (nome) =>
-  (nome ?? '?').split(' ').slice(0, 2).map(p => p[0]).join('').toUpperCase()
+// Colunas vêm de lib/statusTarefa — ver o porquê no cabeçalho daquele arquivo.
+const COLUNAS = STATUS_TAREFA
+const Dot = ({ cor, size = 9 }) => (
+  <span className="rounded-full inline-block shrink-0" style={{ width: size, height: size, background: cor }} />
+)
+const IcRepeat = ({ width = 11, height = 11 }) => (
+  <svg width={width} height={height} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="17 1 21 5 17 9" /><path d="M3 11V9a4 4 0 0 1 4-4h14" /><polyline points="7 23 3 19 7 15" /><path d="M21 13v2a4 4 0 0 1-4 4H3" /></svg>
+)
+const IcTarget = ({ width = 11, height = 11 }) => (
+  <svg width={width} height={height} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none" /></svg>
+)
 
 function fmtData(iso) {
   if (!iso) return null
   const d = new Date(`${iso}T00:00:00`)
-  const hoje = new Date().toISOString().slice(0, 10)
+  const hoje = hojeISO()
   const diff = Math.round((new Date(iso) - new Date(hoje)) / 86400000)
   if (diff === 0) return 'Hoje'
   if (diff === 1) return 'Amanhã'
@@ -29,7 +36,7 @@ function fmtData(iso) {
   return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })
 }
 
-function KanbanCard({ tarefa, index, responsavelNome, projetoNome, leadNome, onToggle, onClick }) {
+function KanbanCard({ tarefa, index, participantes, todosProfiles, onParticipantesChange, projetoNome, leadNome, onToggle, onClick }) {
   const tipoCfg   = tipoTarefaConfig(tarefa.tipo)
   const prioCfg   = prioridadeConfig(tarefa.prioridade)
   const concluida = tarefa.status === 'concluido'
@@ -45,9 +52,10 @@ function KanbanCard({ tarefa, index, responsavelNome, projetoNome, leadNome, onT
           {...provided.dragHandleProps}
           onClick={() => onClick?.(tarefa)}
           className={[
-            'bg-surface border rounded-lg p-3 cursor-pointer transition-all select-none',
-            snapshot.isDragging ? 'shadow-xl scale-[1.02] border-blue/60 z-50' : 'border-border hover:border-blue/40 hover:shadow-md',
-            concluida ? 'opacity-60' : '',
+            'lead-glass rounded-lg p-3 cursor-pointer transition-all select-none',
+            snapshot.isDragging ? 'shadow-xl scale-[1.02] z-50' : '',
+            atrasada && !concluida ? 'glass-vermelho' : '',
+            concluida ? 'opacity-60 glass-verde' : '',
           ].join(' ')}
         >
           {/* Topo: tipo + prioridade + recorrente */}
@@ -63,7 +71,7 @@ function KanbanCard({ tarefa, index, responsavelNome, projetoNome, leadNome, onT
               </span>
             )}
             {recorrente && (
-              <span className="text-[10px] text-gray bg-surface-2 px-1.5 py-0.5 rounded">🔁</span>
+              <span className="text-[10px] text-gray glass-chip px-1.5 py-0.5 rounded-pill inline-flex items-center" title="Recorrente"><IcRepeat width={11} height={11} /></span>
             )}
           </div>
 
@@ -83,47 +91,45 @@ function KanbanCard({ tarefa, index, responsavelNome, projetoNome, leadNome, onT
                 ? 'bg-red/15 text-red'
                 : 'bg-surface-2 text-gray',
             ].join(' ')}>
-              📅 {fmtData(tarefa.data_vencimento)}
+              <IcCalendar width={12} height={12} /> {fmtData(tarefa.data_vencimento)}
               {tarefa.hora_vencimento && ` · ${tarefa.hora_vencimento.slice(0, 5)}`}
               {atrasada && ' · atrasada'}
             </div>
           )}
 
           {/* Footer */}
-          <div className="flex items-center justify-between mt-2 pt-2 border-t border-border">
+          <div className="flex items-center justify-between mt-2 pt-2 border-t" style={{ borderColor: '#E3E9F3' }}>
             <div className="flex items-center gap-1.5 min-w-0 flex-1">
               {projetoNome && (
                 <Link
                   to={`/projetos/${tarefa.projeto_id}`}
                   onClick={e => e.stopPropagation()}
-                  className="text-[10px] text-gray hover:text-blue truncate max-w-[120px]"
+                  className="text-[10px] text-gray hover:text-blue truncate max-w-[120px] inline-flex items-center gap-1"
                 >
-                  📋 {projetoNome}
+                  <IcClipboard width={11} height={11} /> {projetoNome}
                 </Link>
               )}
               {leadNome && (
-                <span className="text-[10px] text-gray truncate max-w-[120px]">
-                  🎯 {leadNome}
+                <span className="text-[10px] text-gray truncate max-w-[120px] inline-flex items-center gap-1">
+                  <IcTarget width={11} height={11} /> {leadNome}
                 </span>
               )}
             </div>
 
             <div className="flex items-center gap-1.5 shrink-0">
-              {responsavelNome && (
-                <div
-                  className="w-5 h-5 rounded-full flex items-center justify-center text-[8px] font-bold text-white"
-                  style={{ background: tipoCfg.cor }}
-                  title={responsavelNome}
-                >
-                  {initials(responsavelNome)}
-                </div>
-              )}
+              <ParticipantesEditor
+                tarefaId={tarefa.id}
+                participantes={participantes}
+                todosProfiles={todosProfiles}
+                onChange={(novos) => onParticipantesChange?.(tarefa.id, novos)}
+                size="xs"
+              />
               {/* Checkbox inline */}
               <button
                 onClick={e => { e.stopPropagation(); onToggle?.(tarefa) }}
                 className={[
                   'w-5 h-5 rounded border-2 flex items-center justify-center transition-all',
-                  concluida ? 'bg-[#10B981] border-[#10B981]' : 'border-border hover:border-[#10B981]',
+                  concluida ? 'bg-[#0FA968] border-[#0FA968]' : 'border-white/30 hover:border-[#0FA968]',
                 ].join(' ')}
                 title={concluida ? 'Reabrir' : 'Concluir'}
               >
@@ -146,37 +152,38 @@ export default function TarefasKanban({
   profilesMap,
   projetosMap,
   leadsMap,
+  participantesMap,
+  todosProfiles,
+  onParticipantesChange,
   onMoveStatus,
   onToggle,
   onClick,
   onNova,
 }) {
-  const porColuna = COLUNAS.reduce((acc, c) => {
-    acc[c.key] = tarefas.filter(t => t.status === c.key)
-    return acc
-  }, {})
+  // agruparPorStatus normaliza: status desconhecido não some, cai no padrão.
+  const porColuna = agruparPorStatus(tarefas)
 
   function handleDragEnd(result) {
     if (!result.destination) return
     const { draggableId, destination } = result
     const novoStatus = destination.droppableId
     const tarefa = tarefas.find(t => t.id === draggableId)
-    if (!tarefa || tarefa.status === novoStatus) return
+    if (!tarefa || normalizarStatus(tarefa.status) === novoStatus) return
     onMoveStatus?.(tarefa, novoStatus)
   }
 
   return (
     <DragDropContext onDragEnd={handleDragEnd}>
-      <div className="overflow-x-auto pb-2">
+      <KanbanScroller className="pb-2">
         <div className="flex gap-4 min-w-max">
           {COLUNAS.map(col => {
             const items = porColuna[col.key] ?? []
             return (
               <div key={col.key} className="w-[280px] shrink-0 flex flex-col">
                 {/* Header da coluna */}
-                <div className="flex items-center justify-between px-3 py-2 rounded-t-lg border border-border bg-surface">
+                <div className="card rounded-b-none border-b-0 flex items-center justify-between px-3 py-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-sm">{col.emoji}</span>
+                    <Dot cor={col.cor} />
                     <span className="font-display font-bold text-[13px]" style={{ color: col.cor }}>
                       {col.label}
                     </span>
@@ -196,8 +203,8 @@ export default function TarefasKanban({
                       ref={provided.innerRef}
                       {...provided.droppableProps}
                       className={[
-                        'flex-1 border border-t-0 border-border rounded-b-lg p-2 space-y-2 min-h-[400px] transition-colors',
-                        snapshot.isDraggingOver ? 'bg-blue/5 border-blue/40' : 'bg-surface/50',
+                        'card rounded-t-none flex-1 p-2 space-y-2 min-h-[400px] transition-colors',
+                        snapshot.isDraggingOver ? 'glass-azul' : '',
                       ].join(' ')}
                     >
                       {items.length === 0 && !snapshot.isDraggingOver && (
@@ -210,7 +217,9 @@ export default function TarefasKanban({
                           key={t.id}
                           tarefa={t}
                           index={index}
-                          responsavelNome={profilesMap?.get(t.responsavel)}
+                          participantes={participantesMap?.get(t.id) ?? []}
+                          todosProfiles={todosProfiles}
+                          onParticipantesChange={onParticipantesChange}
                           projetoNome={projetosMap?.get(t.projeto_id)}
                           leadNome={leadsMap?.get(t.lead_id)}
                           onToggle={onToggle}
@@ -225,7 +234,7 @@ export default function TarefasKanban({
             )
           })}
         </div>
-      </div>
+      </KanbanScroller>
     </DragDropContext>
   )
 }

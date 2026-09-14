@@ -5,7 +5,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 
-const MiroBoardCanvas = lazy(() => import('../components/miroBoard/MiroBoardCanvas.jsx'))
+const ExcalidrawBoard = lazy(() => import('../components/miroBoard/ExcalidrawBoard.jsx'))
 
 export default function CelerBoardDetalhe() {
   const { id } = useParams()
@@ -98,7 +98,7 @@ export default function CelerBoardDetalhe() {
                   <option key={p.id} value={p.id}>📁 {p.nome}</option>
                 ))}
               </select>
-              <span>{board.canvas_data?.objects?.length ?? 0} elementos</span>
+              <span>{board.canvas_data?.elements?.length ?? board.canvas_data?.objects?.length ?? 0} elementos</span>
               {board.updated_at && (
                 <span>Atualizado em {new Date(board.updated_at).toLocaleString('pt-BR')}</span>
               )}
@@ -115,7 +115,7 @@ export default function CelerBoardDetalhe() {
 
       {/* Canvas */}
       <Suspense fallback={<div className="card p-10 text-center text-gray text-sm">Carregando canvas…</div>}>
-        <MiroBoardCanvas boardId={id} fullHeight={true} />
+        <ExcalidrawBoard boardId={id} />
       </Suspense>
     </div>
   )

@@ -6,7 +6,7 @@
   --shadow:0 18px 48px rgba(34,56,173,.12);
   --radius-xl:30px; --radius-lg:24px; --radius-md:18px;
 
-  position:fixed; inset:0; overflow:auto;
+  position:fixed; inset:0; overflow:hidden;
   font-family:Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color:var(--text);
   background:
@@ -26,8 +26,9 @@
   mask-image:linear-gradient(to bottom, transparent, #000 18%, #000 84%, transparent);
 }
 
-.mtv-viewport{ width:100vw; height:100vh; padding:20px; }
-.mtv-tv{ width:100%; height:100%; display:grid; grid-template-rows:92px 1fr 52px; gap:16px; }
+/* Modo TV = fit-to-viewport: palco 16:9 fixo (1600×900), escalado via JS pra caber em qualquer tela. */
+.mtv-viewport{ width:100vw; height:100vh; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+.mtv-tv{ width:1600px; height:900px; flex-shrink:0; padding:20px; display:grid; grid-template-rows:92px 1fr 52px; gap:16px; transform-origin:center center; }
 
 .mtv-topbar{ display:grid; grid-template-columns:90px 1fr auto; gap:16px; align-items:stretch; min-height:0; }
 
@@ -144,25 +145,5 @@
 .mtv-confetti i{ position:absolute; top:-12px; width:10px; height:14px; opacity:.9; animation:mtv-fall linear infinite; }
 @keyframes mtv-fall{ to{ transform:translateY(105vh) rotate(540deg); } }
 
-@media (max-width:1440px){
-  .mtv-app{ overflow:auto; }
-  .mtv-viewport{ height:auto; min-height:100vh; }
-  .mtv-tv{ height:auto; min-height:calc(100vh - 40px); grid-template-rows:88px auto 50px; }
-  .mtv-main{ grid-template-columns:1fr; grid-template-rows:auto auto auto auto; }
-  .mtv-hero,.mtv-kpis,.mtv-lb,.mtv-side{ grid-column:1; grid-row:auto; }
-  .mtv-hero{ grid-template-columns:280px 1fr; }
-  .mtv-side{ grid-template-columns:1fr 1fr; grid-template-rows:1fr; }
-  .mtv-rewards{ grid-template-columns:1fr; }
-}
-@media (max-width:960px){
-  .mtv-topbar{ grid-template-columns:74px 1fr; }
-  .mtv-clock{ grid-column:1 / -1; min-width:0; align-items:flex-start; }
-  .mtv-hero{ grid-template-columns:1fr; }
-  .mtv-ring{ max-width:240px; }
-  .mtv-kpis{ grid-template-columns:1fr 1fr; }
-  .mtv-side{ grid-template-columns:1fr; }
-  .mtv-seller{ grid-template-columns:40px 48px 1fr; grid-auto-rows:auto; }
-  .mtv-smeta{ display:none; }
-  .mtv-footer{ grid-template-columns:1fr; }
-  .mtv-fright{ display:none; }
-}
+/* Sem media queries: o palco fixo é escalado por JS (fit-to-viewport), então o
+   layout 16:9 é preservado e centralizado em qualquer resolução, sem rolagem. */

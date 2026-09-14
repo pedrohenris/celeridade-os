@@ -15,13 +15,10 @@ export default function ItemOrcamentoCard({ item, onEdit, onDelete }) {
   const valorTotal = (item.quantidade ?? 1) * Number(item.valor_unitario)
 
   return (
-    <div
-      className="card overflow-hidden flex"
-      style={{ borderLeft: '4px solid #2222FF' }}
-    >
+    <div className="card glass-azul hover-lift overflow-hidden flex">
       {/* Imagem do produto */}
       {item.imagem_url ? (
-        <div className="w-24 h-24 shrink-0 bg-surface-2 flex items-center justify-center border-r border-border">
+        <div className="w-24 h-24 shrink-0 bg-surface-2 flex items-center justify-center">
           <img
             src={item.imagem_url}
             alt={item.nome}
@@ -30,7 +27,7 @@ export default function ItemOrcamentoCard({ item, onEdit, onDelete }) {
           />
         </div>
       ) : (
-        <div className="w-24 h-24 shrink-0 bg-surface-2 flex items-center justify-center text-2xl border-r border-border">
+        <div className="w-24 h-24 shrink-0 bg-surface-2 flex items-center justify-center text-2xl">
           {tipo.emoji}
         </div>
       )}
@@ -69,7 +66,7 @@ export default function ItemOrcamentoCard({ item, onEdit, onDelete }) {
                   href={item.link_produto}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[10px] px-2 py-0.5 rounded-pill border border-blue/40 text-blue hover:bg-blue/10"
+                  className="text-[10px] px-2 py-0.5 rounded-pill bg-blue/10 text-blue hover:bg-blue/20 transition-colors"
                   title="Abrir produto"
                 >
                   🔗 Ver
@@ -77,13 +74,13 @@ export default function ItemOrcamentoCard({ item, onEdit, onDelete }) {
               )}
               <button
                 onClick={() => onEdit?.(item)}
-                className="text-[10px] px-2 py-0.5 rounded-pill border border-border text-gray hover:text-blue hover:border-blue"
+                className="text-[10px] px-2 py-0.5 rounded-pill bg-surface-2 text-gray hover:text-blue hover:bg-blue/10 transition-colors"
               >
                 Editar
               </button>
               <button
                 onClick={() => onDelete?.(item.id)}
-                className="text-[10px] px-2 py-0.5 rounded-pill border border-border text-gray hover:text-red hover:border-red"
+                className="text-[10px] px-2 py-0.5 rounded-pill bg-surface-2 text-gray hover:text-red hover:bg-red/10 transition-colors"
               >
                 ✕
               </button>

@@ -443,7 +443,7 @@ Body (JSON):
       <Modal
         open={revelarModal.open}
         onClose={() => setRevelarModal({ open: false, key: '', nome: '' })}
-        title="✅ Chave criada"
+        title="Chave criada"
         size="sm"
       >
         <div className="space-y-4">

@@ -3,12 +3,19 @@ import Modal from './Modal.jsx'
 import ConfirmModal from './ConfirmModal.jsx'
 import AgendarFollowupModal from './AgendarFollowupModal.jsx'
 import LeadTimeline from './LeadTimeline.jsx'
+import RegistrarToque from './RegistrarToque.jsx'
 import ComentarioThread from './ComentarioThread.jsx'
+import WhatsAppChat from './WhatsAppChat.jsx'
+import LeadAnexos from './LeadAnexos.jsx'
+import { IcChat } from './whatsapp/WaIcons.jsx'
+import { IcClipboard, IcCalendar, IcComment, IcMail, IcUpload } from './ui/UiIcons.jsx'
+import LeadEmail from './LeadEmail.jsx'
 import IAVendasPanel from './IAVendasPanel.jsx'
 import CadenciaModal from './CadenciaModal.jsx'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth.jsx'
-import { calcLeadScore, scoreColor, scoreLabel, formatWhatsAppUrl } from '../lib/leadScore.js'
+import { calcLeadScore, scoreColor, scoreLabel, formatWhatsAppUrl, registrarAtividade } from '../lib/leadScore.js'
+import { hojeISO } from '../lib/datas'
 
 const STATUS_OPCOES = [
   { v: 'novo', l: 'Novo' },
@@ -19,11 +26,13 @@ const STATUS_OPCOES = [
   { v: 'perdido', l: 'Perdido' },
 ]
 
-const PRODUTOS = ['GROWTH TECH', 'CELERIDADE OS', 'EDU']
+// Hoje só vendemos Growth Tech. (Valores legados de deals antigos continuam
+// aparecendo ao editar, mas não são oferecidos para novos.)
+const PRODUTOS = ['Growth Tech']
 
 // Modal de criação/edição de lead + upsert do deal associado
 // Props: open, onClose, onSaved, lead (opcional), deal (opcional), initialOwner (UUID), pipeline (string)
-export default function LeadModal({ open, onClose, onSaved, lead, deal, initialOwner, pipeline = 'Principal', vendedores = [] }) {
+export default function LeadModal({ open, onClose, onSaved, lead, deal, initialOwner, initialTab, pipeline = 'Principal', vendedores = [], onFecharDeal, onPerderDeal, onLixeira }) {
   const isEdit = Boolean(lead?.id)
   const { isAdmin, isSocio, isDiretora } = useAuth()
   const podeAtribuir = isAdmin || isSocio || isDiretora
@@ -39,17 +48,30 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
     empresa: '',
     email: '',
     telefone: '',
+    telefone2: '',
+    whatsapp: '',
     website: '',
     instagram: '',
     linkedin: '',
     origem: '',
+    canal_id: '',
     temperatura: 'frio',
     status: 'novo',
     produto: '',
     valor: '',
     owner_id: '',
   })
+  // Canais ativos para o seletor. Sem canal, a conversão por origem fica cega —
+  // foi o que impediu de enxergar que 450 leads de lista fria deram 1 deal.
+  const [canais, setCanais] = useState([])
+  useEffect(() => {
+    supabase.from('canais_aquisicao').select('id,nome,emoji').eq('ativo', true)
+      .order('ordem').order('nome')
+      .then(({ data }) => setCanais(data ?? []))
+  }, [])
+
   const [saving, setSaving] = useState(false)
+  const [timelineKey, setTimelineKey] = useState(0) // recarrega a timeline ao registrar um toque
   const [deleting, setDeleting] = useState(false)
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
   const [error, setError] = useState('')
@@ -64,10 +86,13 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
         empresa: lead.empresa ?? '',
         email: lead.email ?? '',
         telefone: lead.telefone ?? '',
+        telefone2: lead.telefone2 ?? '',
+        whatsapp: lead.whatsapp ?? '',
         website: lead.website ?? '',
         instagram: lead.instagram ?? '',
         linkedin: lead.linkedin ?? '',
         origem: lead.origem ?? '',
+        canal_id: lead.canal_id ?? '',
         temperatura: lead.temperatura ?? 'frio',
         status: lead.status ?? 'novo',
         produto: deal?.produto ?? '',
@@ -80,10 +105,13 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
         empresa: '',
         email: '',
         telefone: '',
+        telefone2: '',
+        whatsapp: '',
         website: '',
         instagram: '',
         linkedin: '',
         origem: '',
+        canal_id: '',
         temperatura: 'frio',
         status: 'novo',
         produto: '',
@@ -95,6 +123,12 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lead, deal, open])
 
+  // Abre na aba pedida (ex.: clicar no botão WhatsApp do card → aba de chat)
+  useEffect(() => {
+    if (open) setActiveTab(isEdit && initialTab ? initialTab : 'dados')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, initialTab])
+
   // Carrega follow-ups do lead quando edita
   useEffect(() => {
     if (!isEdit || !open) return
@@ -102,7 +136,10 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
     ;(async () => {
       const [t, p] = await Promise.all([
         supabase.from('tasks').select('*').eq('lead_id', lead.id).eq('tipo', 'crm_followup').order('data_vencimento', { ascending: true }),
-        supabase.from('profiles').select('id, nome, email'),
+        // `ativo` filtrado aqui: esta lista é o fallback do seletor de dono do
+        // lead (assignList) quando `vendedores` vem vazio, e sem o filtro os
+        // ex-SDRs voltavam a aparecer como opção de atribuição.
+        supabase.from('profiles').select('id, nome, email').eq('ativo', true).order('nome'),
       ])
       if (cancel) return
       setFollowups(t.data ?? [])
@@ -129,6 +166,19 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
 
   async function handleSubmit(e) {
     e.preventDefault()
+
+    // Fechar/perder um deal NÃO é um simples update de status: dispara a automação
+    // em cascata (projeto + onboarding + contrato + parcelas). Por isso, marcar
+    // "Fechado"/"Perdido" no status aqui abre o fluxo correto em vez de gravar só o status.
+    if (isEdit && form.status === 'fechado' && lead?.status !== 'fechado' && onFecharDeal) {
+      onFecharDeal(lead)
+      return
+    }
+    if (isEdit && form.status === 'perdido' && lead?.status !== 'perdido' && onPerderDeal) {
+      onPerderDeal(lead)
+      return
+    }
+
     setSaving(true)
     setError('')
 
@@ -139,10 +189,13 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
         empresa: form.empresa || null,
         email: form.email || null,
         telefone: form.telefone || null,
+        telefone2: form.telefone2 || null,
+        whatsapp: form.whatsapp || null,
         website: form.website || null,
         instagram: form.instagram || null,
         linkedin: form.linkedin || null,
         origem: form.origem || null,
+        canal_id: form.canal_id || null,
         temperatura: form.temperatura,
         status: form.status,
         updated_at: new Date().toISOString(),
@@ -164,6 +217,42 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
 
       const { data: leadSaved, error: leadErr } = await leadQuery
       if (leadErr) throw new Error(leadErr.message)
+
+      // O kanban registra atividade ao arrastar, mas o modal não registrava nada.
+      // Quem editava por aqui mudava o lead e não deixava rastro na timeline, e a
+      // meta de "atividades registradas" fechava em zero mesmo com o trabalho feito.
+      // Agora os dois caminhos gravam o mesmo histórico.
+      if (isEdit) {
+        const mudancas = []
+        if (lead.status !== leadSaved.status) {
+          mudancas.push(`status de "${lead.status}" para "${leadSaved.status}"`)
+        }
+        if (lead.temperatura !== leadSaved.temperatura) {
+          mudancas.push(`temperatura de "${lead.temperatura}" para "${leadSaved.temperatura}"`)
+        }
+        if (lead.owner_id !== leadSaved.owner_id) {
+          mudancas.push('responsável alterado')
+        }
+        if (mudancas.length > 0) {
+          await registrarAtividade(supabase, {
+            leadId: leadSaved.id,
+            tipo: 'status_change',
+            descricao: `Alterado pelo cadastro: ${mudancas.join(', ')}`,
+            meta: {
+              de:   { status: lead.status, temperatura: lead.temperatura, owner_id: lead.owner_id },
+              para: { status: leadSaved.status, temperatura: leadSaved.temperatura, owner_id: leadSaved.owner_id },
+            },
+            userId: user?.id,
+          })
+        }
+      } else {
+        await registrarAtividade(supabase, {
+          leadId: leadSaved.id,
+          tipo: 'criacao',
+          descricao: `Lead criado: ${leadSaved.nome}`,
+          userId: user?.id,
+        })
+      }
 
       // 2. Upsert do deal associado (se produto ou valor preenchido)
       const temProduto = form.produto.trim() !== ''
@@ -218,7 +307,7 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
     }
   }
 
-  const waUrl = formatWhatsAppUrl(form.telefone)
+  const waUrl = formatWhatsAppUrl(form.whatsapp || form.telefone)
   const assignList = vendedores.length ? vendedores : profiles
 
   return (
@@ -236,12 +325,11 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
               Score {score} · {scoreLabel(score)}
             </span>
           )}
-          {waUrl && (
-            <a
-              href={waUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={e => e.stopPropagation()}
+          {isEdit && (form.whatsapp || form.telefone) && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('whatsapp')}
+              title="Conversar no WhatsApp (dentro do CRM)"
               className="flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full"
               style={{ background: '#25D36615', color: '#25D366', border: '1px solid #25D36644' }}
             >
@@ -249,7 +337,7 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
                 <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.123.549 4.118 1.51 5.853L.057 23.37a.75.75 0 00.927.928l5.517-1.454A11.95 11.95 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.75a9.727 9.727 0 01-4.963-1.362l-.353-.21-3.676.968.984-3.595-.23-.37A9.72 9.72 0 012.25 12C2.25 6.614 6.614 2.25 12 2.25S21.75 6.614 21.75 12 17.386 21.75 12 21.75z"/>
               </svg>
               WhatsApp
-            </a>
+            </button>
           )}
         </div>
       }
@@ -259,30 +347,45 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
       {isEdit && (
         <div className="flex gap-1 mb-5 border-b border-border pb-3">
           {[
-            { key: 'dados', label: '📋 Dados' },
-            { key: 'atividades', label: '📅 Atividades' },
-            { key: 'comentarios', label: '💬 Comentários' },
+            { key: 'dados', label: 'Dados', Icon: IcClipboard },
+            { key: 'whatsapp', label: 'WhatsApp', Icon: IcChat },
+            { key: 'email', label: 'E-mail', Icon: IcMail },
+            { key: 'arquivos', label: 'Arquivos', Icon: IcUpload },
+            { key: 'atividades', label: 'Atividades', Icon: IcCalendar },
+            { key: 'comentarios', label: 'Comentários', Icon: IcComment },
           ].map(t => (
             <button
               key={t.key}
               type="button"
               onClick={() => setActiveTab(t.key)}
               className={[
-                'px-3 py-1.5 rounded-input text-[12px] font-semibold transition-all border',
+                'px-3 py-1.5 rounded-input text-[12px] font-semibold transition-all border inline-flex items-center gap-1.5',
                 activeTab === t.key
                   ? 'bg-blue text-white border-blue'
                   : 'bg-surface-2 text-gray border-border hover:text-white',
               ].join(' ')}
             >
-              {t.label}
+              <t.Icon width={13} height={13} /> {t.label}
             </button>
           ))}
         </div>
       )}
 
       {/* Aba Atividades */}
-      {isEdit && activeTab === 'atividades' ? (
-        <LeadTimeline lead={lead} />
+      {isEdit && activeTab === 'whatsapp' ? (
+        <WhatsAppChat leadId={lead?.id} numero={lead?.whatsapp ?? lead?.telefone} nome={lead?.nome} />
+      ) : isEdit && activeTab === 'email' ? (
+        <LeadEmail leadId={lead?.id} email={lead?.email} nome={lead?.nome} />
+      ) : isEdit && activeTab === 'arquivos' ? (
+        <LeadAnexos leadId={lead?.id} />
+      ) : isEdit && activeTab === 'atividades' ? (
+        <>
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-[12px] text-gray">Histórico de toques deste lead</span>
+            <RegistrarToque lead={lead} onRegistrado={() => setTimelineKey(k => k + 1)} />
+          </div>
+          <LeadTimeline key={timelineKey} lead={lead} />
+        </>
       ) : isEdit && activeTab === 'comentarios' ? (
         <ComentarioThread entidadeTipo="lead" entidadeId={lead?.id} />
       ) : (
@@ -341,6 +444,28 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
           </div>
         </div>
 
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="label-uppercase block mb-2">Telefone 2</label>
+            <input
+              className="input"
+              value={form.telefone2}
+              onChange={set('telefone2')}
+              placeholder="(opcional)"
+            />
+          </div>
+          <div>
+            <label className="label-uppercase block mb-2">WhatsApp</label>
+            <input
+              className="input"
+              value={form.whatsapp}
+              onChange={set('whatsapp')}
+              placeholder="(11) 99999-0000"
+            />
+            <p className="text-[10px] text-gray mt-1">Número usado no botão de chat do WhatsApp.</p>
+          </div>
+        </div>
+
         <div className="grid grid-cols-3 gap-3">
           <div>
             <label className="label-uppercase block mb-2">Site</label>
@@ -373,12 +498,20 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
 
         <div className="grid grid-cols-3 gap-3">
           <div>
-            <label className="label-uppercase block mb-2">Origem</label>
+            {/* Canal é a dimensão estruturada (mede conversão); origem continua
+                sendo o detalhe em texto — qual evento, quem indicou. */}
+            <label className="label-uppercase block mb-2">Canal de aquisição</label>
+            <select className="input" value={form.canal_id} onChange={set('canal_id')}>
+              <option value="">— sem canal —</option>
+              {canais.map((c) => (
+                <option key={c.id} value={c.id}>{c.emoji} {c.nome}</option>
+              ))}
+            </select>
             <input
-              className="input"
+              className="input mt-2"
               value={form.origem}
               onChange={set('origem')}
-              placeholder="Indicação, LinkedIn…"
+              placeholder="detalhe — qual evento, quem indicou…"
             />
           </div>
           <div>
@@ -422,7 +555,7 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
               <label className="label-uppercase block mb-2">Produto</label>
               <select className="input" value={form.produto} onChange={set('produto')}>
                 <option value="">— selecione —</option>
-                {PRODUTOS.map((p) => (
+                {(form.produto && !PRODUTOS.includes(form.produto) ? [form.produto, ...PRODUTOS] : PRODUTOS).map((p) => (
                   <option key={p} value={p}>
                     {p}
                   </option>
@@ -477,7 +610,7 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
               <div className="space-y-1.5">
                 {followups.map(f => {
                   const concluido = f.status === 'concluido'
-                  const hoje = new Date().toISOString().slice(0,10)
+                  const hoje = hojeISO()
                   const atrasado = !concluido && f.data_vencimento && f.data_vencimento < hoje
                   return (
                     <div
@@ -485,7 +618,7 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
                       className={[
                         'flex items-center gap-2 p-2 rounded-input border text-[12px]',
                         concluido ? 'opacity-50 line-through' : '',
-                        atrasado ? 'border-red/40 bg-red/5' : 'border-border bg-surface-2',
+                        atrasado ? 'glass-vermelho' : 'border-border bg-surface-2',
                       ].join(' ')}
                     >
                       <button
@@ -517,13 +650,13 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
         )}
 
         {error && (
-          <div className="text-sm text-red border border-red/40 bg-red/10 rounded-input px-3 py-2">
+          <div className="card glass-vermelho text-sm text-red rounded-input px-3 py-2">
             {error}
           </div>
         )}
 
         <div className="flex items-center justify-between gap-2 pt-2">
-          <div>
+          <div className="flex items-center gap-4">
             {isEdit && (
               <button
                 type="button"
@@ -534,8 +667,34 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
                 {deleting ? 'Excluindo…' : 'Excluir lead'}
               </button>
             )}
+            {/* Jogar na lixeira — leads sem resposta em nenhum follow (sai do pipeline, restaurável) */}
+            {isEdit && onLixeira && lead?.status !== 'lixeira' && (
+              <button
+                type="button"
+                className="flex items-center gap-1.5 text-sm text-gray hover:text-red transition-colors"
+                onClick={() => onLixeira(lead)}
+                title="Jogar na lixeira (sem resposta em nenhum follow). Sai do pipeline, mas pode ser restaurado."
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m2 0v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6" />
+                  <line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" />
+                </svg>
+                Jogar na lixeira
+              </button>
+            )}
           </div>
           <div className="flex gap-2">
+            {isEdit && deal?.status !== 'ganho' && onFecharDeal && (
+              <button
+                type="button"
+                onClick={() => onFecharDeal(lead)}
+                className="px-3 py-2 rounded-input text-sm font-semibold whitespace-nowrap transition-transform hover:-translate-y-px"
+                style={{ background: '#0FA968', color: '#FFFFFF', boxShadow: '0 10px 26px rgba(15,169,104,0.32), inset 0 1px 0 rgba(255,255,255,0.28)' }}
+                title="Fecha o deal e cria projeto, onboarding, contrato e parcelas"
+              >
+                🏆 Ganhar deal → Onboarding
+              </button>
+            )}
             <button type="button" className="btn-secondary" onClick={onClose}>
               Cancelar
             </button>

@@ -7,31 +7,39 @@
  */
 
 import { useEffect, useState, useMemo } from 'react'
+import { useFiltroLembrado } from '../hooks/useFiltroLembrado.js'
 import { Link } from 'react-router-dom'
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd'
 import { supabase } from '../lib/supabase'
+import { useAuth } from '../hooks/useAuth.jsx'
+import PageTour from '../components/PageTour.jsx'
+
+const PROJ_TOUR = [
+  { el: '[data-tour-el="proj-views"]', title: 'Cards, lista ou kanban', desc: 'Veja os projetos do jeito que preferir.' },
+  { el: '[data-tour-el="proj-novo"]', title: 'Novo projeto', desc: 'Crie um projeto e comece a planejar sprints, roadmap e tasks.' },
+]
 import { fmtDataCurta as fmtData } from '../lib/formatters'
 import { IconPlus, IconProjects } from '../components/Icons.jsx'
+import KanbanScroller from '../components/KanbanScroller.jsx'
+import { IcGrid, IcColumns, IcList, IcArchive, IcWarning } from '../components/ui/UiIcons.jsx'
 import ProjetoModal from '../components/ProjetoModal.jsx'
+import { STATUS_TAREFA, agruparPorStatus, statusInfo } from '../lib/statusTarefa.js'
+import { hojeISO } from '../lib/datas'
 
 const STATUS_CONFIG = {
-  ativo:     { label: 'Ativo',     cor: '#10B981', emoji: '🟢' },
-  pausado:   { label: 'Pausado',   cor: '#E6B800', emoji: '🟡' },
-  concluido: { label: 'Concluído', cor: '#2222FF', emoji: '🔵' },
-  cancelado: { label: 'Cancelado', cor: '#EF4444', emoji: '🔴' },
+  ativo:     { label: 'Ativo',     cor: '#10B981' },
+  pausado:   { label: 'Pausado',   cor: '#E6B800' },
+  concluido: { label: 'Concluído', cor: '#2222FF' },
+  cancelado: { label: 'Cancelado', cor: '#EF4444' },
 }
-
-const STATUS_TASK = {
-  pendente:     { label: 'Pendente',     cor: '#94A3B8' },
-  em_andamento: { label: 'Em andamento', cor: '#2222FF' },
-  bloqueado:    { label: 'Bloqueado',    cor: '#EF4444' },
-  concluido:    { label: 'Concluído',    cor: '#10B981' },
-}
+const Dot = ({ cor, size = 8 }) => (
+  <span className="rounded-full inline-block shrink-0" style={{ width: size, height: size, background: cor }} />
+)
 
 const VIEWS = [
-  { key: 'cards',  label: '⊞ Cards',          desc: 'Grade de projetos' },
-  { key: 'kanban', label: '⬛ Kanban',          desc: 'Por status' },
-  { key: 'scrum',  label: '📋 Scrum Unificado', desc: 'Todas as tasks' },
+  { key: 'cards',  label: 'Cards',           Icon: IcGrid,    desc: 'Grade de projetos' },
+  { key: 'kanban', label: 'Kanban',          Icon: IcColumns, desc: 'Por status' },
+  { key: 'scrum',  label: 'Scrum Unificado', Icon: IcList,    desc: 'Todas as tasks' },
 ]
 
 // ─── View Cards ────────────────────────────────────────────────────────────────
@@ -41,52 +49,40 @@ function ProjetoCard({ p, contagens }) {
   const pct = c.total ? Math.round(((c.total - c.abertas) / c.total) * 100) : 0
 
   return (
-    <Link
-      to={`/projetos/${p.id}`}
-      className="card p-5 block hover:-translate-y-0.5 hover:border-blue/40 transition-all"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <div className="label-uppercase">{p.cliente || 'Sem cliente'}</div>
-          <h3 className="font-display font-bold text-[15px] mt-1 truncate">{p.nome}</h3>
-        </div>
-        <span
-          className="badge text-[10px]"
-          style={{ background: `${cfg.cor}20`, color: cfg.cor }}
-        >
-          {cfg.emoji} {cfg.label}
+    <Link to={`/projetos/${p.id}`} className="pasta" style={{ '--cor-pasta': cfg.cor }}>
+      {/* Cliente primeiro: é por ele que se procura um projeto. */}
+      <div className="flex items-center justify-between gap-2 mb-2.5">
+        <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[#7A88A6] truncate">
+          {p.cliente || 'Interno'}
+        </span>
+        <span className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold shrink-0" style={{ color: cfg.cor }}>
+          <Dot cor={cfg.cor} size={6} />{cfg.label}
         </span>
       </div>
 
-      {/* Progress bar */}
+      <h3 className="font-display font-bold text-[16px] leading-snug text-[#12203A] truncate">{p.nome}</h3>
+
+      {/* Uma linha resume o volume, como o "233 notes" da referência. */}
+      <p className="text-[12.5px] text-[#6B7896] mt-1">
+        {c.total === 0
+          ? 'sem tarefas'
+          : `${c.total} tarefa${c.total === 1 ? '' : 's'} · ${c.abertas} aberta${c.abertas === 1 ? '' : 's'}`}
+        {c.atrasadas > 0 && <span className="text-red font-medium"> · {c.atrasadas} atrasada{c.atrasadas === 1 ? '' : 's'}</span>}
+      </p>
+
       {c.total > 0 && (
         <div className="mt-3">
-          <div className="flex items-center justify-between text-[10px] text-gray mb-1">
-            <span>{pct}% concluído</span>
-            <span>{c.total - c.abertas}/{c.total} tasks</span>
+          <div className="h-1.5 rounded-full overflow-hidden" style={{ background: '#DDE5F2' }}>
+            <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: cfg.cor }} />
           </div>
-          <div className="h-1.5 bg-border rounded-full overflow-hidden">
-            <div
-              className="h-full rounded-full transition-all"
-              style={{ width: `${pct}%`, background: cfg.cor }}
-            />
+          <div className="flex items-center justify-between text-[11px] text-[#8593AF] mt-1.5">
+            <span>{pct}% concluído</span>
+            <span>{fmtData(p.data_fim) || '—'}</span>
           </div>
         </div>
       )}
 
-      <div className="flex gap-4 text-[11px] text-gray mt-3">
-        <div><div className="label-uppercase">Início</div><div className="text-white mt-0.5">{fmtData(p.data_inicio)}</div></div>
-        <div><div className="label-uppercase">Fim</div><div className="text-white mt-0.5">{fmtData(p.data_fim)}</div></div>
-      </div>
-
-      <div className="mt-3 pt-3 border-t border-border flex items-center gap-4 text-[11px]">
-        <div><div className="label-uppercase">Tasks</div><div className="font-display font-bold text-white">{c.total}</div></div>
-        <div><div className="label-uppercase">Abertas</div><div className="font-display font-bold text-blue-light">{c.abertas}</div></div>
-        <div>
-          <div className="label-uppercase">Atrasadas</div>
-          <div className={`font-display font-bold ${c.atrasadas > 0 ? 'text-red' : 'text-gray'}`}>{c.atrasadas}</div>
-        </div>
-      </div>
+      <span className="pasta-status" />
     </Link>
   )
 }
@@ -105,16 +101,16 @@ function KanbanProjetos({ projetos, contagens, onMover, onAbrir }) {
 
   return (
     <DragDropContext onDragEnd={handleDragEnd}>
-      <div className="overflow-x-auto pb-2">
+      <KanbanScroller className="pb-2">
         <div className="flex gap-4 min-w-max">
           {colunas.map(status => {
             const cfg   = STATUS_CONFIG[status]
             const items = projetos.filter(p => p.status === status)
             return (
               <div key={status} className="w-[280px] shrink-0 flex flex-col">
-                <div className="flex items-center justify-between px-3 py-2 rounded-t-lg border border-border bg-surface">
+                <div className="card rounded-b-none border-b-0 flex items-center justify-between px-3 py-2">
                   <div className="flex items-center gap-2">
-                    <span>{cfg.emoji}</span>
+                    <Dot cor={cfg.cor} />
                     <span className="font-display font-bold text-[13px]" style={{ color: cfg.cor }}>
                       {cfg.label}
                     </span>
@@ -127,8 +123,8 @@ function KanbanProjetos({ projetos, contagens, onMover, onAbrir }) {
                       ref={provided.innerRef}
                       {...provided.droppableProps}
                       className={[
-                        'flex-1 border border-t-0 border-border rounded-b-lg p-2 space-y-2 min-h-[300px] transition-colors',
-                        snapshot.isDraggingOver ? 'bg-blue/5 border-blue/40' : 'bg-surface/50',
+                        'card rounded-t-none flex-1 p-2 space-y-2 min-h-[300px] transition-colors',
+                        snapshot.isDraggingOver ? 'glass-azul' : '',
                       ].join(' ')}
                     >
                       {items.length === 0 && !snapshot.isDraggingOver && (
@@ -145,8 +141,8 @@ function KanbanProjetos({ projetos, contagens, onMover, onAbrir }) {
                                 {...prov.draggableProps}
                                 {...prov.dragHandleProps}
                                 className={[
-                                  'bg-surface border rounded-lg p-3 cursor-pointer select-none',
-                                  snap.isDragging ? 'shadow-xl border-blue/60' : 'border-border hover:border-blue/40',
+                                  'lead-glass rounded-lg p-3 cursor-pointer select-none',
+                                  snap.isDragging ? 'shadow-xl' : '',
                                 ].join(' ')}
                                 onClick={() => onAbrir?.(p)}
                               >
@@ -158,7 +154,7 @@ function KanbanProjetos({ projetos, contagens, onMover, onAbrir }) {
                                       <span>{pct}%</span>
                                       <span>{c.total - c.abertas}/{c.total}</span>
                                     </div>
-                                    <div className="h-1 bg-border rounded-full">
+                                    <div className="h-1 rounded-full" style={{ background: '#F4F6FA' }}>
                                       <div className="h-full rounded-full" style={{ width: `${pct}%`, background: cfg.cor }} />
                                     </div>
                                   </div>
@@ -168,11 +164,11 @@ function KanbanProjetos({ projetos, contagens, onMover, onAbrir }) {
                                   value={status}
                                   onClick={(e) => e.stopPropagation()}
                                   onChange={(e) => { e.stopPropagation(); if (e.target.value !== status) onMover?.(p, e.target.value) }}
-                                  className="mt-2 w-full text-[11px] rounded-md border border-border bg-surface-2 px-2 py-1.5 text-gray cursor-pointer"
+                                  className="mt-2 w-full text-[11px] rounded-md border px-2 py-1.5 text-gray cursor-pointer" style={{ background: '#E3E9F3', borderColor: '#E3E9F3' }}
                                   title="Mover para outra coluna"
                                 >
                                   {colunas.map(s => (
-                                    <option key={s} value={s}>{STATUS_CONFIG[s].emoji} {STATUS_CONFIG[s].label}</option>
+                                    <option key={s} value={s}>{STATUS_CONFIG[s].label}</option>
                                   ))}
                                 </select>
                               </div>
@@ -188,7 +184,7 @@ function KanbanProjetos({ projetos, contagens, onMover, onAbrir }) {
             )
           })}
         </div>
-      </div>
+      </KanbanScroller>
     </DragDropContext>
   )
 }
@@ -211,14 +207,10 @@ function ScrumUnificado({ tasks, projetos, profiles }) {
     return list
   }, [tasks, filtroProj, busca])
 
-  const colunas = ['pendente', 'em_andamento', 'bloqueado', 'concluido']
-  const hoje    = new Date().toISOString().slice(0, 10)
+  const colunas = STATUS_TAREFA.map((s) => s.key)
+  const hoje    = hojeISO()
 
-  const porStatus = useMemo(() => {
-    const map = {}
-    colunas.forEach(s => { map[s] = tasksFiltradas.filter(t => t.status === s) })
-    return map
-  }, [tasksFiltradas])
+  const porStatus = useMemo(() => agruparPorStatus(tasksFiltradas), [tasksFiltradas])
 
   return (
     <div className="space-y-4">
@@ -234,8 +226,8 @@ function ScrumUnificado({ tasks, projetos, profiles }) {
           <button
             onClick={() => setFiltroProj(null)}
             className={[
-              'text-[11px] px-3 py-1.5 rounded-full border font-semibold',
-              !filtroProj ? 'bg-blue text-surface border-blue' : 'bg-surface-2 text-gray border-border hover:text-white',
+              'text-[11px] px-3 py-1.5 rounded-full font-semibold',
+              !filtroProj ? 'bg-blue text-white' : 'glass-chip text-gray hover:text-white',
             ].join(' ')}
           >
             Todos ({tasks.filter(t => t.projeto_id).length})
@@ -246,7 +238,7 @@ function ScrumUnificado({ tasks, projetos, profiles }) {
               onClick={() => setFiltroProj(filtroProj === p.id ? null : p.id)}
               className={[
                 'text-[11px] px-3 py-1.5 rounded-full border font-semibold transition-all truncate max-w-[160px]',
-                filtroProj === p.id ? 'bg-blue text-surface border-blue' : 'bg-surface-2 text-gray border-border hover:text-white',
+                filtroProj === p.id ? 'bg-blue text-white' : 'glass-chip text-gray hover:text-white',
               ].join(' ')}
             >
               {p.nome}
@@ -256,19 +248,19 @@ function ScrumUnificado({ tasks, projetos, profiles }) {
       </div>
 
       {/* Board */}
-      <div className="overflow-x-auto pb-2">
+      <KanbanScroller className="pb-2">
         <div className="flex gap-4 min-w-max">
           {colunas.map(status => {
-            const cfg   = STATUS_TASK[status]
+            const cfg   = statusInfo(status)
             const items = porStatus[status] ?? []
             return (
               <div key={status} className="w-[300px] shrink-0">
-                <div className="flex items-center gap-2 px-3 py-2 rounded-t-lg border border-border bg-surface">
+                <div className="card rounded-b-none border-b-0 flex items-center gap-2 px-3 py-2">
                   <div className="w-2 h-2 rounded-full" style={{ background: cfg.cor }} />
                   <span className="font-display font-bold text-[13px]" style={{ color: cfg.cor }}>{cfg.label}</span>
                   <span className="text-[11px] text-gray">({items.length})</span>
                 </div>
-                <div className="border border-t-0 border-border rounded-b-lg p-2 space-y-2 min-h-[300px] bg-surface/50">
+                <div className="card rounded-t-none p-2 space-y-2 min-h-[300px]">
                   {items.length === 0 && (
                     <div className="text-center text-[11px] text-gray py-8">Sem tasks</div>
                   )}
@@ -280,7 +272,7 @@ function ScrumUnificado({ tasks, projetos, profiles }) {
                       <Link
                         key={t.id}
                         to={`/projetos/${t.projeto_id}`}
-                        className="block bg-surface border border-border rounded-lg p-2.5 hover:border-blue/40 transition-all"
+                        className="lead-glass block rounded-lg p-2.5 transition-all"
                       >
                         {proj && (
                           <div className="text-[10px] text-gray mb-1 flex items-center gap-1">
@@ -292,7 +284,7 @@ function ScrumUnificado({ tasks, projetos, profiles }) {
                         <div className="flex items-center justify-between mt-2 text-[10px] text-gray">
                           <span className={atras ? 'text-red font-bold' : ''}>
                             {t.data_vencimento ? new Date(`${t.data_vencimento}T00:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }) : '—'}
-                            {atras && ' ⚠️'}
+                            {atras && <IcWarning width={11} height={11} className="inline-block ml-1 align-text-bottom" />}
                           </span>
                           {resp && <span>{resp.split(' ')[0]}</span>}
                         </div>
@@ -304,7 +296,7 @@ function ScrumUnificado({ tasks, projetos, profiles }) {
             )
           })}
         </div>
-      </div>
+      </KanbanScroller>
     </div>
   )
 }
@@ -317,9 +309,11 @@ export default function Projetos() {
   const [profiles, setProfiles]   = useState([])
   const [loading, setLoading]     = useState(true)
   const [error, setError]         = useState('')
-  const [filtro, setFiltro]       = useState('todos')
-  const [view, setView]           = useState('cards') // 'cards' | 'kanban' | 'scrum'
+  const [filtro, setFiltro]       = useFiltroLembrado('proj_filtro', 'todos')
+  const [view, setView]           = useFiltroLembrado('proj_view', 'cards') // 'cards' | 'kanban' | 'scrum'
   const [modalOpen, setModalOpen] = useState(false)
+  const { role, isSuperAdmin } = useAuth()
+  const podeCriar = ['admin', 'socio', 'diretora_comercial'].includes(role) || isSuperAdmin
 
   useEffect(() => { loadTudo() }, [])
 
@@ -334,7 +328,7 @@ export default function Projetos() {
       ])
       if (projs.error) throw projs.error
 
-      const hoje = new Date().toISOString().slice(0, 10)
+      const hoje = hojeISO()
       const agg  = {}
       for (const t of tasksRes.data ?? []) {
         if (!t.projeto_id) continue
@@ -375,27 +369,30 @@ export default function Projetos() {
         <div>
           <h2 className="font-display font-bold text-xl">Projetos</h2>
           <p className="text-sm text-gray">Implantações ativas — acompanhe progresso e tasks.</p>
+          <div className="mt-2"><PageTour pageName="Projetos" steps={PROJ_TOUR} /></div>
         </div>
         <div className="flex items-center gap-2">
           {/* Toggle de view */}
-          <div className="flex items-center bg-surface-2 rounded-lg border border-border p-0.5">
+          <div data-tour-el="proj-views" className="glass-chip flex items-center p-0.5">
             {VIEWS.map(v => (
               <button
                 key={v.key}
                 onClick={() => setView(v.key)}
                 className={[
-                  'px-3 py-1.5 rounded-md text-[12px] font-semibold transition-all',
-                  view === v.key ? 'bg-surface text-white shadow-sm' : 'text-gray hover:text-white',
+                  'px-3 py-1.5 rounded-pill text-[12px] font-semibold transition-all',
+                  view === v.key ? 'bg-blue text-white shadow-sm' : 'text-gray hover:text-white',
                 ].join(' ')}
                 title={v.desc}
               >
-                {v.label}
+                <span className="inline-flex items-center gap-1.5"><v.Icon width={13} height={13} /> {v.label}</span>
               </button>
             ))}
           </div>
-          <button className="btn-primary" onClick={() => setModalOpen(true)}>
-            <IconPlus width={14} height={14} /> Novo projeto
-          </button>
+          {podeCriar && (
+            <button data-tour-el="proj-novo" className="btn-primary" onClick={() => setModalOpen(true)}>
+              <IconPlus width={14} height={14} /> Novo projeto
+            </button>
+          )}
         </div>
       </div>
 
@@ -407,23 +404,25 @@ export default function Projetos() {
               key={s}
               onClick={() => setFiltro(s)}
               className={[
-                'badge capitalize transition-colors border',
+                'badge capitalize transition-colors',
                 filtro === s
-                  ? 'border-transparent text-white'
-                  : 'bg-surface-2 text-gray border-border hover:text-white',
+                  ? 'text-white'
+                  : 'glass-chip text-gray hover:text-white',
               ].join(' ')}
               style={filtro === s
                 ? { background: STATUS_CONFIG[s]?.cor ?? '#72758A', borderColor: STATUS_CONFIG[s]?.cor ?? '#72758A' }
                 : {}}
             >
-              {s === 'todos' ? 'Todos' : s === 'arquivado' ? '🗄️ Arquivados' : `${STATUS_CONFIG[s]?.emoji} ${STATUS_CONFIG[s]?.label}`}
+              {s === 'todos' ? 'Todos'
+                : s === 'arquivado' ? <span className="inline-flex items-center gap-1"><IcArchive width={11} height={11} /> Arquivados</span>
+                : <span className="inline-flex items-center gap-1"><Dot cor={filtro === s ? '#fff' : STATUS_CONFIG[s]?.cor} size={7} /> {STATUS_CONFIG[s]?.label}</span>}
             </button>
           ))}
         </div>
       )}
 
       {error && (
-        <div className="text-sm text-red border border-red/40 bg-red/10 rounded-input px-3 py-2">{error}</div>
+        <div className="card glass-vermelho text-sm text-red px-3 py-2">{error}</div>
       )}
 
       {/* Conteúdo */}
@@ -436,13 +435,17 @@ export default function Projetos() {
           <div className="card p-10 text-center">
             <IconProjects width={28} height={28} />
             <h3 className="font-display font-bold text-lg mt-3">Nenhum projeto</h3>
-            <p className="text-sm text-gray mt-1">Crie o primeiro projeto para começar.</p>
-            <button className="btn-primary mt-4" onClick={() => setModalOpen(true)}>
-              <IconPlus width={14} height={14} /> Novo projeto
-            </button>
+            <p className="text-sm text-gray mt-1">{podeCriar ? 'Crie o primeiro projeto para começar.' : 'Você ainda não foi adicionado a nenhum projeto.'}</p>
+            {podeCriar && (
+              <button className="btn-primary mt-4" onClick={() => setModalOpen(true)}>
+                <IconPlus width={14} height={14} /> Novo projeto
+              </button>
+            )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          // gap-y maior: a aba da pasta avança 15px para cima e encostaria na
+          // fileira de baixo com o espaçamento uniforme de antes.
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-4 gap-y-6">
             {projetosFiltrados.map(p => (
               <ProjetoCard key={p.id} p={p} contagens={contagens} />
             ))}

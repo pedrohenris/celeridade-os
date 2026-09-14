@@ -28,6 +28,26 @@
   ],
   "rewrites": [
     {
+      "source": "/mcp",
+      "destination": "https://ibtxxduwighraaqahagn.supabase.co/functions/v1/mcp-server"
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource",
+      "destination": "https://ibtxxduwighraaqahagn.supabase.co/functions/v1/mcp-oauth/oauth-protected-resource"
+    },
+    {
+      "source": "/.well-known/oauth-authorization-server",
+      "destination": "https://ibtxxduwighraaqahagn.supabase.co/functions/v1/mcp-oauth/oauth-authorization-server"
+    },
+    {
+      "source": "/oauth/((?!meta$).*)",
+      "destination": "https://ibtxxduwighraaqahagn.supabase.co/functions/v1/mcp-oauth/$1"
+    },
+    {
+      "source": "/carreiras/:slug",
+      "destination": "/api/carreiras?slug=:slug"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }

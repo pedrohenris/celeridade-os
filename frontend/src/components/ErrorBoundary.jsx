@@ -1,59 +1,53 @@
+// Rede de segurança de render.
+//
+// Sem ela, um erro em qualquer componente derruba a árvore inteira e o usuário
+// fica com a tela BRANCA — sem mensagem, sem botão, sem pista. Foi assim até
+// 26/08/2026. Agora o erro vira uma tela explicada e uma linha em app_erros.
 import { Component } from 'react'
+import { reportarErro } from '../lib/reportarErro'
 
-/**
- * Error Boundary global — captura erros de render em qualquer componente filho.
- * Mostra fallback amigável ao invés de tela branca.
- *
- * Uso: envolver o <Layout /> ou <App /> no main.jsx
- */
 export default class ErrorBoundary extends Component {
   constructor(props) {
     super(props)
-    this.state = { hasError: false, error: null }
+    this.state = { erro: null }
   }
 
-  static getDerivedStateFromError(error) {
-    return { hasError: true, error }
+  static getDerivedStateFromError(erro) {
+    return { erro }
   }
 
-  componentDidCatch(error, info) {
-    console.error('[ErrorBoundary]', error, info.componentStack)
+  componentDidCatch(erro, info) {
+    // O stack de componente diz QUAL parte da tela quebrou — é a informação que
+    // falta no stack normal do JS e a que resolve o bug mais rápido.
+    const comStack = Object.assign(erro ?? new Error('erro de render'), {
+      stack: `${erro?.stack ?? ''}\n--- componentes ---${info?.componentStack ?? ''}`,
+    })
+    reportarErro(comStack, { tipo: 'render' })
   }
 
   render() {
-    if (this.state.hasError) {
-      return (
-        <div className="min-h-screen flex items-center justify-center bg-black p-6">
-          <div className="max-w-md w-full text-center space-y-4">
-            <div className="text-5xl">⚠️</div>
-            <h1 className="text-xl font-bold text-white">
-              Algo deu errado
-            </h1>
-            <p className="text-sm text-gray leading-relaxed">
-              Ocorreu um erro inesperado na aplicação. Tente recarregar a página.
-              Se o problema persistir, entre em contato com o suporte.
-            </p>
-            {this.state.error?.message && (
-              <details className="text-left">
-                <summary className="text-xs text-gray cursor-pointer hover:text-blue transition-colors">
-                  Detalhes técnicos
-                </summary>
-                <pre className="mt-2 text-[11px] text-red bg-red/5 border border-red/20 rounded-input p-3 overflow-auto max-h-32">
-                  {this.state.error.message}
-                </pre>
-              </details>
-            )}
-            <button
-              onClick={() => window.location.reload()}
-              className="btn-primary mx-auto"
-            >
-              Recarregar página
-            </button>
-          </div>
-        </div>
-      )
-    }
+    if (!this.state.erro) return this.props.children
 
-    return this.props.children
+    return (
+      <div className="min-h-screen flex items-center justify-center p-6">
+        <div className="max-w-md text-center">
+          <div className="text-4xl mb-4">⚠️</div>
+          <h2 className="font-semibold text-lg mb-2">Alguma coisa quebrou nesta tela</h2>
+          <p className="text-gray text-sm mb-6">
+            O erro já foi registrado e a equipe da AI Start consegue ver o que aconteceu.
+            Recarregar costuma resolver.
+          </p>
+          <button
+            className="btn-primary"
+            onClick={() => { window.location.href = '/dashboard' }}
+          >
+            Voltar para o início
+          </button>
+          <p className="text-gray/70 text-[11px] mt-6 font-mono break-words">
+            {String(this.state.erro?.message ?? this.state.erro).slice(0, 200)}
+          </p>
+        </div>
+      </div>
+    )
   }
 }

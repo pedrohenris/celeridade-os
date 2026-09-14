@@ -12,13 +12,13 @@
   "categories": ["business", "productivity"],
   "icons": [
     {
-      "src": "https://magenta-panther-881806.hostingersite.com/hcgi/platform/api/files/pbc_1380797434/inju9ge2r664yc7/icon_fundo_azul_rcahhurux0.png",
+      "src": "/favicon.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "https://magenta-panther-881806.hostingersite.com/hcgi/platform/api/files/pbc_1380797434/inju9ge2r664yc7/icon_fundo_azul_rcahhurux0.png",
+      "src": "/favicon.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"

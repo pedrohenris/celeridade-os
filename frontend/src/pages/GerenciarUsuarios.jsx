@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { invalidarProfiles } from '../lib/profilesCache'
 import Modal from '../components/Modal.jsx'
 import { IconPlus } from '../components/Icons.jsx'
+import { IcGear } from '../components/ui/UiIcons.jsx'
 
-const ROLE_OPT = ['admin', 'socio', 'diretora_comercial', 'vendedor', 'social_media']
+const ROLE_OPT = ['admin', 'socio', 'rh', 'diretora_comercial', 'vendedor', 'social_media']
 const ROLE_CLS = {
   admin:              'bg-blue/20 text-blue-light',
   socio:              'bg-yellow/20 text-yellow',
+  rh:                 'bg-green/20 text-green',
   diretora_comercial: 'bg-orange-100 text-orange-600',
   vendedor:           'bg-green/20 text-green',
   social_media:       'bg-pink-100 text-pink-600',
@@ -14,6 +17,7 @@ const ROLE_CLS = {
 const ROLE_LABEL = {
   admin:              'Admin',
   socio:              'Sócio',
+  rh:                 'RH',
   diretora_comercial: 'Diretora Comercial',
   vendedor:           'Vendedor',
   social_media:       'Mídias Sociais',
@@ -24,6 +28,7 @@ export default function GerenciarUsuarios() {
   const [loading, setLoading]   = useState(true)
   const [editModal, setEditModal] = useState({ open: false, profile: null })
   const [inviteModal, setInviteModal] = useState(false)
+  const [mostrarInativos, setMostrarInativos] = useState(false)
 
   useEffect(() => { load() }, [])
 
@@ -36,19 +41,29 @@ export default function GerenciarUsuarios() {
 
   async function toggleAtivo(p) {
     await supabase.from('profiles').update({ ativo: !p.ativo }).eq('id', p.id)
+    invalidarProfiles()
     setProfiles(prev => prev.map(x => x.id === p.id ? { ...x, ativo: !p.ativo } : x))
   }
 
+  const inativos = profiles.filter(p => !p.ativo).length
+  const visiveis = mostrarInativos ? profiles : profiles.filter(p => p.ativo)
+
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
-          <h2 className="font-display font-bold text-xl">⚙️ Gerenciar Usuários</h2>
+          <h2 className="font-display font-bold text-xl flex items-center gap-2"><span className="text-gray"><IcGear width={18} height={18} /></span> Gerenciar Usuários</h2>
           <p className="text-sm text-gray">Gerencie acessos, roles e perfis de todos os usuários.</p>
         </div>
-        <button className="btn-primary" onClick={() => setInviteModal(true)}>
-          <IconPlus width={14} height={14} /> Criar usuário
-        </button>
+        <div className="flex items-center gap-3">
+          <label className="flex items-center gap-1.5 text-[12px] text-gray cursor-pointer select-none">
+            <input type="checkbox" checked={mostrarInativos} onChange={e => setMostrarInativos(e.target.checked)} />
+            Mostrar inativos{inativos ? ` (${inativos})` : ''}
+          </label>
+          <button className="btn-primary" onClick={() => setInviteModal(true)}>
+            <IconPlus width={14} height={14} /> Criar usuário
+          </button>
+        </div>
       </div>
 
       {loading ? (
@@ -67,7 +82,7 @@ export default function GerenciarUsuarios() {
               </tr>
             </thead>
             <tbody>
-              {profiles.map(p => (
+              {visiveis.map(p => (
                 <tr key={p.id} className="border-t border-border hover:bg-surface-2/40">
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
@@ -139,6 +154,7 @@ function EditModal({ open, profile, onClose, onSaved }) {
         nome:        profile.nome ?? '',
         cargo:       profile.cargo ?? '',
         role:        profile.role ?? 'vendedor',
+        whatsapp:    profile.whatsapp ?? '',
         bio:         profile.bio ?? '',
         atribuicoes: profile.atribuicoes ?? '',
         metas:       JSON.stringify(profile.metas ?? {}, null, 2),
@@ -155,6 +171,7 @@ function EditModal({ open, profile, onClose, onSaved }) {
     try { metas = JSON.parse(form.metas || '{}') } catch { metas = {} }
     await supabase.from('profiles').update({
       nome: form.nome, cargo: form.cargo, role: form.role,
+      whatsapp: form.whatsapp?.trim() || null,
       bio: form.bio, atribuicoes: form.atribuicoes, metas,
     }).eq('id', profile.id)
     setSaving(false)
@@ -175,11 +192,18 @@ function EditModal({ open, profile, onClose, onSaved }) {
             <input className="input" value={form.cargo ?? ''} onChange={set('cargo')} />
           </div>
         </div>
-        <div>
-          <label className="label-uppercase block mb-2">Role</label>
-          <select className="input" value={form.role ?? 'vendedor'} onChange={set('role')}>
-            {ROLE_OPT.map(r => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
-          </select>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="label-uppercase block mb-2">Role</label>
+            <select className="input" value={form.role ?? 'vendedor'} onChange={set('role')}>
+              {ROLE_OPT.map(r => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="label-uppercase block mb-2">WhatsApp</label>
+            <input className="input" value={form.whatsapp ?? ''} onChange={set('whatsapp')} placeholder="(11) 99999-0000" />
+            <p className="text-[10px] text-gray mt-1">Recebe as tarefas atribuídas a este usuário.</p>
+          </div>
         </div>
         <div>
           <label className="label-uppercase block mb-2">Atribuições</label>
@@ -205,30 +229,38 @@ function InviteModal({ open, onClose, onSaved }) {
   const [saving, setSaving] = useState(false)
   const [msg, setMsg]       = useState('')
   const [showPass, setShowPass] = useState(false)
+  const [modo, setModo]     = useState('senha')   // 'senha' (cria com senha) | 'convite' (convida por e-mail)
+  const [inviteLink, setInviteLink] = useState('')
 
   useEffect(() => {
-    if (open) { setForm({ email: '', password: '', nome: '', cargo: '', role: 'vendedor' }); setMsg('') }
+    if (open) { setForm({ email: '', password: '', nome: '', cargo: '', role: 'vendedor' }); setMsg(''); setModo('senha'); setInviteLink('') }
   }, [open])
 
   const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }))
 
   async function handleCreate(e) {
     e.preventDefault()
-    if (!form.email || !form.password) { setMsg('Erro: e-mail e senha são obrigatórios'); return }
-    if (form.password.length < 6) { setMsg('Erro: a senha precisa ter no mínimo 6 caracteres'); return }
+    if (!form.email) { setMsg('Erro: e-mail é obrigatório'); return }
+    if (modo === 'senha') {
+      if (!form.password) { setMsg('Erro: e-mail e senha são obrigatórios'); return }
+      if (form.password.length < 6) { setMsg('Erro: a senha precisa ter no mínimo 6 caracteres'); return }
+    }
     setSaving(true)
     setMsg('')
+    setInviteLink('')
     try {
-      const { data, error } = await supabase.functions.invoke('create-user', {
-        body: { email: form.email, password: form.password, nome: form.nome, cargo: form.cargo, role: form.role },
-      })
+      const fn = modo === 'convite' ? 'invite-user' : 'create-user'
+      const body = modo === 'convite'
+        ? { email: form.email, nome: form.nome, cargo: form.cargo, role: form.role }
+        : { email: form.email, password: form.password, nome: form.nome, cargo: form.cargo, role: form.role }
+      const { data, error } = await supabase.functions.invoke(fn, { body })
       setSaving(false)
       // error.context tem o body real quando a função retorna não-2xx
       if (error) {
         let detail = error.message
         try {
-          const body = await error.context?.json?.()
-          if (body?.error) detail = body.error
+          const b = await error.context?.json?.()
+          if (b?.error) detail = b.error
         } catch { /* usa a mensagem padrão */ }
         setMsg(`Erro: ${detail}`)
         return
@@ -237,9 +269,22 @@ function InviteModal({ open, onClose, onSaved }) {
         setMsg(`Erro: ${data.error}`)
         return
       }
-      setMsg('✓ Usuário criado com sucesso!')
+
+      if (modo === 'convite') {
+        // Caiu no fallback de link manual (Gmail indisponível)
+        if (data?.aviso) {
+          setMsg(`⚠️ ${data.aviso}`)
+          if (data.action_link) setInviteLink(data.action_link)
+          onSaved?.()
+          return
+        }
+        const via = data?.via === 'gmail' ? ` (enviado do Gmail ${data.de})` : ''
+        setMsg(`✓ Convite enviado para ${form.email}${via}!`)
+      } else {
+        setMsg('✓ Usuário criado com sucesso!')
+      }
       onSaved?.()
-      setTimeout(() => { setMsg(''); onClose?.() }, 1800)
+      setTimeout(() => { setMsg(''); onClose?.() }, 2000)
     } catch (ex) {
       setSaving(false)
       setMsg(`Erro inesperado: ${ex.message}`)
@@ -247,34 +292,45 @@ function InviteModal({ open, onClose, onSaved }) {
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Criar novo usuário" size="md">
+    <Modal open={open} onClose={onClose} title={modo === 'convite' ? 'Convidar usuário' : 'Criar novo usuário'} size="md">
       <form onSubmit={handleCreate} className="space-y-4">
+        <div className="flex gap-1 p-1 bg-surface-2 rounded-pill border border-border w-fit">
+          {[['senha', '🔑 Criar com senha'], ['convite', '✉️ Convidar por e-mail']].map(([k, l]) => (
+            <button key={k} type="button" onClick={() => { setModo(k); setMsg(''); setInviteLink('') }}
+              className={['text-[12px] px-3 py-1.5 rounded-pill font-semibold transition-all', modo === k ? 'bg-blue text-white shadow-sm' : 'text-gray hover:text-text-primary'].join(' ')}>
+              {l}
+            </button>
+          ))}
+        </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="col-span-2">
             <label className="label-uppercase block mb-2">E-mail *</label>
             <input required type="email" className="input" value={form.email} onChange={set('email')} placeholder="usuario@empresa.com" />
+            {modo === 'convite' && <p className="text-[10px] text-gray mt-1">Um convite será enviado por e-mail; o usuário define a própria senha ao aceitar.</p>}
           </div>
-          <div className="col-span-2">
-            <label className="label-uppercase block mb-2">Senha *</label>
-            <div className="relative">
-              <input
-                required
-                type={showPass ? 'text' : 'password'}
-                className="input pr-10"
-                value={form.password}
-                onChange={set('password')}
-                placeholder="Mínimo 6 caracteres"
-                minLength={6}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPass(s => !s)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray hover:text-white text-[11px]"
-              >
-                {showPass ? 'ocultar' : 'mostrar'}
-              </button>
+          {modo === 'senha' && (
+            <div className="col-span-2">
+              <label className="label-uppercase block mb-2">Senha *</label>
+              <div className="relative">
+                <input
+                  required
+                  type={showPass ? 'text' : 'password'}
+                  className="input pr-10"
+                  value={form.password}
+                  onChange={set('password')}
+                  placeholder="Mínimo 6 caracteres"
+                  minLength={6}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPass(s => !s)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray hover:text-white text-[11px]"
+                >
+                  {showPass ? 'ocultar' : 'mostrar'}
+                </button>
+              </div>
             </div>
-          </div>
+          )}
         </div>
         <div>
           <label className="label-uppercase block mb-2">Nome completo</label>
@@ -293,13 +349,23 @@ function InviteModal({ open, onClose, onSaved }) {
           </div>
         </div>
         {msg && (
-          <div className={`text-[12px] px-3 py-2 rounded-input border ${msg.startsWith('✓') ? 'text-green border-green/30 bg-green/10' : 'text-red border-red/30 bg-red/10'}`}>
+          <div className={`text-[12px] px-3 py-2 rounded-input border ${msg.startsWith('✓') ? 'text-green border-green/30 bg-green/10' : msg.startsWith('⚠️') ? 'text-yellow border-yellow/30 bg-yellow/10' : 'text-red border-red/30 bg-red/10'}`}>
             {msg}
+          </div>
+        )}
+        {inviteLink && (
+          <div>
+            <label className="label-uppercase block mb-1">Link de convite (clique p/ copiar)</label>
+            <input readOnly className="input font-mono text-[11px]" value={inviteLink}
+              onFocus={e => e.target.select()}
+              onClick={e => { e.target.select(); navigator.clipboard?.writeText(inviteLink) }} />
           </div>
         )}
         <div className="flex gap-2 justify-end">
           <button type="button" className="btn-secondary" onClick={onClose}>Cancelar</button>
-          <button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Criando…' : 'Criar usuário'}</button>
+          <button type="submit" className="btn-primary" disabled={saving}>
+            {saving ? (modo === 'convite' ? 'Enviando…' : 'Criando…') : (modo === 'convite' ? 'Enviar convite' : 'Criar usuário')}
+          </button>
         </div>
       </form>
     </Modal>

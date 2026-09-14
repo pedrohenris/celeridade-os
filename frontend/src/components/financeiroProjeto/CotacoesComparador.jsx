@@ -94,7 +94,7 @@ export default function CotacoesComparador({ projetoId }) {
           <span className="label-uppercase mr-1">Item:</span>
           <button
             onClick={() => setFiltroItem('todos')}
-            className={`badge transition-colors border ${filtroItem === 'todos' ? 'bg-blue text-surface border-blue' : 'border-border text-gray hover:text-white'}`}
+            className={`badge transition-all ${filtroItem === 'todos' ? 'bg-blue text-white' : 'glass-chip text-gray hover:text-white'}`}
           >
             Todos ({cotacoes.length})
           </button>
@@ -105,7 +105,7 @@ export default function CotacoesComparador({ projetoId }) {
               <button
                 key={it.id}
                 onClick={() => setFiltroItem(it.id)}
-                className={`badge transition-colors border ${filtroItem === it.id ? 'bg-blue text-surface border-blue' : 'border-border text-gray hover:text-white'}`}
+                className={`badge transition-all ${filtroItem === it.id ? 'bg-blue text-white' : 'glass-chip text-gray hover:text-white'}`}
               >
                 {it.nome} ({count})
               </button>
@@ -123,15 +123,15 @@ export default function CotacoesComparador({ projetoId }) {
       {/* Stats comparativas */}
       {stats && cotacoesFiltradas.length > 1 && (
         <div className="grid grid-cols-3 gap-3">
-          <div className="card p-3">
+          <div className="card glass-verde hover-lift p-3">
             <div className="label-uppercase">Melhor preço</div>
             <div className="font-display font-bold text-base text-green">{fmtBRL(stats.min)}</div>
           </div>
-          <div className="card p-3">
+          <div className="card hover-lift p-3">
             <div className="label-uppercase">Média</div>
             <div className="font-display font-bold text-base text-white">{fmtBRL(stats.avg)}</div>
           </div>
-          <div className="card p-3">
+          <div className="card glass-vermelho hover-lift p-3">
             <div className="label-uppercase">Pior preço</div>
             <div className="font-display font-bold text-base text-red">{fmtBRL(stats.max)}</div>
           </div>
@@ -171,8 +171,8 @@ export default function CotacoesComparador({ projetoId }) {
                   <tr
                     key={cot.id}
                     className={[
-                      'border-b border-border last:border-0',
-                      isMelhor ? 'bg-green/5' : isPior ? 'bg-red/5' : '',
+                      'border-b border-border last:border-0 transition-colors',
+                      isMelhor ? 'bg-green/10' : isPior ? 'bg-red/10' : 'hover:bg-surface-2',
                     ].join(' ')}
                   >
                     <td className="px-3 py-2.5 text-white">{item?.nome ?? <span className="text-gray italic">sem item</span>}</td>
@@ -198,14 +198,14 @@ export default function CotacoesComparador({ projetoId }) {
                         {cot.status === 'pendente' && (
                           <button
                             onClick={() => aprovarCotacao(cot)}
-                            className="text-[10px] px-2 py-0.5 rounded-pill border border-green/40 text-green hover:bg-green/10"
+                            className="text-[10px] px-2 py-0.5 rounded-pill bg-green/15 text-green hover:bg-green/25 transition-colors"
                           >
                             ✓ Aprovar
                           </button>
                         )}
                         <button
                           onClick={() => setModal({ open: true, cotacao: cot })}
-                          className="text-[10px] px-2 py-0.5 rounded-pill border border-border text-gray hover:text-blue hover:border-blue"
+                          className="text-[10px] px-2 py-0.5 rounded-pill bg-surface-2 text-gray hover:text-blue hover:bg-blue/10 transition-colors"
                         >
                           Editar
                         </button>

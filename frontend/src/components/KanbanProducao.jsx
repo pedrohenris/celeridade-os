@@ -1,18 +1,25 @@
 import { useEffect, useState } from 'react'
+import { useFiltroLembrado } from '../hooks/useFiltroLembrado.js'
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd'
 import { supabase } from '../lib/supabase'
 import { fmtData } from '../lib/formatters'
 import CanalIcon from './CanalIcon.jsx'
 import { IconPlus } from './Icons.jsx'
 
+/* Quatro etapas, na ordem em que o post existe de verdade.
+   `id` é o valor gravado em conteudos.status — mudar essas strings sem
+   migrar o dado faz o conteúdo sumir do quadro (foi o que aconteceu quando
+   a coluna final se chamava 'publicado' e o banco gravava 'postado'). */
 const COLUNAS = [
-  { id: 'ideia',    label: 'Ideia',       cls: 'text-gray'       },
-  { id: 'roteiro',  label: 'Roteiro',     cls: 'text-blue-light' },
-  { id: 'producao', label: 'Produção',    cls: 'text-yellow'     },
-  { id: 'revisao',  label: 'Revisão',     cls: 'text-orange-400' },
-  { id: 'agendado', label: 'Agendado',    cls: 'text-purple-400' },
-  { id: 'postado',  label: 'Postado',     cls: 'text-green'      },
+  { id: 'ideia',    label: 'Ideia',    cls: 'text-gray'       },
+  { id: 'producao', label: 'Produção', cls: 'text-yellow'     },
+  { id: 'agendado', label: 'Agendado', cls: 'text-purple-400' },
+  { id: 'postado',  label: 'Postado',  cls: 'text-green'      },
 ]
+
+/* Status que existiam antes e não têm mais coluna própria. Sem este mapa
+   o conteúdo antigo fica órfão e desaparece da tela. */
+const LEGADO = { roteiro: 'producao', revisao: 'agendado', publicado: 'postado', rascunho: 'ideia' }
 
 const TIPO_CLS = {
   post:      'bg-blue/15 text-blue-light',
@@ -22,9 +29,14 @@ const TIPO_CLS = {
   artigo:    'bg-white/10 text-gray',
 }
 
+const ROTULO_TIPO = { post: 'Post', video: 'Vídeo', carrossel: 'Carrossel', reel: 'Reels', artigo: 'Artigo' }
+const ROTULO_CANAL = { instagram: 'Instagram', youtube: 'YouTube', linkedin: 'LinkedIn', tiktok: 'TikTok', blog: 'Blog' }
+
 export default function KanbanProducao({ onCardClick, onNovoClick, onDuplicate, refreshKey }) {
   const [conteudos, setConteudos] = useState([])
   const [loading, setLoading]     = useState(true)
+  const [tipo, setTipo]           = useFiltroLembrado('mkt_tipo', null)
+  const [canal, setCanal]         = useFiltroLembrado('mkt_canal', null)
 
   useEffect(() => { load() }, [refreshKey])
 
@@ -38,11 +50,32 @@ export default function KanbanProducao({ onCardClick, onNovoClick, onDuplicate, 
     setConteudos(data ?? [])
   }
 
+  /* Os chips saem do próprio dado, com a contagem. Lista fixa criaria filtro
+     que não devolve nada (o "Story" que ninguém usa) e esconderia canal novo
+     assim que ele aparecesse. */
+  const contar = (campo, alem) => {
+    const m = new Map()
+    for (const c of conteudos) {
+      if (alem && alem(c) === false) continue
+      const v = c[campo]
+      if (v) m.set(v, (m.get(v) ?? 0) + 1)
+    }
+    return [...m.entries()].sort((a, b) => b[1] - a[1])
+  }
+  // Cada eixo conta dentro do filtro do OUTRO: com Reels marcado, o chip do
+  // YouTube mostra quantos reels há no YouTube, não o total dele.
+  const tipos  = contar('tipo',  (c) => !canal || c.canal === canal)
+  const canais = contar('canal', (c) => !tipo  || c.tipo  === tipo)
+
+  const visiveis = conteudos.filter(
+    (c) => (!tipo || c.tipo === tipo) && (!canal || c.canal === canal))
+
   // group by status
   const byStatus = {}
   COLUNAS.forEach(c => { byStatus[c.id] = [] })
-  conteudos.forEach(c => {
-    const col = byStatus[c.status]
+  visiveis.forEach(c => {
+    const st = c.status || 'ideia'
+    const col = byStatus[LEGADO[st] ?? st]
     if (col) col.push(c)
   })
 
@@ -69,8 +102,41 @@ export default function KanbanProducao({ onCardClick, onNovoClick, onDuplicate, 
     </div>
   )
 
+  const Chip = ({ ativo, onClick, children, n }) => (
+    <button onClick={onClick}
+      className={['text-[12px] rounded-pill px-3 py-1.5 transition-colors flex items-center gap-1.5',
+                  ativo ? 'bg-blue text-white' : 'glass-chip text-gray hover:text-text-primary'].join(' ')}>
+      {children}
+      {n != null && <span className="opacity-60 tabular-nums">{n}</span>}
+    </button>
+  )
+
   return (
     <DragDropContext onDragEnd={onDragEnd}>
+      <div className="flex items-center gap-1.5 flex-wrap mb-3">
+        <Chip ativo={!tipo && !canal} n={conteudos.length}
+              onClick={() => { setTipo(null); setCanal(null) }}>
+          Tudo
+        </Chip>
+        {tipos.map(([t, n]) => (
+          <Chip key={t} ativo={tipo === t} n={n}
+                onClick={() => setTipo(tipo === t ? null : t)}>
+            {ROTULO_TIPO[t] ?? t}
+          </Chip>
+        ))}
+        {canais.length > 1 && (
+          <>
+            <span className="w-px h-5 bg-border mx-1" />
+            {canais.map(([c, n]) => (
+              <Chip key={c} ativo={canal === c} n={n}
+                    onClick={() => setCanal(canal === c ? null : c)}>
+                {ROTULO_CANAL[c] ?? c}
+              </Chip>
+            ))}
+          </>
+        )}
+      </div>
+
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
         {COLUNAS.map(col => {
           const cards = byStatus[col.id] ?? []
@@ -108,7 +174,7 @@ export default function KanbanProducao({ onCardClick, onNovoClick, onDuplicate, 
                             {...prov.dragHandleProps}
                             onClick={() => onCardClick?.(card)}
                             className={[
-                              'group relative bg-surface-2 border border-border rounded-card p-2.5 cursor-pointer',
+                              'group relative lead-glass rounded-card p-2.5 cursor-pointer',
                               'hover:border-blue/40 transition-all select-none',
                               snap.isDragging ? 'shadow-card opacity-90 rotate-1' : '',
                             ].join(' ')}
@@ -152,15 +218,14 @@ export default function KanbanProducao({ onCardClick, onNovoClick, onDuplicate, 
                     ))}
                     {provided.placeholder}
 
-                    {/* Botão nova ideia na col "ideia" */}
-                    {col.id === 'ideia' && (
-                      <button
-                        onClick={() => onNovoClick?.()}
-                        className="flex items-center gap-1 text-[11px] text-gray hover:text-white transition-colors p-1 rounded"
-                      >
-                        <IconPlus width={12} height={12} /> Novo
-                      </button>
-                    )}
+                    {/* Criar direto na coluna em que a pessoa clicou — o post
+                        já nasce na etapa certa, sem passar por outra tela. */}
+                    <button
+                      onClick={() => onNovoClick?.(col.id)}
+                      className="flex items-center gap-1 text-[11px] text-gray hover:text-white transition-colors p-1 rounded"
+                    >
+                      <IconPlus width={12} height={12} /> Novo
+                    </button>
                   </div>
                 )}
               </Droppable>

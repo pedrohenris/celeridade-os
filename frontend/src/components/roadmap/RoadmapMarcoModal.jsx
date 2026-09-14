@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { toast } from '../../lib/toast'
 import Modal from '../Modal.jsx'
+import { hojeISO } from '../../lib/datas'
 
 const STATUS_OPT = [
   { value: 'planejado',    label: 'Planejado'    },
@@ -41,7 +42,7 @@ export default function RoadmapMarcoModal({ open, marco, faseId, fases, projetoI
         fase_id: marco.fase_id ?? faseId ?? '',
       })
     } else {
-      const hoje = new Date().toISOString().slice(0, 10)
+      const hoje = hojeISO()
       const em7 = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10)
       setForm({ ...VAZIO, data_inicio: hoje, data_fim: em7, fase_id: faseId ?? '' })
     }

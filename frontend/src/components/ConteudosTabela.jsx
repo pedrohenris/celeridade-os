@@ -8,8 +8,8 @@ const STATUS_CLS = {
   ideia:    'bg-white/10 text-gray',
   roteiro:  'bg-blue/15 text-blue-light',
   producao: 'bg-yellow/15 text-yellow',
-  revisao:  'bg-orange-500/20 text-orange-400',
-  agendado: 'bg-purple-500/20 text-purple-400',
+  revisao:  'bg-yellow/15 text-yellow',
+  agendado: 'bg-purple/15 text-purple',
   postado:  'bg-green/15 text-green',
 }
 
@@ -79,7 +79,7 @@ export default function ConteudosTabela({ onRowClick, onNovoClick, refreshKey })
     <div className="space-y-3">
       {/* Filtros */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex items-center gap-2 bg-surface-2 rounded-pill px-3 py-1.5 border border-border flex-1 min-w-[200px]">
+        <div className="flex items-center gap-2 glass-chip rounded-pill px-3 py-1.5 flex-1 min-w-[200px]">
           <IconSearch width={13} height={13} />
           <input
             value={busca}
@@ -112,7 +112,7 @@ export default function ConteudosTabela({ onRowClick, onNovoClick, refreshKey })
       ) : (
         <div className="card overflow-hidden">
           <table className="w-full text-[12px]">
-            <thead className="bg-surface-2 text-gray">
+            <thead className="text-gray" style={{ background: '#F4F6FA', borderBottom: '1px solid #E3E9F3' }}>
               <tr>
                 <th className="text-left px-4 py-2.5 label-uppercase font-normal cursor-pointer hover:text-white" onClick={() => toggleSort('titulo')}>
                   Título <SortIcon field="titulo" />
@@ -139,7 +139,7 @@ export default function ConteudosTabela({ onRowClick, onNovoClick, refreshKey })
                 <tr
                   key={c.id}
                   onClick={() => onRowClick?.(c)}
-                  className="border-t border-border hover:bg-surface-2/60 cursor-pointer transition-colors"
+                  className="border-t border-[#E3E9F3] hover:bg-[#EDF1F7] cursor-pointer transition-colors"
                 >
                   <td className="px-4 py-2.5 text-white font-medium max-w-[240px] truncate">{c.titulo}</td>
                   <td className="px-3 py-2.5">
@@ -163,7 +163,7 @@ export default function ConteudosTabela({ onRowClick, onNovoClick, refreshKey })
               ))}
             </tbody>
           </table>
-          <div className="px-4 py-2 bg-surface-2 border-t border-border text-[11px] text-gray">
+          <div className="px-4 py-2 text-[11px] text-gray" style={{ background: '#F4F6FA', borderTop: '1px solid #E3E9F3' }}>
             {filtered.length} de {conteudos.length} conteúdos
           </div>
         </div>

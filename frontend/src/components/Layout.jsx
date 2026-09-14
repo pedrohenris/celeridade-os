@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 import Sidebar from './Sidebar.jsx'
 import Topbar from './Topbar.jsx'
 import GlobalSearch from './GlobalSearch.jsx'
+import OnboardingWizard from './OnboardingWizard.jsx'
 import { useIsMobile } from '../lib/useIsMobile.js'
 
 // Layout base — sidebar fixa (desktop) ou drawer (mobile) + topbar + conteúdo
@@ -35,13 +36,16 @@ export default function Layout() {
       <Sidebar isMobile={isMobile} mobileOpen={drawerOpen} onClose={() => setDrawerOpen(false)} />
       <div className="flex-1 flex flex-col min-w-0">
         <Topbar onSearchOpen={() => setSearchOpen(true)} isMobile={isMobile} onMenuClick={() => setDrawerOpen(true)} />
-        <main className="flex-1 p-4 lg:p-6 overflow-y-auto">
+        <main className="flex-1 p-4 lg:px-8 lg:py-5 overflow-y-auto">
           <Outlet />
         </main>
       </div>
 
       {/* Busca global — disponível em qualquer página */}
       <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
+
+      {/* Tour de boas-vindas — aparece no 1º acesso de cada usuário */}
+      <OnboardingWizard />
     </div>
   )
 }

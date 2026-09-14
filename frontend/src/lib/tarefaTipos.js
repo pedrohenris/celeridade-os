@@ -3,9 +3,11 @@
  * Configuração centralizada de tipos, prioridades, status e recorrências de tarefas.
  */
 
+import { hojeISO } from './datas'
 export const TIPOS_TAREFA = {
   projeto:       { label: 'Projeto',     emoji: '📋', cor: '#2222FF', desc: 'Task do Kanban de um projeto' },
   crm_followup:  { label: 'Follow-up',   emoji: '📞', cor: '#10B981', desc: 'Próximo contato com lead/cliente' },
+  marketing:     { label: 'Marketing',   emoji: '📣', cor: '#DB2777', desc: 'Produção/publicação de conteúdo' },
   avulsa:        { label: 'Avulsa',      emoji: '✨', cor: '#8B5CF6', desc: 'Tarefa pontual, sem projeto' },
 }
 
@@ -46,13 +48,13 @@ export function prioridadeConfig(p) {
 // Helpers de data
 export function isHoje(dateStr) {
   if (!dateStr) return false
-  const hoje = new Date().toISOString().slice(0, 10)
+  const hoje = hojeISO()
   return dateStr === hoje
 }
 
 export function isAtrasada(dateStr, status) {
   if (!dateStr || status === 'concluido') return false
-  const hoje = new Date().toISOString().slice(0, 10)
+  const hoje = hojeISO()
   return dateStr < hoje
 }
 

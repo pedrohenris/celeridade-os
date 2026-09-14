@@ -5,7 +5,9 @@
  *           deals fechados, taxa de conversão, média de follow-up por lead
  */
 import { useEffect, useMemo, useState } from 'react'
+import { useFiltroLembrado } from '../hooks/useFiltroLembrado.js'
 import { supabase } from '../lib/supabase'
+import { IconRanking } from '../components/Icons.jsx'
 import { useAuth } from '../hooks/useAuth.jsx'
 
 const PERIODOS = [
@@ -47,7 +49,7 @@ function Avatar({ profile }) {
       <img
         src={profile.avatar_url}
         alt={profile.nome}
-        style={{ width: 40, height: 40, borderRadius: '50%', objectFit: 'cover', border: '2px solid #E8E9F2' }}
+        style={{ width: 40, height: 40, borderRadius: '50%', objectFit: 'cover', border: '2px solid #E3E9F3' }}
       />
     )
   }
@@ -75,7 +77,7 @@ function StatCell({ value, sub, accent = '#11121A' }) {
 function ProgressBar({ value, max, color = '#2222FF' }) {
   const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0
   return (
-    <div style={{ height: 4, borderRadius: 4, background: '#E8E9F2', overflow: 'hidden', width: '100%' }}>
+    <div style={{ height: 4, borderRadius: 4, background: '#F4F6FA', boxShadow: 'inset 0 1px 2px rgba(31,56,100,0.08)', overflow: 'hidden', width: '100%' }}>
       <div style={{ height: '100%', width: `${pct}%`, background: color, borderRadius: 4, transition: 'width 0.4s ease' }} />
     </div>
   )
@@ -83,7 +85,7 @@ function ProgressBar({ value, max, color = '#2222FF' }) {
 
 export default function Ranking() {
   const { user } = useAuth()
-  const [periodo, setPeriodo] = useState('mes')
+  const [periodo, setPeriodo] = useFiltroLembrado('rank_periodo', 'mes')
   const [loading, setLoading] = useState(true)
   const [profiles, setProfiles]     = useState([])
   const [leads, setLeads]           = useState([])
@@ -191,12 +193,12 @@ export default function Ranking() {
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-display font-bold text-xl">🏆 Ranking Comercial</h2>
+          <h2 className="font-display font-bold text-xl flex items-center gap-2"><span className="text-yellow"><IconRanking width={20} height={20} /></span> Ranking Comercial</h2>
           <p className="text-sm text-gray mt-1">Performance individual do time de vendas.</p>
         </div>
 
         {/* Período */}
-        <div className="flex gap-1.5 p-1 rounded-card bg-surface-2 border border-border">
+        <div className="flex gap-1.5 p-1 glass-chip">
           {PERIODOS.map(p => (
             <button
               key={p.key}
@@ -255,10 +257,8 @@ export default function Ranking() {
             return (
               <div
                 key={s.profile.id}
-                className="card p-4"
-                style={{
-                  borderLeft: idx === 0 ? '3px solid #FFD000' : idx === 1 ? '3px solid #94A3B8' : idx === 2 ? '3px solid #EA580C' : '3px solid #E8E9F2',
-                }}
+                className={['card hover-lift fade-up p-4', idx === 0 ? 'glass-ambar' : idx === 1 ? 'glass-azul' : idx === 2 ? 'glass-roxo' : ''].join(' ')}
+                style={{ animationDelay: `${idx * 45}ms` }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
                   {/* Posição + avatar */}

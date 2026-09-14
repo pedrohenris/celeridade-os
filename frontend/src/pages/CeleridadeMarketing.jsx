@@ -9,13 +9,26 @@ import { tenantPath } from '../lib/tenant'
 import ConteudoDrawer from '../components/ConteudoDrawer.jsx'
 import TipoConteudoIcon from '../components/TipoConteudoIcon.jsx'
 import BlogManager from '../components/blog/BlogManager.jsx'
+import FormatosModal from '../components/marketing/FormatosModal.jsx'
+import PostsPublicados from '../components/marketing/PostsPublicados.jsx'
+import InsightsCharts from '../components/marketing/InsightsCharts.jsx'
+import CanaisMarketing from '../components/marketing/CanaisMarketing.jsx'
+import MetaStatusPill from '../components/MetaStatusPill.jsx'
+import { IconMarketing } from '../components/Icons.jsx'
+import { listarFormatos } from '../lib/formatos.js'
+import { listarContasIG } from '../lib/metaContas.js'
 import { toast } from '../lib/toast'
 import '../styles/celeridadeMarketing.css'
 
-const LOGO_CELERIDADE = 'https://magenta-panther-881806.hostingersite.com/hcgi/platform/api/files/pbc_1380797434/6tfyuqbiia81hob/logotipo_celeridade_jhek0afvbq.png'
-const LOGO_AISTART = 'https://magenta-panther-881806.hostingersite.com/hcgi/platform/api/files/pbc_1380797434/zif407h0oz4u0tc/logo_i6vv2me98n.png'
+const LOGO_CELERIDADE = '/celeridade-logo.png'
+const LOGO_AISTART = '/aistart.png'
 
 const GRADS = ['cm-g-a', 'cm-g-b', 'cm-g-c', 'cm-g-d']
+
+// Miniatura real do post do Instagram (se houver) sobre o card; senão usa o gradiente
+const bgThumb = (url) => url
+  ? { backgroundImage: `url("${url}")`, backgroundSize: 'cover', backgroundPosition: 'center' }
+  : undefined
 
 function tipoPorArquivo(file) {
   const ext = (file.name.split('.').pop() ?? '').toLowerCase()
@@ -65,16 +78,37 @@ export default function CeleridadeMarketing() {
   const [busca, setBusca] = useState('')
   const [libTab, setLibTab] = useState('todos')
   const [drawer, setDrawer] = useState({ open: false, conteudo: null })
+  const [formatos, setFormatos] = useState([])
+  const [formatosOpen, setFormatosOpen] = useState(false)
+  const [metaAccount, setMetaAccount] = useState(null)
+  const [contasIG, setContasIG] = useState([])
+  const [contaSel, setContaSel] = useState('todas')  // 'todas' = soma de todas as contas
   const kanbanRef = useRef(null)
   const libRef = useRef(null)
   const blogRef = useRef(null)
+  const canaisRef = useRef(null)
 
-  useEffect(() => { document.title = 'Celeridade Marketing'; load() }, [])
+  useEffect(() => { load() }, [])
+
+  // Deep-link: /celeridade-marketing?conteudo=<id> abre o card direto (ex.: link do WhatsApp)
+  useEffect(() => {
+    const cid = new URLSearchParams(window.location.search).get('conteudo')
+    if (cid) {
+      abrir({ id: cid })
+      window.history.replaceState({}, '', '/celeridade-marketing')
+    }
+  }, [])
 
   async function load() {
     setLoading(true)
-    const { data } = await supabase.from('conteudos').select('*').order('created_at', { ascending: false })
+    const [{ data }, fs, contas] = await Promise.all([
+      supabase.from('conteudos').select('*').order('created_at', { ascending: false }),
+      listarFormatos(),
+      listarContasIG(),
+    ])
     setConteudos(data ?? [])
+    setFormatos(fs)
+    setContasIG(contas ?? [])
     setLoading(false)
   }
 
@@ -144,9 +178,15 @@ export default function CeleridadeMarketing() {
     }
   }, [user?.id])
 
+  // ── Escopo das métricas por conta de Instagram (Todas = soma de todas) ──
+  const conteudosMetricas = useMemo(
+    () => (contaSel === 'todas' ? conteudos : conteudos.filter(c => c.meta_account_id === contaSel)),
+    [conteudos, contaSel],
+  )
+
   // ── Métricas reais ──
   const metricas = useMemo(() => {
-    const postados = conteudos.filter(c => c.status === 'postado')
+    const postados = conteudosMetricas.filter(c => c.status === 'postado')
     const alcance = postados.reduce((s, c) => s + Number(c.kpi_alcance || 0), 0)
     const eng = postados.reduce((s, c) => s + Number(c.kpi_engajamento || 0), 0)
     const salvos = postados.reduce((s, c) => s + Number(c.kpi_salvamentos || 0), 0)
@@ -155,21 +195,36 @@ export default function CeleridadeMarketing() {
     const inicioMes = new Date(now.getFullYear(), now.getMonth(), 1)
     const postadosMes = postados.filter(c => c.data_postagem_real && new Date(c.data_postagem_real) >= inicioMes).length
     return { alcance, engPct, salvos, postadosMes, totalPostados: postados.length }
-  }, [conteudos])
+  }, [conteudosMetricas])
 
   // ── Top postagens (por alcance) ──
   const topPosts = useMemo(() =>
-    conteudos.filter(c => c.status === 'postado')
+    conteudosMetricas.filter(c => c.status === 'postado')
       .sort((a, b) => Number(b.kpi_alcance || 0) - Number(a.kpi_alcance || 0))
       .slice(0, 4)
-  , [conteudos])
+  , [conteudosMetricas])
+
+  // ── Ranking por Formato (posts publicados, agregado) ──
+  const rankingFormatos = useMemo(() => {
+    const byId = Object.fromEntries(formatos.map(f => [f.id, f]))
+    const agg = {}
+    for (const c of conteudosMetricas) {
+      if (c.status !== 'postado' || !c.formato_id) continue
+      const a = agg[c.formato_id] ?? { id: c.formato_id, nome: byId[c.formato_id]?.nome ?? 'Formato', cor: byId[c.formato_id]?.cor || '#2222FF', posts: 0, alcance: 0, eng: 0 }
+      a.posts++; a.alcance += Number(c.kpi_alcance || 0); a.eng += Number(c.kpi_engajamento || 0)
+      agg[c.formato_id] = a
+    }
+    return Object.values(agg)
+      .map(a => ({ ...a, engPct: a.alcance ? (a.eng / a.alcance * 100) : 0 }))
+      .sort((x, y) => y.alcance - x.alcance)
+  }, [conteudosMetricas, formatos])
 
   // ── Tipos de conteúdo (contagem real) ──
   const tipos = useMemo(() => {
     const m = {}
-    for (const c of conteudos) { const t = c.tipo || 'outro'; m[t] = (m[t] || 0) + 1 }
+    for (const c of conteudosMetricas) { const t = c.tipo || 'outro'; m[t] = (m[t] || 0) + 1 }
     return Object.entries(m).sort((a, b) => b[1] - a[1])
-  }, [conteudos])
+  }, [conteudosMetricas])
 
   // ── Busca ──
   const filtrarBusca = (lista) => {
@@ -201,96 +256,49 @@ export default function CeleridadeMarketing() {
   const scrollTo = (ref) => ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
   return (
-    <div className="cm-app">
-      <div className="cm-grid">
-        {/* ── Sidebar ── */}
-        <aside className="cm-sidebar">
-          <div className="cm-brand" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 6 }}>
-            <img
-              src={LOGO_CELERIDADE}
-              alt="Celeridade"
-              style={{ height: 34, width: 'auto', objectFit: 'contain', objectPosition: 'left' }}
-              onError={e => { e.target.style.display = 'none'; e.target.nextSibling.style.display = 'flex' }}
-            />
-            <div style={{ display: 'none', alignItems: 'center', gap: 10 }}>
-              <div className="cm-logo">C</div>
-              <h1 style={{ margin: 0 }}>Celeridade</h1>
-            </div>
-            <span style={{ fontSize: 11, color: 'var(--cm-muted)', fontWeight: 700, letterSpacing: '.02em' }}>
-              Marketing Intelligence
-            </span>
-          </div>
+    <div className="cm-app cm-embed space-y-5">
+      {/* Header no padrão do ERP (substitui a sidebar/topbar próprios da página) */}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="font-display font-bold text-xl flex items-center gap-2"><span className="text-blue"><IconMarketing width={20} height={20} /></span> Marketing / Conteúdo</h2>
+          <p className="text-sm text-gray">Planeje, produza e publique — métricas, kanban, biblioteca e blog num só lugar.</p>
+        </div>
+        <div className="flex items-center gap-2 flex-wrap">
+          <button className="btn-secondary" onClick={() => setFormatosOpen(true)}>Formatos</button>
+          <MetaStatusPill onAccountChange={setMetaAccount} />
+          <button className="btn-primary" onClick={() => abrir(null)}>+ Novo conteúdo</button>
+        </div>
+      </div>
 
-          <div className="cm-nav-section">
-            <p className="cm-nav-title">Operação</p>
-            <button className="cm-nav-link active" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-              <span className="cm-nav-left"><i className="cm-dot" /> Dashboard</span><span className="cm-chip">{conteudos.length}</span>
-            </button>
-            <button className="cm-nav-link" onClick={() => scrollTo(kanbanRef)}>
-              <span className="cm-nav-left"><i className="cm-dot" /> Kanban</span><span>→</span>
-            </button>
-            <button className="cm-nav-link" onClick={() => scrollTo(libRef)}>
-              <span className="cm-nav-left"><i className="cm-dot" /> Biblioteca</span><span>→</span>
-            </button>
-            <button className="cm-nav-link" onClick={() => scrollTo(kanbanRef)}>
-              <span className="cm-nav-left"><i className="cm-dot" /> Aprovação</span><span className="cm-chip">{aprovacao}</span>
-            </button>
-            <button className="cm-nav-link" onClick={() => scrollTo(blogRef)}>
-              <span className="cm-nav-left"><i className="cm-dot" /> Blog</span><span>→</span>
-            </button>
-          </div>
+      <label className="flex items-center gap-2 glass-chip rounded-pill px-3.5 py-2 max-w-xl">
+        <span className="text-gray text-[13px]">⌘</span>
+        <input className="bg-transparent outline-none text-[13px] placeholder:text-gray w-full" placeholder="Buscar por título, canal, formato…" value={busca} onChange={e => setBusca(e.target.value)} />
+      </label>
 
-          <div className="cm-nav-section">
-            <p className="cm-nav-title">Formatos</p>
-            {tipos.slice(0, 5).map(([t, n]) => (
-              <button key={t} className="cm-nav-link" onClick={() => scrollTo(libRef)}>
-                <span className="cm-nav-left"><i className="cm-dot" /> {t}</span><span>{n}</span>
+          {/* Seletor de conta de Instagram — métricas por conta ou soma de todas */}
+          {contasIG.length > 0 && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
+              <span style={{ fontSize: 12, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '.04em', color: 'var(--cm-muted)' }}>Resultados de</span>
+              <button type="button" onClick={() => setContaSel('todas')}
+                className={['cm-btn', contaSel === 'todas' ? 'yellow' : 'ghost'].join(' ')} style={{ padding: '6px 14px' }}>
+                ✦ Todas as contas
               </button>
-            ))}
-          </div>
-
-          <div className="cm-side-card">
-            <h3>Fila da semana</h3>
-            <p>{prontos} prontos para publicar, {aprovacao} aguardando aprovação e {emProducao} em produção.</p>
-            <button className="cm-btn yellow" onClick={() => abrir(null)}>Criar novo conteúdo</button>
-          </div>
-
-          <div className="cm-nav-section" style={{ marginTop: 18 }}>
-            <a className="cm-nav-link" href="/dashboard">
-              <span className="cm-nav-left">← Voltar ao ERP</span>
-            </a>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '14px 12px 4px', marginTop: 6, borderTop: '1px solid var(--cm-line)' }}>
-              <span style={{ fontSize: 9, color: '#b9bccb', fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase' }}>powered by</span>
-              <img src={LOGO_AISTART} alt="AI Start" style={{ height: 13, width: 'auto', opacity: 0.5, objectFit: 'contain' }}
-                onError={e => { e.target.replaceWith(Object.assign(document.createElement('span'), { textContent: 'AI Start', style: 'font-size:10px;color:#b9bccb;font-weight:800' })) }} />
+              {contasIG.map(c => (
+                <button key={c.id} type="button" onClick={() => setContaSel(c.id)}
+                  className={['cm-btn', contaSel === c.id ? 'yellow' : 'ghost'].join(' ')} style={{ padding: '6px 14px' }}>
+                  @{c.ig_name}
+                </button>
+              ))}
             </div>
-          </div>
-        </aside>
-
-        {/* ── Main ── */}
-        <main className="cm-main">
-          <header className="cm-topbar">
-            <label className="cm-search">
-              <span>⌘</span>
-              <input placeholder="Buscar por título, canal, formato…" value={busca} onChange={e => setBusca(e.target.value)} />
-            </label>
-            <div className="cm-actions">
-              <button className="cm-btn ghost" onClick={() => scrollTo(kanbanRef)}>Ver Kanban</button>
-              <button className="cm-btn yellow" onClick={() => abrir(null)}>+ Novo conteúdo</button>
-              <div className="cm-avatar">{initials}</div>
-            </div>
-          </header>
+          )}
 
           {/* Hero + atalho criar */}
           <section className="cm-hero">
-            <div className="cm-hero-card">
-              <span className="cm-eyebrow">⚡ Central de conteúdo</span>
-              <h2>Organize, aprove e publique sem virar refém do caos.</h2>
-              <p>Carrossel, foto, corte, vídeo roteirizado e campanhas — planejamento, produção e performance num painel só.</p>
-              <div className="cm-hero-buttons">
-                <button className="cm-btn yellow" onClick={() => scrollTo(kanbanRef)}>Abrir Kanban</button>
-                <button className="cm-btn ghost" onClick={() => scrollTo(libRef)}>Ver biblioteca</button>
-              </div>
+            <div className="cm-metrics" style={{ gridTemplateColumns: '1fr 1fr', margin: 0 }}>
+              <article className="cm-metric"><div className="cm-metric-label">Alcance total <span>↗</span></div><div className="cm-metric-value">{fmtCompact(metricas.alcance)}</div><span className="cm-trend">{metricas.totalPostados} posts analisados</span></article>
+              <article className="cm-metric"><div className="cm-metric-label">Engajamento <span>⚡</span></div><div className="cm-metric-value">{metricas.engPct}%</div><span className="cm-trend">média por alcance</span></article>
+              <article className="cm-metric"><div className="cm-metric-label">Salvamentos <span>★</span></div><div className="cm-metric-value">{fmtCompact(metricas.salvos)}</div><span className="cm-trend">conteúdo útil</span></article>
+              <article className="cm-metric"><div className="cm-metric-label">Postados no mês <span>◎</span></div><div className="cm-metric-value">{metricas.postadosMes}</div><span className="cm-trend">{prontos} agendados</span></article>
             </div>
             <div className="cm-upload">
               <h3>Novo criativo</h3>
@@ -311,7 +319,7 @@ export default function CeleridadeMarketing() {
 
           {/* Alerta de aprovações pendentes */}
           {aprovacao > 0 && (
-            <div className="cm-panel" style={{ borderLeft: '4px solid #FFD000', padding: '14px 18px', marginBottom: 20, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <div className="cm-panel glass-ambar" style={{ padding: '14px 18px', marginBottom: 20, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
               <span style={{ fontSize: 20 }}>⏳</span>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontWeight: 900, fontSize: 14 }}>{aprovacao} conteúdo(s) aguardando aprovação</div>
@@ -321,16 +329,14 @@ export default function CeleridadeMarketing() {
             </div>
           )}
 
-          {/* Métricas reais */}
-          <div className="cm-metrics">
-            <article className="cm-metric"><div className="cm-metric-label">Alcance total <span>↗</span></div><div className="cm-metric-value">{fmtCompact(metricas.alcance)}</div><span className="cm-trend">{metricas.totalPostados} posts analisados</span></article>
-            <article className="cm-metric"><div className="cm-metric-label">Engajamento <span>⚡</span></div><div className="cm-metric-value">{metricas.engPct}%</div><span className="cm-trend">média por alcance</span></article>
-            <article className="cm-metric"><div className="cm-metric-label">Salvamentos <span>★</span></div><div className="cm-metric-value">{fmtCompact(metricas.salvos)}</div><span className="cm-trend">conteúdo útil</span></article>
-            <article className="cm-metric"><div className="cm-metric-label">Postados no mês <span>◎</span></div><div className="cm-metric-value">{metricas.postadosMes}</div><span className="cm-trend">{prontos} agendados</span></article>
-          </div>
+          {/* Gráficos de performance do Instagram (destaque, no topo) */}
+          <InsightsCharts rankingFormatos={rankingFormatos} tipos={tipos} contaSel={contaSel} />
+
+          {/* Canais de aquisição */}
+          <div ref={canaisRef}><CanaisMarketing /></div>
 
           {/* Top postagens (real) */}
-          <section className="cm-dash">
+          <section className="cm-dash" style={{ gridTemplateColumns: '1fr' }}>
             <article className="cm-panel">
               <div className="cm-panel-header"><h3 className="cm-panel-title">Top postagens</h3><span className="cm-status-pill approved">por alcance</span></div>
               <div className="cm-panel-body cm-ranking">
@@ -338,24 +344,35 @@ export default function CeleridadeMarketing() {
                   <div className="cm-empty">Nenhum conteúdo publicado com métricas ainda.</div>
                 ) : topPosts.map((c, i) => (
                   <div key={c.id} className="cm-rank" onClick={() => abrir(c)}>
-                    <div className={`cm-rank-thumb ${GRADS[i % 4]}`} />
+                    <div className={`cm-rank-thumb ${c.ig_thumbnail_url ? '' : GRADS[i % 4]}`} style={bgThumb(c.ig_thumbnail_url)} />
                     <div><strong>{c.titulo}</strong><span>{fmtCompact(c.kpi_alcance)} alcance · {fmtCompact(c.kpi_salvamentos)} salvos</span></div>
                     <div className="cm-rank-num">#{i + 1}</div>
                   </div>
                 ))}
               </div>
             </article>
+          </section>
+
+          {/* Performance por Formato + categorização */}
+          <section className="cm-dash">
             <article className="cm-panel">
-              <div className="cm-panel-header"><h3 className="cm-panel-title">Tipos de conteúdo</h3></div>
+              <div className="cm-panel-header"><h3 className="cm-panel-title">Ranking por Formato</h3><span className="cm-status-pill approved">por alcance</span></div>
+              <div className="cm-panel-body cm-ranking">
+                {rankingFormatos.length === 0 ? (
+                  <div className="cm-empty">Categorize posts com um Formato (ao lado) para ver o ranking.</div>
+                ) : rankingFormatos.map((f, i) => (
+                  <div key={f.id} className="cm-rank">
+                    <span style={{ width: 12, height: 12, borderRadius: 999, background: f.cor, flexShrink: 0 }} />
+                    <div><strong>{f.nome}</strong><span>{f.posts} post{f.posts > 1 ? 's' : ''} · {fmtCompact(f.alcance)} alcance · {f.engPct.toFixed(1)}% eng.</span></div>
+                    <div className="cm-rank-num">#{i + 1}</div>
+                  </div>
+                ))}
+              </div>
+            </article>
+            <article className="cm-panel">
+              <div className="cm-panel-header"><h3 className="cm-panel-title">Categorizar publicados</h3><button className="cm-btn ghost" onClick={() => setFormatosOpen(true)}>Gerenciar formatos</button></div>
               <div className="cm-panel-body">
-                <div className="cm-types" style={{ gridTemplateColumns: 'repeat(2, 1fr)', margin: 0 }}>
-                  {tipos.slice(0, 6).map(([t, n]) => (
-                    <article key={t} className="cm-type">
-                      <div className="cm-type-icon"><TipoConteudoIcon tipo={t} size={20} /></div>
-                      <h3 style={{ textTransform: 'capitalize' }}>{t.replace(/_/g, ' ')}</h3><span>{n} {n === 1 ? 'peça' : 'peças'}</span>
-                    </article>
-                  ))}
-                </div>
+                <PostsPublicados onChange={load} />
               </div>
             </article>
           </section>
@@ -378,7 +395,7 @@ export default function CeleridadeMarketing() {
               <div className="cm-library">
                 {biblioteca.map((c, i) => (
                   <article key={c.id} className="cm-asset" onClick={() => abrir(c)}>
-                    <div className={`cm-asset-thumb ${GRADS[i % 4]}`}>
+                    <div className={`cm-asset-thumb ${c.ig_thumbnail_url ? '' : GRADS[i % 4]}`} style={bgThumb(c.ig_thumbnail_url)}>
                       <span className="cm-pill" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, textTransform: 'capitalize' }}>
                         <TipoConteudoIcon tipo={c.tipo} size={13} /> {(c.tipo ?? 'conteúdo').replace(/_/g, ' ')}
                       </span>
@@ -407,7 +424,7 @@ export default function CeleridadeMarketing() {
                   <div className="cm-col-head"><span className="cm-col-title"><i className="cm-dot" /> {col.label}</span><span className="cm-col-count">{col.cards.length}</span></div>
                   {col.cards.map((c, i) => (
                     <article key={c.id} className="cm-kcard" onClick={() => abrir(c)}>
-                      <div className={`cm-kthumb ${GRADS[i % 4]}`} data-format={(c.tipo ?? 'conteúdo').toUpperCase()} />
+                      <div className={`cm-kthumb ${c.ig_thumbnail_url ? '' : GRADS[i % 4]}`} style={bgThumb(c.ig_thumbnail_url)} data-format={(c.tipo ?? 'conteúdo').toUpperCase()} />
                       <h4>{c.titulo}</h4>
                       <p>{c.canal ? c.canal : 'Sem canal'}{c.data_publicacao ? ` · ${new Date(c.data_publicacao).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}` : ''}</p>
                       <div className="cm-kfoot">
@@ -434,8 +451,6 @@ export default function CeleridadeMarketing() {
               <BlogManager />
             </div>
           </div>
-        </main>
-      </div>
 
       {/* Drawer de criação/edição (reutiliza o do ERP — totalmente funcional) */}
       <ConteudoDrawer
@@ -445,8 +460,11 @@ export default function CeleridadeMarketing() {
         onSaved={load}
         onDelete={fechar}
         googleToken={null}
-        metaAccount={null}
+        metaAccount={metaAccount}
       />
+
+      <FormatosModal open={formatosOpen} onClose={() => setFormatosOpen(false)} onChange={load} />
+
 
       {/* Overlay de arrastar mídia para a tela */}
       {(dragOver || enviandoMidia) && (
@@ -455,12 +473,12 @@ export default function CeleridadeMarketing() {
           background: 'rgba(34,34,255,.14)', backdropFilter: 'blur(3px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none',
         }}>
-          <div style={{
-            background: '#fff', borderRadius: 28, padding: '36px 48px', textAlign: 'center',
-            border: '2px dashed #2222ff', boxShadow: '0 30px 90px rgba(17,18,26,.25)',
+          <div className="glass-strong" style={{
+            borderRadius: 28, padding: '36px 48px', textAlign: 'center',
+            border: '2px dashed rgba(34,34,255,.55)',
           }}>
             <div style={{ fontSize: 44, marginBottom: 10 }}>{enviandoMidia ? '⏳' : '📎'}</div>
-            <div style={{ fontSize: 18, fontWeight: 900, color: '#11121a' }}>
+            <div style={{ fontSize: 18, fontWeight: 900, color: '#0F1B2D' }}>
               {enviandoMidia ? 'Enviando mídia…' : 'Solte para criar o conteúdo'}
             </div>
             <div style={{ fontSize: 13, color: '#72758a', marginTop: 4 }}>

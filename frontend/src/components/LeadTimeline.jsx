@@ -5,7 +5,8 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth.jsx'
-import { ATIVIDADE_TIPOS, registrarAtividade, formatWhatsAppUrl } from '../lib/leadScore.js'
+import { ATIVIDADE_TIPOS, registrarAtividade } from '../lib/leadScore.js'
+import { abrirWhatsappLead } from '../lib/whatsappLead.js'
 
 function fmtDateTime(iso) {
   if (!iso) return ''
@@ -14,7 +15,7 @@ function fmtDateTime(iso) {
 }
 
 export default function LeadTimeline({ lead }) {
-  const { user } = useAuth()
+  const { user, profile } = useAuth()
   const [atividades, setAtividades] = useState([])
   const [loading, setLoading] = useState(true)
   const [nota, setNota] = useState('')
@@ -68,8 +69,7 @@ export default function LeadTimeline({ lead }) {
       descricao: `Contato via WhatsApp com ${lead.nome}`,
       userId: user?.id,
     })
-    const url = formatWhatsAppUrl(lead.telefone)
-    if (url) window.open(url, '_blank', 'noopener,noreferrer')
+    abrirWhatsappLead(lead, { seuNome: profile?.nome })
     load()
   }
 

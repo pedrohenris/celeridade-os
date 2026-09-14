@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth.jsx'
-import { IconBell } from './Icons.jsx'
+import { IconBell, IconX, IconMarketing, IconCRM } from './Icons.jsx'
+import { IcClipboard, IcAlarm, IcPhone, IcComment, IcCheckCircle } from './ui/UiIcons.jsx'
 
 function fmtRel(iso) {
   if (!iso) return ''
@@ -20,15 +21,15 @@ function fmtRel(iso) {
 }
 
 const TIPO_ICON = {
-  tarefa_atribuida:  { icon: '📋', color: '#7C3CFF' },
-  tarefa_vencendo:   { icon: '⏰', color: '#FF4D6D' },
-  followup_vencendo: { icon: '📞', color: '#FFD000' },
-  lead_transferido:  { icon: '🎯', color: '#2222FF' },
-  mencao:            { icon: '💬', color: '#14B8A6' },
-  deal_fechado:      { icon: '🎉', color: '#19C37D' },
-  deal_perdido:      { icon: '❌', color: '#FF4D6D' },
-  aprovacao_conteudo:{ icon: '📣', color: '#7C3CFF' },
-  default:           { icon: '🔔', color: '#94A3B8' },
+  tarefa_atribuida:  { Icon: IcClipboard,   color: '#7C3CFF' },
+  tarefa_vencendo:   { Icon: IcAlarm,       color: '#FF4D6D' },
+  followup_vencendo: { Icon: IcPhone,       color: '#FFD000' },
+  lead_transferido:  { Icon: IconCRM,       color: '#2222FF' },
+  mencao:            { Icon: IcComment,     color: '#14B8A6' },
+  deal_fechado:      { Icon: IcCheckCircle, color: '#19C37D' },
+  deal_perdido:      { Icon: IconX,         color: '#FF4D6D' },
+  aprovacao_conteudo:{ Icon: IconMarketing, color: '#7C3CFF' },
+  default:           { Icon: IconBell,      color: '#94A3B8' },
 }
 
 export default function NotificacoesPanel() {
@@ -140,7 +141,7 @@ export default function NotificacoesPanel() {
         <div style={{
           position: 'absolute', top: 52, right: 0, zIndex: 300,
           width: 'min(360px, calc(100vw - 24px))', maxHeight: '80vh',
-          background: '#fff', border: '1px solid #E8E9F2',
+          background: '#F4F6FA', backdropFilter: 'blur(38px) saturate(2)', WebkitBackdropFilter: 'blur(38px) saturate(2)', border: '1px solid #E3E9F3',
           borderRadius: 16, boxShadow: '0 8px 32px rgba(15,23,42,0.12)',
           overflow: 'hidden', display: 'flex', flexDirection: 'column',
           fontFamily: 'Inter, sans-serif',
@@ -178,12 +179,12 @@ export default function NotificacoesPanel() {
               </div>
             ) : notifs.length === 0 ? (
               <div style={{ padding: '40px 16px', textAlign: 'center' }}>
-                <div style={{ fontSize: 32, marginBottom: 8 }}>🔔</div>
+                <div style={{ marginBottom: 8, color: '#CBD5E1', display: 'flex', justifyContent: 'center' }}><IconBell width={30} height={30} /></div>
                 <div style={{ color: '#94A3B8', fontSize: 13 }}>Sem notificações por enquanto.</div>
               </div>
             ) : (
               notifs.map(n => {
-                const { icon, color } = info(n.tipo)
+                const { Icon, color } = info(n.tipo)
                 return (
                   <button
                     key={n.id}
@@ -200,10 +201,9 @@ export default function NotificacoesPanel() {
                   >
                     <div style={{
                       width: 34, height: 34, borderRadius: 10, flexShrink: 0,
-                      background: `${color}18`,
+                      background: `${color}18`, color,
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: 16,
-                    }}>{icon}</div>
+                    }}><Icon width={16} height={16} /></div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{
                         fontSize: 12, fontWeight: n.lida ? 500 : 700,

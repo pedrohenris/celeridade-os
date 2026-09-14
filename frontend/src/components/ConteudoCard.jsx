@@ -33,7 +33,7 @@ export default function ConteudoCard({ conteudo, onClick, onDuplicate, onDragSta
       onClick={() => onClick?.(c)}
       className={[
         'group cursor-pointer select-none relative',
-        'bg-surface-2 border border-border rounded-card p-3',
+        'lead-glass rounded-card p-3',
         'hover:-translate-y-0.5 hover:border-blue/40 hover:shadow-card transition-all',
         dragging ? 'opacity-40' : '',
       ].join(' ')}

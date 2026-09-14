@@ -47,7 +47,7 @@ function toISODate(date) {
  * @param {string} params.cliente        Nome do cliente (para projeto/onboarding/contrato)
  * @param {string} params.titulo         Título do deal
  * @param {number} params.valor          Valor total do contrato
- * @param {string} params.produto        SHIFT | IGNITE | OS | EDU
+ * @param {string} params.produto        Growth Tech (único produto vendável hoje)
  * @param {string} params.dataFechamento yyyy-mm-dd
  * @param {string} params.dataInicio     yyyy-mm-dd — início do projeto
  * @param {number} params.numParcelas    Quantidade de parcelas
@@ -67,6 +67,7 @@ export async function fecharDealEAutomatizar(params) {
     numParcelas,
     diaVencimento,
     slaDias,
+    etapasTemplate,
   } = params
 
   // 1. Upsert do deal em status 'ganho'
@@ -114,12 +115,18 @@ export async function fecharDealEAutomatizar(params) {
     .single()
   if (onbErr) throw new Error(`Falha ao criar onboarding: ${onbErr.message}`)
 
-  const etapasRows = ETAPAS_ONBOARDING_PADRAO.map((titulo, idx) => ({
-    onboarding_id: onboarding.id,
-    titulo,
-    ordem: idx,
-    concluido: false,
-  }))
+  // Usa o template de etapas do produto (Portfólio) quando houver; senão, o padrão.
+  const etapasBase =
+    Array.isArray(etapasTemplate) && etapasTemplate.length ? etapasTemplate : ETAPAS_ONBOARDING_PADRAO
+  const etapasRows = etapasBase
+    .map((t) => (typeof t === 'string' ? t.trim() : ''))
+    .filter(Boolean)
+    .map((titulo, idx) => ({
+      onboarding_id: onboarding.id,
+      titulo,
+      ordem: idx,
+      concluido: false,
+    }))
   const { error: etapasErr } = await supabase.from('onboarding_etapas').insert(etapasRows)
   if (etapasErr) throw new Error(`Falha ao criar etapas: ${etapasErr.message}`)
 

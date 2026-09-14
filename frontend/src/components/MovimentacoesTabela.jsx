@@ -28,6 +28,7 @@ export default function MovimentacoesTabela({ saidas, sociosById, onEdit }) {
               <th className="text-right px-4 py-2.5 label-uppercase font-normal">Valor</th>
               <th className="text-left px-4 py-2.5 label-uppercase font-normal">Pago por</th>
               <th className="text-left px-4 py-2.5 label-uppercase font-normal">Forma</th>
+              <th className="text-center px-4 py-2.5 label-uppercase font-normal">Status</th>
               <th className="text-center px-4 py-2.5 label-uppercase font-normal">Reembolso</th>
               <th className="text-right px-4 py-2.5 label-uppercase font-normal">Ação</th>
             </tr>
@@ -49,6 +50,14 @@ export default function MovimentacoesTabela({ saidas, sociosById, onEdit }) {
                   <td className="px-4 py-3 text-white">{socio?.nome ?? '—'}</td>
                   <td className="px-4 py-3 text-gray">
                     {FORMA_LABEL[s.forma_pagamento] ?? '—'}
+                  </td>
+                  <td className="px-4 py-3 text-center">
+                    {(() => {
+                      const st = s.status || 'pago'
+                      const cls = st === 'pendente' ? 'bg-yellow/15 text-yellow' : st === 'nao_pago' ? 'bg-red/15 text-red' : 'bg-green/15 text-green'
+                      const lbl = st === 'pendente' ? 'Pendente' : st === 'nao_pago' ? 'Não pago' : 'Pago'
+                      return <span className={`badge ${cls}`}>{lbl}</span>
+                    })()}
                   </td>
                   <td className="px-4 py-3 text-center">
                     {temReembolso ? (

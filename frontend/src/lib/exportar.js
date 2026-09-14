@@ -3,6 +3,7 @@
  */
 
 // Escapa um valor para CSV (aspas, ; e quebras de linha)
+import { hojeISO } from './datas'
 function csvCell(v) {
   if (v == null) return ''
   const s = String(v)
@@ -73,7 +74,7 @@ export function exportarLeads(leads, dealsByLead = {}) {
     { key: 'produto', label: 'Produto' }, { key: 'valor', label: 'Valor (R$)' },
     { key: 'origem', label: 'Origem' }, { key: 'criado_em', label: 'Criado em' },
   ]
-  baixarCSV(`leads-${new Date().toISOString().slice(0,10)}.csv`, linhas, cols)
+  baixarCSV(`leads-${hojeISO()}.csv`, linhas, cols)
 }
 
 export function exportarMovimentacoes(movs, sociosById = {}) {
@@ -84,7 +85,7 @@ export function exportarMovimentacoes(movs, sociosById = {}) {
     categoria: m.categoria,
     valor: m.valor,
     forma: m.forma_pagamento,
-    pagante: m.pago_por ? (sociosById[m.pago_por]?.nome ?? '') : (m.forma_pagamento === 'caixa' ? 'AI Start' : ''),
+    pagante: m.pago_por ? (sociosById[m.pago_por]?.nome ?? '') : (m.forma_pagamento === 'caixa' ? 'Empresa (Caixa)' : ''),
     reembolsado: m.reembolsado ? 'Sim' : 'Não',
   }))
   const cols = [
@@ -93,5 +94,5 @@ export function exportarMovimentacoes(movs, sociosById = {}) {
     { key: 'valor', label: 'Valor (R$)' }, { key: 'forma', label: 'Forma' },
     { key: 'pagante', label: 'Pagante' }, { key: 'reembolsado', label: 'Reembolsado' },
   ]
-  baixarCSV(`financeiro-${new Date().toISOString().slice(0,10)}.csv`, linhas, cols)
+  baixarCSV(`financeiro-${hojeISO()}.csv`, linhas, cols)
 }

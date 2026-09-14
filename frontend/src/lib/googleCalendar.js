@@ -4,6 +4,7 @@
  * Usa Google Identity Services (GIS) para OAuth — sem backend necessário.
  */
 
+import { hojeISO } from './datas'
 const CLIENT_ID   = import.meta.env.VITE_GOOGLE_CLIENT_ID ?? ''
 const CALENDAR_ID = 'primary'
 const SCOPE       = 'https://www.googleapis.com/auth/calendar.events'
@@ -143,7 +144,7 @@ export function requestToken(callback) {
 function buildEventPayload(conteudo) {
   const date = conteudo.data_publicacao
     ? conteudo.data_publicacao.slice(0, 10)
-    : new Date().toISOString().slice(0, 10)
+    : hojeISO()
 
   const linhas = [
     conteudo.tipo   ? `Tipo: ${conteudo.tipo}`   : '',

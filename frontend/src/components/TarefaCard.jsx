@@ -9,9 +9,7 @@ import {
   tipoTarefaConfig, statusTarefaConfig, prioridadeConfig,
   isHoje, isAtrasada, RECORRENCIAS,
 } from '../lib/tarefaTipos'
-
-const initials = (nome) =>
-  (nome ?? '?').split(' ').slice(0, 2).map(p => p[0]).join('').toUpperCase()
+import ParticipantesEditor from './ParticipantesEditor.jsx'
 
 function fmtData(iso) {
   if (!iso) return null
@@ -19,7 +17,7 @@ function fmtData(iso) {
   return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })
 }
 
-export default function TarefaCard({ tarefa, responsavelNome, projetoNome, leadNome, onToggle, onClick }) {
+export default function TarefaCard({ tarefa, participantes = [], todosProfiles = [], onParticipantesChange, projetoNome, leadNome, onToggle, onClick }) {
   const tipoCfg     = tipoTarefaConfig(tarefa.tipo)
   const statusCfg   = statusTarefaConfig(tarefa.status)
   const prioCfg     = prioridadeConfig(tarefa.prioridade)
@@ -119,18 +117,6 @@ export default function TarefaCard({ tarefa, responsavelNome, projetoNome, leadN
             </span>
           )}
 
-          {responsavelNome && (
-            <span className="inline-flex items-center gap-1.5">
-              <div
-                className="w-4 h-4 rounded-full flex items-center justify-center text-[8px] font-bold text-surface"
-                style={{ background: tipoCfg.cor }}
-              >
-                {initials(responsavelNome)}
-              </div>
-              {responsavelNome}
-            </span>
-          )}
-
           {projetoNome && (
             <Link
               to={`/projetos/${tarefa.projeto_id}`}
@@ -150,6 +136,14 @@ export default function TarefaCard({ tarefa, responsavelNome, projetoNome, leadN
               🎯 {leadNome}
             </Link>
           )}
+
+          <ParticipantesEditor
+            tarefaId={tarefa.id}
+            participantes={participantes}
+            todosProfiles={todosProfiles}
+            onChange={(novos) => onParticipantesChange?.(tarefa.id, novos)}
+            size="xs"
+          />
         </div>
       </div>
     </div>

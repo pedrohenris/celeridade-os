@@ -5,7 +5,14 @@
  */
 
 import { useEffect, useMemo, useState } from 'react'
+import { useFiltroLembrado } from '../hooks/useFiltroLembrado.js'
 import { supabase } from '../lib/supabase'
+import PageTour from '../components/PageTour.jsx'
+
+const MEM_TOUR = [
+  { el: '[data-tour-el="mem-kpis"]', title: 'O pulso da empresa', desc: 'Total de eventos, leads, clientes, concorrentes e receitas — de relance.' },
+  { el: '[data-tour-el="mem-novo"]', title: 'Registrar na memória', desc: 'Guarde um evento, decisão ou marco para nunca se perder.' },
+]
 import { TIPOS_EVENTO, CATEGORIAS, tiposPorCategoria, tipoConfig } from '../lib/eventoTipos'
 import EventoModal from '../components/memoria/EventoModal.jsx'
 import PessoaModal from '../components/memoria/PessoaModal.jsx'
@@ -15,7 +22,7 @@ import ConcorrenteModal from '../components/memoria/ConcorrenteModal.jsx'
 import TimelineUnificada from '../components/memoria/TimelineUnificada.jsx'
 import SidebarFacetas from '../components/memoria/SidebarFacetas.jsx'
 import MemoriaAI from '../components/memoria/MemoriaAI.jsx'
-import { IconPlus, IconSearch } from '../components/Icons.jsx'
+import { IconPlus, IconSearch, IconContexto } from '../components/Icons.jsx'
 
 // ─── KPI Card ─────────────────────────────────────────────────────────────────
 
@@ -47,7 +54,7 @@ const PERIODOS = [
 ]
 
 export default function Memoria() {
-  const [view, setView]               = useState('timeline') // 'timeline' | 'pessoas' | 'concorrentes'
+  const [view, setView]               = useFiltroLembrado('mem_view', 'timeline') // 'timeline' | 'pessoas' | 'concorrentes'
   const [eventos, setEventos]         = useState([])
   const [pessoas, setPessoas]         = useState([])
   const [setores, setSetores]         = useState([])
@@ -64,7 +71,7 @@ export default function Memoria() {
   const [filtroPessoa, setFiltroPessoa] = useState(null)
   const [filtroSetor, setFiltroSetor]   = useState(null)
   const [filtroTag, setFiltroTag]       = useState(null)
-  const [periodo, setPeriodo]           = useState('tudo')
+  const [periodo, setPeriodo]           = useFiltroLembrado('mem_periodo', 'tudo')
 
   // ── Carrega tudo ─────────────────────────────────────────────────────────
   useEffect(() => { load() }, [])
@@ -191,10 +198,11 @@ export default function Memoria() {
       {/* Header */}
       <div className="flex items-end justify-between gap-3 flex-wrap">
         <div>
-          <h2 className="font-display font-bold text-xl">🧠 Memória da Empresa</h2>
+          <h2 className="font-display font-bold text-xl flex items-center gap-2"><span className="text-blue"><IconContexto width={20} height={20} /></span> Memória da Empresa</h2>
           <p className="text-sm text-gray mt-0.5">
             Linha do tempo unificada + diretório de pessoas — tudo que acontece na AI Start.
           </p>
+          <div className="mt-2"><PageTour pageName="Memória" steps={MEM_TOUR} /></div>
         </div>
         <div className="flex gap-2">
           {view === 'pessoas' && (
@@ -211,14 +219,14 @@ export default function Memoria() {
               <IconPlus width={14} height={14} /> Novo concorrente
             </button>
           )}
-          <button className="btn-primary" onClick={() => setModal({ open: true, evento: null })}>
+          <button data-tour-el="mem-novo" className="btn-primary" onClick={() => setModal({ open: true, evento: null })}>
             <IconPlus width={14} height={14} /> Novo evento
           </button>
         </div>
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
+      <div data-tour-el="mem-kpis" className="grid grid-cols-2 md:grid-cols-6 gap-3">
         <KpiCard label="Total de eventos" value={kpis.total}    icon="📅" color="#2222FF" />
         <KpiCard label="Este mês"         value={kpis.esteMes}  icon="⚡" color="#8B5CF6" />
         <KpiCard label="Leads"            value={kpis.leads}    icon="🎯" color="#E6B800" />
@@ -349,7 +357,7 @@ export default function Memoria() {
 
               {/* Tipos da categoria ativa (chips com contagem) */}
               {categoriaAtiva && (
-                <div className="flex gap-1.5 flex-wrap pt-1 pl-3 border-l-2" style={{ borderColor: CATEGORIAS[categoriaAtiva].cor }}>
+                <div className="flex gap-1.5 flex-wrap pt-1 pl-3 border-l-2" style={{ borderColor: CATEGORIAS[categoriaAtiva].cor + '55' }}>
                   {tiposPorCategoria(categoriaAtiva).map(t => {
                     const count = contadoresPorTipo.get(t.key) ?? 0
                     const active = filtroTipos.has(t.key)
@@ -360,7 +368,7 @@ export default function Memoria() {
                         disabled={count === 0}
                         className={[
                           'text-[11px] px-2.5 py-1 rounded-full border inline-flex items-center gap-1.5 transition-all',
-                          active ? 'shadow-sm' : 'bg-white text-gray border-border hover:text-white',
+                          active ? 'shadow-sm' : 'bg-surface text-gray border-border hover:text-white',
                           count === 0 ? 'opacity-40 cursor-not-allowed' : '',
                         ].join(' ')}
                         style={active ? { background: `${t.cor}15`, color: t.cor, borderColor: `${t.cor}40` } : {}}

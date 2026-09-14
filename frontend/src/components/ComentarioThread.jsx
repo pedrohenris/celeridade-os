@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { getProfiles } from '../lib/profilesCache'
 import { useAuth } from '../hooks/useAuth.jsx'
 
 function fmtDateTime(iso) {
@@ -45,8 +46,9 @@ function RenderTexto({ texto, profilesMap }) {
             <span
               key={i}
               style={{
-                background: '#EFF6FF', color: '#2222FF',
-                borderRadius: 4, padding: '0 3px', fontWeight: 600,
+                background: 'linear-gradient(140deg, rgba(34,34,255,0.20), rgba(255,255,255,0.22) 62%)',
+                color: '#2222FF', border: '1px solid #E3E9F3',
+                borderRadius: 6, padding: '0 4px', fontWeight: 600,
               }}
             >{p}</span>
           )
@@ -82,20 +84,20 @@ export default function ComentarioThread({ entidadeTipo, entidadeId }) {
 
   async function load() {
     setLoading(true)
-    const [comQ, profQ] = await Promise.all([
+    const [comQ, listaProfiles] = await Promise.all([
       supabase.from('comentarios')
         .select('*')
         .eq('entidade_tipo', entidadeTipo)
         .eq('entidade_id', entidadeId)
         .order('created_at', { ascending: true })
         .limit(50),
-      supabase.from('profiles').select('id, nome, cargo').eq('ativo', true),
+      getProfiles().catch(() => []),   // resolve para um ARRAY, não { data }
     ])
     setComentarios(comQ.data ?? [])
     const map = {}
-    for (const p of profQ.data ?? []) map[p.id] = p
+    for (const p of listaProfiles) map[p.id] = p
     setProfilesMap(map)
-    setProfiles(profQ.data ?? [])
+    setProfiles(listaProfiles)
     setLoading(false)
   }
 
@@ -181,7 +183,7 @@ export default function ComentarioThread({ entidadeTipo, entidadeId }) {
       {/* Lista de comentários */}
       {loading ? (
         <div className="space-y-2">
-          {[0,1].map(i => <div key={i} className="h-14 rounded-input bg-surface-2 animate-pulse" />)}
+          {[0,1].map(i => <div key={i} className="h-14 rounded-input bg-[#F4F6FA] animate-pulse" />)}
         </div>
       ) : comentarios.length === 0 ? (
         <div className="text-center py-5 text-gray text-[12px]">
@@ -202,7 +204,8 @@ export default function ComentarioThread({ entidadeTipo, entidadeId }) {
                     </span>
                     <span className="text-[10px] text-gray">{fmtDateTime(c.created_at)}</span>
                   </div>
-                  <div className="text-[12px] text-[#334155] bg-surface-2 rounded-input px-2.5 py-2 leading-relaxed">
+                  <div className="text-[12px] text-[#334155] px-2.5 py-2 leading-relaxed"
+                    style={{ background: '#F4F6FA', border: '1px solid #E3E9F3', borderRadius: 14 }}>
                     <RenderTexto texto={c.texto} profilesMap={profilesMap} />
                   </div>
                 </div>
@@ -244,14 +247,14 @@ export default function ComentarioThread({ entidadeTipo, entidadeId }) {
 
         {/* Autocomplete dropdown @mention */}
         {mentionQuery !== null && mentionFiltered.length > 0 && (
-          <div className="absolute left-10 bottom-full mb-1 z-50 bg-white border border-border rounded-card shadow-card w-52 overflow-hidden">
+          <div className="absolute left-10 bottom-full mb-1 z-50 glass-strong rounded-card w-52 overflow-hidden">
             {mentionFiltered.map((p, i) => (
               <button
                 key={p.id}
                 onClick={() => insertMention(p)}
                 className={[
                   'w-full flex items-center gap-2 px-3 py-1.5 text-left text-[12px] transition-colors',
-                  mentionIdx === i ? 'bg-blue/10 text-blue' : 'hover:bg-surface-2',
+                  mentionIdx === i ? 'bg-blue/10 text-blue' : 'hover:bg-[#EDF1F7]',
                 ].join(' ')}
               >
                 <Avatar nome={p.nome} size={20} />

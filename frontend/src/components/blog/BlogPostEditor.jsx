@@ -32,23 +32,41 @@ export default function BlogPostEditor({ open, post, categorias, autores, onClos
   const [uploading, setUploading] = useState(false)
   const [tagInput, setTagInput]   = useState('')
   const [previewBody, setPreviewBody] = useState(false)
+  const [loadingFull, setLoadingFull] = useState(false)
+
+  function hydrate(full) {
+    setForm({
+      ...VAZIO, ...full,
+      tags: full.tags ?? [], tldr: full.tldr ?? [],
+      faq: Array.isArray(full.faq) ? full.faq : [],
+      sources: Array.isArray(full.sources) ? full.sources : [],
+      featured: !!full.featured,
+    })
+  }
 
   useEffect(() => {
     if (!open) return
-    if (isEdit) {
-      setForm({
-        ...VAZIO, ...post,
-        tags: post.tags ?? [], tldr: post.tldr ?? [],
-        faq: Array.isArray(post.faq) ? post.faq : [],
-        sources: Array.isArray(post.sources) ? post.sources : [],
-        featured: !!post.featured,
-      })
+    let cancel = false
+    setTagInput(''); setPreviewBody(false)
+
+    if (post?.id) {
+      // EDIÇÃO: a lista traz só um subset de colunas (sem content/tldr/faq/sources).
+      // Buscar o registro COMPLETO evita salvar o corpo vazio e apagar o post.
       setSlugTouched(true)
+      hydrate(post)            // preenche o que já temos (capa, título…) de imediato
+      setLoadingFull(true)
+      supabase.from('blog_posts').select('*').eq('id', post.id).single()
+        .then(({ data }) => {
+          if (cancel) return
+          if (data) hydrate(data)
+          setLoadingFull(false)
+        })
     } else {
       setForm({ ...VAZIO, author_id: autores[0]?.id ?? '', category_id: categorias[0]?.id ?? '' })
       setSlugTouched(false)
+      setLoadingFull(false)
     }
-    setTagInput(''); setPreviewBody(false)
+    return () => { cancel = true }
   }, [open, post])
 
   const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }))
@@ -106,6 +124,7 @@ export default function BlogPostEditor({ open, post, categorias, autores, onClos
 
   // ── Salvar ──────────────────────────────────────────────────────────────────
   async function salvar(novoStatus) {
+    if (loadingFull) { toast.error('Aguarde o conteúdo carregar antes de salvar.'); return }
     if (!form.title.trim()) { toast.error('Título é obrigatório'); return }
     if (!form.author_id)    { toast.error('Selecione um autor'); return }
     if (!form.category_id)  { toast.error('Selecione uma categoria'); return }
@@ -174,7 +193,7 @@ export default function BlogPostEditor({ open, post, categorias, autores, onClos
 
   return (
     <div className="fixed inset-0 z-50 flex" onClick={onClose}>
-      <div className="flex-1 bg-black/60 backdrop-blur-sm" />
+      <div className="flex-1 bg-[#141B2E]/60 backdrop-blur-sm" />
       <aside onClick={e => e.stopPropagation()}
         className="w-full max-w-[860px] bg-surface border-l border-border h-full flex flex-col shadow-2xl animate-[slideIn_0.2s_ease-out]">
 
@@ -302,7 +321,7 @@ export default function BlogPostEditor({ open, post, categorias, autores, onClos
               </div>
             </div>
             {previewBody ? (
-              <div className="blog-prose prose-sm max-w-none bg-surface-2 border border-border rounded-card p-4 min-h-[300px] text-[13px]">
+              <div className="blog-prose prose-sm max-w-none card p-4 min-h-[300px] text-[13px]">
                 <ReactMarkdown remarkPlugins={[remarkGfm]}>{form.content || '_Nada para mostrar ainda._'}</ReactMarkdown>
               </div>
             ) : (
@@ -345,7 +364,7 @@ export default function BlogPostEditor({ open, post, categorias, autores, onClos
               </div>
               <div className="space-y-3">
                 {form.faq.map((f, i) => (
-                  <div key={i} className="bg-surface-2 border border-border rounded-card p-3 space-y-2">
+                  <div key={i} className="card p-3 space-y-2">
                     <div className="flex gap-2">
                       <input className="input flex-1 text-[12px]" value={f.question} onChange={e => setFaq(i, 'question', e.target.value)}
                         placeholder="Pergunta" />
@@ -440,17 +459,18 @@ export default function BlogPostEditor({ open, post, categorias, autores, onClos
                 className="text-[12px] text-gray hover:text-blue-light">↗ Ver no site</a>
             )}
           </div>
-          <div className="flex gap-2">
-            <button onClick={() => salvar('draft')} disabled={saving} className="btn-secondary text-[13px]">
+          <div className="flex items-center gap-2">
+            {loadingFull && <span className="text-[11px] text-gray">carregando conteúdo…</span>}
+            <button onClick={() => salvar('draft')} disabled={saving || loadingFull} className="btn-secondary text-[13px]">
               {saving ? 'Salvando…' : 'Salvar rascunho'}
             </button>
             {form.status === 'scheduled' ? (
-              <button onClick={() => salvar('scheduled')} disabled={saving} className="btn-primary text-[13px]"
+              <button onClick={() => salvar('scheduled')} disabled={saving || loadingFull} className="btn-primary text-[13px]"
                 style={{ background: '#E6B800', borderColor: '#E6B800' }}>
                 Agendar
               </button>
             ) : (
-              <button onClick={() => salvar('published')} disabled={saving} className="btn-primary text-[13px]"
+              <button onClick={() => salvar('published')} disabled={saving || loadingFull} className="btn-primary text-[13px]"
                 style={{ background: '#10B981', borderColor: '#10B981' }}>
                 {saving ? 'Publicando…' : '🚀 Publicar'}
               </button>

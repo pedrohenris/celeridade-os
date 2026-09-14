@@ -1,9 +1,12 @@
 // Card de lead no pipeline — drag-and-drop HTML5
 // Props: lead, deal (opcional), onClick, onDragStart, onDragEnd, dragging
 
-import { calcLeadScore, scoreColor, formatWhatsAppUrl } from '../lib/leadScore.js'
+import { calcLeadScore, scoreColor } from '../lib/leadScore.js'
+import { abrirWhatsappLead } from '../lib/whatsappLead.js'
+import { useAuth } from '../hooks/useAuth.jsx'
 import { dealEmRisco } from '../lib/salesIntelligence.js'
 import LinksContato from './LinksContato.jsx'
+import RegistrarToque from './RegistrarToque.jsx'
 
 const temperaturaStyle = {
   frio: 'bg-blue/15 text-blue-light border-blue/30',
@@ -13,14 +16,10 @@ const temperaturaStyle = {
 
 const tempLabel = { frio: 'Frio', morno: 'Morno', quente: 'Quente' }
 
+// Único produto vendável hoje: Growth Tech. Produtos legados (registros antigos)
+// caem no estilo neutro do fallback — mantêm o nome legível, sem cor de destaque.
 const produtoColor = {
-  'GROWTH TECH':  'bg-blue/15 text-blue-light',
-  'CELERIDADE OS':'bg-purple/15 text-purple',
-  EDU:            'bg-green/15 text-green',
-  // legado (registros antigos)
-  SHIFT: 'bg-blue/15 text-blue-light',
-  IGNITE: 'bg-yellow/15 text-yellow',
-  OS: 'bg-green/15 text-green',
+  'GROWTH TECH': 'bg-blue/15 text-blue-light',
 }
 
 function fmtBRLCompact(v) {
@@ -30,25 +29,39 @@ function fmtBRLCompact(v) {
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(n)
 }
 
-export default function LeadCard({ lead, deal, onClick, onDragStart, onDragEnd, dragging }) {
+export default function LeadCard({ lead, deal, onClick, onDragStart, onDragEnd, dragging, onLixeira, onContextMenu }) {
+  const { profile } = useAuth()
   const score = calcLeadScore(lead, deal)
   const color = scoreColor(score)
-  const waUrl = formatWhatsAppUrl(lead.telefone)
   const risco = dealEmRisco(lead, deal)
 
   return (
     <div
       draggable
+      onContextMenu={(e) => { if (!onContextMenu) return; e.preventDefault(); onContextMenu(e, lead) }}
       onDragStart={(e) => onDragStart?.(e, lead)}
       onDragEnd={onDragEnd}
       onClick={() => onClick?.(lead)}
       className={[
-        'group cursor-pointer select-none',
-        'bg-surface-2 border border-border rounded-card p-3',
-        'hover:-translate-y-0.5 hover:border-blue/40 hover:shadow-card transition-all',
+        'group relative cursor-pointer select-none',
+        'lead-glass rounded-card p-3 transition-all',
         dragging ? 'opacity-40' : '',
       ].join(' ')}
     >
+      {/* Jogar na lixeira (aparece no hover) — leads sem resposta */}
+      {onLixeira && (
+        <button
+          type="button"
+          onClick={(e) => { e.stopPropagation(); onLixeira(lead) }}
+          title="Jogar na lixeira (sem resposta em nenhum follow)"
+          className="absolute top-1 right-1 z-10 opacity-0 group-hover:opacity-100 transition-opacity text-gray hover:text-red p-1 rounded-md bg-surface-2 hover:bg-red/10 shadow-sm"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m2 0v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6" />
+            <line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" />
+          </svg>
+        </button>
+      )}
       {/* topo: temperatura + score + valor */}
       <div className="flex items-start justify-between gap-2 mb-2">
         <span className={`badge border ${temperaturaStyle[lead.temperatura] ?? temperaturaStyle.frio}`}>
@@ -117,21 +130,24 @@ export default function LeadCard({ lead, deal, onClick, onDragStart, onDragEnd, 
       {/* produto + origem + WhatsApp */}
       <div className="flex items-center gap-2 mt-2 flex-wrap">
         {deal?.produto && (
-          <span className={`badge ${produtoColor[deal.produto] ?? 'bg-white/10 text-gray'}`}>
+          <span className={`badge ${produtoColor[String(deal.produto).toUpperCase()] ?? 'bg-white/10 text-gray'}`}>
             {deal.produto}
           </span>
         )}
         {lead.origem && <span className="text-[10px] text-gray">via {lead.origem}</span>}
 
-        {/* Botão WhatsApp */}
-        {waUrl && (
-          <a
-            href={waUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={e => e.stopPropagation()}
-            title="Abrir no WhatsApp"
-            className="ml-auto flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full transition-colors"
+        {/* Registrar toque — fica junto do WhatsApp porque é ali que o toque acontece */}
+        <div className="ml-auto">
+          <RegistrarToque lead={lead} compacto />
+        </div>
+
+        {/* Botão WhatsApp — abre o WhatsApp Web já com a mensagem do nicho preenchida */}
+        {(lead.telefone || lead.whatsapp) && (
+          <button
+            type="button"
+            onClick={e => { e.stopPropagation(); abrirWhatsappLead(lead, { seuNome: profile?.nome }) }}
+            title="Abrir no WhatsApp (app do desktop) com a mensagem pronta"
+            className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full transition-colors"
             style={{ background: '#25D36622', color: '#25D366', border: '1px solid #25D36644' }}
           >
             <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor">
@@ -139,7 +155,7 @@ export default function LeadCard({ lead, deal, onClick, onDragStart, onDragEnd, 
               <path d="M12 0C5.373 0 0 5.373 0 12c0 2.123.549 4.118 1.51 5.853L.057 23.37a.75.75 0 00.927.928l5.517-1.454A11.95 11.95 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.75a9.727 9.727 0 01-4.963-1.362l-.353-.21-3.676.968.984-3.595-.23-.37A9.72 9.72 0 012.25 12C2.25 6.614 6.614 2.25 12 2.25S21.75 6.614 21.75 12 17.386 21.75 12 21.75z"/>
             </svg>
             WhatsApp
-          </a>
+          </button>
         )}
       </div>
     </div>

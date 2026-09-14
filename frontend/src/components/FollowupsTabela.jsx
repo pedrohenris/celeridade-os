@@ -61,7 +61,7 @@ export default function FollowupsTabela({ followups, prospectsById, onChange }) 
     <div className="card overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-[13px]">
-          <thead className="bg-surface-2 text-gray">
+          <thead className="text-gray" style={{ background: '#F4F6FA' }}>
             <tr>
               <th className="text-left px-4 py-2.5 label-uppercase font-normal">Prospect</th>
               <th className="text-left px-4 py-2.5 label-uppercase font-normal">Tipo</th>
@@ -80,10 +80,11 @@ export default function FollowupsTabela({ followups, prospectsById, onChange }) 
                 <tr
                   key={f.id}
                   className={[
-                    'border-t border-border',
+                    'border-t',
                     f.realizado ? 'opacity-60' : '',
-                    atrasado ? 'border-l-2 border-l-red' : '',
+                    atrasado ? 'glass-vermelho' : '',
                   ].join(' ')}
+                  style={{ borderTopColor: '#E3E9F3' }}
                 >
                   <td className="px-4 py-3">
                     <div className="text-white">{prospect?.nome ?? '—'}</div>
@@ -95,7 +96,7 @@ export default function FollowupsTabela({ followups, prospectsById, onChange }) 
                     {f.tipo && (
                       <span
                         className={`badge capitalize ${
-                          tipoStyle[f.tipo] ?? 'bg-white/10 text-gray'
+                          tipoStyle[f.tipo] ?? 'bg-surface-2 text-gray'
                         }`}
                       >
                         {f.tipo}

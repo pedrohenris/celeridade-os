@@ -91,8 +91,18 @@ function MarkdownText({ text }) {
   )
 }
 
+// Escapa HTML para evitar XSS — o texto vem do LLM sobre dados da memória (inseridos por usuários)
+function escHtml(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
 function formatInline(text) {
-  return text
+  // Escapa PRIMEIRO; os marcadores **/*/` continuam literais e o markdown é aplicado depois.
+  return escHtml(text)
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/\*(.+?)\*/g, '<em>$1</em>')
     .replace(/`(.+?)`/g, '<code style="background:#F1F5F9;padding:1px 5px;border-radius:4px;font-size:12px">$1</code>')
@@ -196,7 +206,7 @@ export default function MemoriaAI() {
           width: 'min(420px, calc(100vw - 24px))',
           height: 'min(580px, calc(100dvh - 90px))',
           maxWidth: '100vw',
-          background: '#FFFFFF',
+          background: '#F4F6FA', backdropFilter: 'blur(38px) saturate(2)', WebkitBackdropFilter: 'blur(38px) saturate(2)',
           borderRadius: 16,
           border: '1px solid #E8E9F2',
           boxShadow: '0 20px 60px rgba(0,0,0,0.15), 0 4px 16px rgba(0,0,0,0.08)',
@@ -276,7 +286,7 @@ export default function MemoriaAI() {
                       onClick={() => enviar(s)}
                       style={{
                         textAlign: 'left', padding: '9px 12px', borderRadius: 10,
-                        border: '1px solid #E8E9F2', background: '#F6F7FB',
+                        border: '1px solid #E3E9F3', background: '#F4F6FA',
                         cursor: 'pointer', fontSize: 12, color: '#475569',
                         transition: 'all 0.12s', lineHeight: 1.4,
                       }}
@@ -340,7 +350,7 @@ export default function MemoriaAI() {
                 </div>
                 <div style={{
                   padding: '12px 14px', borderRadius: '16px 16px 16px 4px',
-                  background: '#F6F7FB', border: '1px solid #E8E9F2',
+                  background: '#F4F6FA', border: '1px solid #E3E9F3',
                   display: 'flex', gap: 5, alignItems: 'center',
                 }}>
                   {[0, 1, 2].map(d => (
@@ -372,11 +382,11 @@ export default function MemoriaAI() {
           {/* Input */}
           <div style={{
             padding: '10px 12px 14px',
-            borderTop: '1px solid #F1F5F9',
+            borderTop: '1px solid #E3E9F3',
           }}>
             <div style={{
               display: 'flex', gap: 8, alignItems: 'flex-end',
-              background: '#F6F7FB', borderRadius: 12,
+              background: '#F4F6FA', borderRadius: 12,
               border: '1.5px solid #E8E9F2',
               padding: '8px 8px 8px 12px',
               transition: 'border-color 0.12s',

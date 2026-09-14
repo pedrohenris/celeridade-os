@@ -73,7 +73,7 @@ export default function GerenciarProdutosModal({ open, onClose, onSaved }) {
   const set = k => e => setEditando(v => ({ ...v, [k]: e.target.value }))
 
   return (
-    <Modal open={open} onClose={onClose} title="📦 Gerenciar produtos" size="lg">
+    <Modal open={open} onClose={onClose} title="Gerenciar produtos" size="lg">
       <div className="space-y-3">
 
         {/* Lista */}

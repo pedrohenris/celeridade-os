@@ -8,12 +8,13 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { TIPOS_EVENTO, CATEGORIAS, tiposPorCategoria, tipoConfig } from '../../lib/eventoTipos'
 import Modal from '../Modal.jsx'
+import { hojeISO } from '../../lib/datas'
 
 const VAZIO = {
   titulo: '',
   descricao: '',
   tipo: 'reuniao',
-  event_date: new Date().toISOString().slice(0, 10),
+  event_date: hojeISO(),
   setor_id: '',
   responsavel_id: '',
   impacto: '',

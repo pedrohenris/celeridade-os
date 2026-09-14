@@ -234,8 +234,8 @@ export default function RoadmapTimeline({ projetoId, projetoNome, projetoCliente
     return (
       <div className="card p-10 text-center">
         <div className="animate-pulse space-y-3">
-          <div className="h-6 w-48 bg-surface-2 rounded mx-auto" />
-          <div className="h-40 bg-surface-2 rounded" />
+          <div className="h-6 w-48 rounded mx-auto" style={{ background: '#F4F6FA' }} />
+          <div className="h-40 rounded" style={{ background: '#F4F6FA' }} />
         </div>
       </div>
     )
@@ -276,17 +276,17 @@ export default function RoadmapTimeline({ projetoId, projetoNome, projetoCliente
       <div className="flex items-center justify-between gap-3 mb-4 print:hidden">
         <div className="flex items-center gap-3">
           <h3 className="font-display font-bold text-lg">Roadmap</h3>
-          <div className="flex items-center gap-0.5 bg-surface-2 border border-border rounded-pill px-1 h-8">
+          <div className="glass-chip flex items-center gap-0.5 px-1 h-8">
             <button
               onClick={() => setDayPx(p => Math.max(12, p - 6))}
-              className="w-6 h-6 rounded-full flex items-center justify-center text-gray hover:bg-white hover:shadow-sm text-[11px] transition-all"
+              className="w-6 h-6 rounded-full flex items-center justify-center text-gray hover:bg-surface hover:shadow-sm text-[11px] transition-all"
             >−</button>
             <span className="text-[10px] text-gray min-w-[36px] text-center font-mono select-none">
               {Math.round(dayPx / DAY_PX_DEFAULT * 100)}%
             </span>
             <button
               onClick={() => setDayPx(p => Math.min(80, p + 6))}
-              className="w-6 h-6 rounded-full flex items-center justify-center text-gray hover:bg-white hover:shadow-sm text-[11px] transition-all"
+              className="w-6 h-6 rounded-full flex items-center justify-center text-gray hover:bg-surface hover:shadow-sm text-[11px] transition-all"
             >+</button>
           </div>
         </div>
@@ -331,13 +331,13 @@ export default function RoadmapTimeline({ projetoId, projetoNome, projetoCliente
       </div>
 
       {/* ── Timeline ──────────────────────────────────────────── */}
-      <div className="card overflow-hidden border border-border rounded-[10px]">
+      <div className="card overflow-hidden">
         <div className="flex">
           {/* ── Labels column ───────────────────────────────────── */}
-          <div className="flex-shrink-0 border-r border-border bg-surface z-10" style={{ width: LABEL_W }}>
+          <div className="flex-shrink-0 border-r z-10" style={{ width: LABEL_W, borderColor: '#E3E9F3', background: '#F4F6FA' }}>
             <div
-              className="border-b border-border px-4 flex items-center bg-surface-2"
-              style={{ height: HEADER_H }}
+              className="border-b px-4 flex items-center"
+              style={{ height: HEADER_H, borderColor: '#E3E9F3', background: '#F4F6FA' }}
             >
               <span className="label-uppercase text-[10px] text-gray">Fases</span>
             </div>
@@ -345,8 +345,8 @@ export default function RoadmapTimeline({ projetoId, projetoNome, projetoCliente
             {faseLayouts.map(({ fase, items, height }) => (
               <div
                 key={fase.id}
-                className="border-b border-border px-3 flex items-start gap-2.5 group cursor-pointer hover:bg-blue/[0.02] transition-colors pt-3"
-                style={{ height }}
+                className="border-b px-3 flex items-start gap-2.5 group cursor-pointer hover:bg-blue/[0.06] transition-colors pt-3"
+                style={{ height, borderColor: '#E3E9F3' }}
                 onClick={() => setFaseModal({ open: true, fase })}
               >
                 <div
@@ -378,14 +378,14 @@ export default function RoadmapTimeline({ projetoId, projetoNome, projetoCliente
             <div style={{ width: totalWidth, minHeight: HEADER_H + totalBodyH }}>
 
               {/* ── Month/day header ─────────────────────────────── */}
-              <div className="flex border-b border-border sticky top-0 bg-surface z-10" style={{ height: HEADER_H }}>
+              <div className="flex border-b sticky top-0 z-10" style={{ height: HEADER_H, borderColor: '#E3E9F3', background: '#F4F6FA', backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)' }}>
                 {months.map((m, i) => (
                   <div
                     key={i}
-                    className="border-r border-border flex flex-col"
-                    style={{ width: m.days * dayPx }}
+                    className="border-r flex flex-col"
+                    style={{ width: m.days * dayPx, borderColor: '#E3E9F3' }}
                   >
-                    <div className="px-2 py-1.5 text-[10px] font-bold uppercase tracking-widest text-gray border-b border-border bg-surface-2 flex-shrink-0">
+                    <div className="px-2 py-1.5 text-[10px] font-bold uppercase tracking-widest text-gray border-b flex-shrink-0" style={{ borderColor: '#E3E9F3', background: '#F4F6FA' }}>
                       {formatMonth(m.date)}
                     </div>
                     <div className="flex flex-1">
@@ -399,7 +399,7 @@ export default function RoadmapTimeline({ projetoId, projetoNome, projetoCliente
                             className="flex-shrink-0 text-center text-[9px] flex items-center justify-center"
                             style={{
                               width: dayPx,
-                              borderRight: '1px solid rgba(226,232,240,0.4)',
+                              borderRight: '1px solid #E3E9F3',
                               background: isToday ? 'rgba(226,68,92,0.08)' : isWe ? 'rgba(100,116,139,0.04)' : 'transparent',
                               color: isToday ? '#FF4D6D' : isWe ? '#CBD5E1' : '#94A3B8',
                               fontWeight: isToday ? 700 : 400,
@@ -422,10 +422,11 @@ export default function RoadmapTimeline({ projetoId, projetoNome, projetoCliente
                   return (
                     <div
                       key={fase.id}
-                      className="border-b border-border relative"
+                      className="border-b relative"
                       style={{
                         height,
-                        background: faseIdx % 2 === 0 ? '#FFFFFF' : '#FAFBFD',
+                        borderColor: '#E3E9F3',
+                        background: faseIdx % 2 === 0 ? '#F4F6FA' : '#FFFFFF',
                       }}
                     >
                       {/* Day grid lines */}
@@ -439,7 +440,7 @@ export default function RoadmapTimeline({ projetoId, projetoNome, projetoCliente
                               className="flex-shrink-0"
                               style={{
                                 width: dayPx,
-                                borderRight: '1px solid rgba(226,232,240,0.15)',
+                                borderRight: '1px solid #E3E9F3',
                                 background: isWe ? 'rgba(100,116,139,0.025)' : 'transparent',
                               }}
                             />
@@ -472,8 +473,9 @@ export default function RoadmapTimeline({ projetoId, projetoNome, projetoCliente
                             <div
                               className="h-full w-full rounded-md flex items-center gap-1.5 overflow-hidden transition-all group-hover/bar:shadow-md group-hover/bar:brightness-95"
                               style={{
-                                background: `${barColor}15`,
-                                borderLeft: `3px solid ${barColor}`,
+                                background: `linear-gradient(140deg, ${barColor}33, rgba(255,255,255,0.22) 62%)`,
+                                border: '1px solid #E3E9F3',
+                                boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.85)',
                                 paddingLeft: 8,
                                 paddingRight: 8,
                               }}
@@ -539,13 +541,8 @@ export default function RoadmapTimeline({ projetoId, projetoNome, projetoCliente
           }}
         >
           <div
-            className="rounded-lg shadow-lg p-3 border"
-            style={{
-              background: '#FFFFFF',
-              borderColor: '#E8E9F2',
-              maxWidth: 300,
-              minWidth: 200,
-            }}
+            className="glass-strong rounded-lg shadow-lg p-3"
+            style={{ maxWidth: 300, minWidth: 200 }}
           >
             <div className="text-[12px] font-bold mb-1" style={{ color: '#11121A' }}>
               {tooltip.marco.titulo}
@@ -582,7 +579,7 @@ export default function RoadmapTimeline({ projetoId, projetoNome, projetoCliente
                   <span
                     key={i}
                     className="text-[9px] px-1.5 py-0.5 rounded-full font-medium"
-                    style={{ background: '#F1F5F9', color: '#72758A' }}
+                    style={{ background: '#F4F6FA', color: '#72758A' }}
                   >
                     {t}
                   </span>

@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth.jsx'
 import { fmtBRL, fmtDataCurta as fmtData } from '../lib/formatters'
 import { toast } from '../lib/toast'
+import { hojeISO } from '../lib/datas'
 
 const FORMA_LABEL = {
   dinheiro_proprio: 'Dinheiro próprio',
@@ -47,7 +48,7 @@ export default function ReembolsosPainel({ socios, saidasPessoais, onChange }) {
     if (!confirm(`Confirmar pagamento de ${fmtBRL(total)} para ${socio.nome}?\n${itens.length} pendência(s) serão quitadas e registradas no histórico.`)) return
 
     setLoading(true)
-    const hoje = new Date().toISOString().slice(0, 10)
+    const hoje = hojeISO()
 
     // 1. Marca as movimentações como reembolsadas
     const { error } = await supabase
@@ -77,7 +78,7 @@ export default function ReembolsosPainel({ socios, saidasPessoais, onChange }) {
 
   async function toggleItem(item) {
     setLoading(true)
-    const hoje = new Date().toISOString().slice(0, 10)
+    const hoje = hojeISO()
     const payload = item.reembolsado
       ? { reembolsado: false, data_reembolso: null }
       : { reembolsado: true, data_reembolso: hoje }
@@ -90,7 +91,7 @@ export default function ReembolsosPainel({ socios, saidasPessoais, onChange }) {
   if (socios.length === 0) {
     return (
       <div className="card p-8 text-center text-sm text-gray">
-        Nenhum sócio cadastrado. Adicione na tabela <code>socios</code> do Supabase.
+        Nenhum reembolso no momento. Saídas pagas com <strong>dinheiro</strong> ou <strong>cartão próprio</strong> por um sócio ou colaborador aparecem aqui para você quitar.
       </div>
     )
   }

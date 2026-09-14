@@ -8,12 +8,13 @@ import { supabase } from '../../lib/supabase'
 import { fmtBRL, fmtDataCurta as fmtData } from '../../lib/formatters'
 import Modal from '../Modal.jsx'
 import { IconPlus } from '../Icons.jsx'
+import { hojeISO } from '../../lib/datas'
 
 const STATUS_INFO = {
-  pendente:    { label: 'Pendente',    bg: 'bg-yellow/15', color: 'text-yellow', borderColor: '#FFD000' },
-  pago:        { label: 'Pago',        bg: 'bg-green/15',  color: 'text-green',  borderColor: '#19C37D' },
-  atrasado:    { label: 'Atrasado',    bg: 'bg-red/15',    color: 'text-red',    borderColor: '#FF4D6D' },
-  cancelado:   { label: 'Cancelado',   bg: 'bg-gray/15',   color: 'text-gray',   borderColor: '#94A3B8' },
+  pendente:    { label: 'Pendente',    bg: 'bg-yellow/15', color: 'text-yellow', glass: 'glass-ambar'    },
+  pago:        { label: 'Pago',        bg: 'bg-green/15',  color: 'text-green',  glass: 'glass-verde'    },
+  atrasado:    { label: 'Atrasado',    bg: 'bg-red/15',    color: 'text-red',    glass: 'glass-vermelho' },
+  cancelado:   { label: 'Cancelado',   bg: 'bg-gray/15',   color: 'text-gray',   glass: ''               },
 }
 
 const VAZIO = {
@@ -48,7 +49,7 @@ export default function CronogramaPagamentos({ projetoId }) {
 
     // Auto-atualiza atrasados
     if (data) {
-      const hoje = new Date().toISOString().slice(0, 10)
+      const hoje = hojeISO()
       const atrasadosIds = data
         .filter((p) => p.status === 'pendente' && p.data_vencimento < hoje)
         .map((p) => p.id)
@@ -75,7 +76,7 @@ export default function CronogramaPagamentos({ projetoId }) {
   }, [pagamentos])
 
   async function marcarPago(p) {
-    const hoje = new Date().toISOString().slice(0, 10)
+    const hoje = hojeISO()
     await supabase.from('pagamentos_cronograma').update({
       status: 'pago', data_pagamento: hoje,
     }).eq('id', p.id)
@@ -93,9 +94,9 @@ export default function CronogramaPagamentos({ projetoId }) {
       {/* Resumo */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <ResumoCard label="Total" valor={totais.total} color="text-white" emoji="💰" />
-        <ResumoCard label="Pago"     valor={totais.pago}     color="text-green"  emoji="✓" />
-        <ResumoCard label="Pendente" valor={totais.pendente} color="text-yellow" emoji="⏳" />
-        <ResumoCard label="Atrasado" valor={totais.atrasado} color="text-red"    emoji="⚠️" />
+        <ResumoCard label="Pago"     valor={totais.pago}     color="text-green"  emoji="✓"  tint="glass-verde" />
+        <ResumoCard label="Pendente" valor={totais.pendente} color="text-yellow" emoji="⏳" tint="glass-ambar" />
+        <ResumoCard label="Atrasado" valor={totais.atrasado} color="text-red"    emoji="⚠️" tint="glass-vermelho" />
       </div>
 
       {/* Header + filtros */}
@@ -106,8 +107,8 @@ export default function CronogramaPagamentos({ projetoId }) {
             <button
               key={f}
               onClick={() => setFiltro(f)}
-              className={`badge capitalize transition-colors border ${
-                filtro === f ? 'bg-blue text-surface border-blue' : 'border-border text-gray hover:text-white'
+              className={`badge capitalize transition-all ${
+                filtro === f ? 'bg-blue text-white' : 'glass-chip text-gray hover:text-white'
               }`}
             >
               {f}
@@ -142,10 +143,9 @@ export default function CronogramaPagamentos({ projetoId }) {
               <div
                 key={p.id}
                 className={[
-                  'card p-3 flex items-center gap-3',
-                  urgente ? 'border-yellow' : atrasado ? 'border-red' : '',
+                  'card hover-lift p-3 flex items-center gap-3',
+                  atrasado ? 'glass-vermelho' : urgente ? 'glass-ambar' : info.glass,
                 ].join(' ')}
-                style={{ borderLeft: `4px solid ${info.borderColor}` }}
               >
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1 flex-wrap">
@@ -175,14 +175,14 @@ export default function CronogramaPagamentos({ projetoId }) {
                     {p.status !== 'pago' && p.status !== 'cancelado' && (
                       <button
                         onClick={() => marcarPago(p)}
-                        className="text-[10px] px-2 py-0.5 rounded-pill border border-green/40 text-green hover:bg-green/10"
+                        className="text-[10px] px-2 py-0.5 rounded-pill bg-green/15 text-green hover:bg-green/25 transition-colors"
                       >
                         ✓ Pagar
                       </button>
                     )}
                     <button
                       onClick={() => setModal({ open: true, pagamento: p })}
-                      className="text-[10px] px-2 py-0.5 rounded-pill border border-border text-gray hover:text-blue hover:border-blue"
+                      className="text-[10px] px-2 py-0.5 rounded-pill bg-surface-2 text-gray hover:text-blue hover:bg-blue/10 transition-colors"
                     >
                       Editar
                     </button>
@@ -209,9 +209,9 @@ export default function CronogramaPagamentos({ projetoId }) {
   )
 }
 
-function ResumoCard({ label, valor, color, emoji }) {
+function ResumoCard({ label, valor, color, emoji, tint = '' }) {
   return (
-    <div className="card p-3">
+    <div className={`card ${tint} hover-lift p-3`}>
       <div className="flex items-center gap-2 mb-1">
         <span className="text-base">{emoji}</span>
         <span className="label-uppercase">{label}</span>

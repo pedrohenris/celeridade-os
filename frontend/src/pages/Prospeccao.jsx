@@ -1,8 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useFiltroLembrado } from '../hooks/useFiltroLembrado.js'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth.jsx'
 import { toast } from '../lib/toast'
 import MetricCard from '../components/MetricCard.jsx'
+import PageTour from '../components/PageTour.jsx'
+
+const PROSP_TOUR = [
+  { el: '[data-tour-el="prosp-kpis"]', title: 'Seus números', desc: 'Prospects ativos, follow-ups de hoje e a conversão da base fria.' },
+  { el: '[data-tour-el="prosp-novo"]', title: 'Novo prospect', desc: 'Adicione um prospect à base de prospecção (outbound).' },
+]
 import ProspectsTabela from '../components/ProspectsTabela.jsx'
 import FollowupsTabela from '../components/FollowupsTabela.jsx'
 import ProspectModal from '../components/ProspectModal.jsx'
@@ -39,8 +46,8 @@ export default function Prospeccao() {
   const [error, setError] = useState('')
 
   const [tab, setTab] = useState('prospects') // 'prospects' | 'followups' | 'webhook'
-  const [filtroStatus, setFiltroStatus] = useState('ativos')
-  const [filtroFollowup, setFiltroFollowup] = useState('pendentes')
+  const [filtroStatus, setFiltroStatus] = useFiltroLembrado('prosp_status', 'ativos')
+  const [filtroFollowup, setFiltroFollowup] = useFiltroLembrado('prosp_followup', 'pendentes')
   const [busca, setBusca] = useState('')
 
   const [modal, setModal] = useState({ open: false, prospect: null })
@@ -103,6 +110,8 @@ export default function Prospeccao() {
         empresa: prospect.empresa || null,
         email: prospect.email || null,
         telefone: prospect.telefone || null,
+        telefone2: prospect.telefone2 || null,
+        whatsapp: prospect.whatsapp || null,
         website: prospect.website || null,
         instagram: prospect.instagram || null,
         linkedin: prospect.linkedin || null,
@@ -111,6 +120,9 @@ export default function Prospeccao() {
         status: 'novo',
         pipeline: 'Principal',
         owner_id: user.id,
+        // responsavel é o campo que a tela e os relatórios mostram; owner_id
+        // sozinho fazia o lead aparecer como "sem responsável".
+        responsavel: user.id,
       }
       const { error: leadErr } = await supabase.from('leads').insert(leadPayload)
       if (leadErr) {
@@ -248,10 +260,12 @@ export default function Prospeccao() {
               ? 'Prospects disponíveis — clique em "Adquirir" para trazer para o seu CRM.'
               : 'Outbound — lista fria, cadência de contatos e conversão em leads do CRM.'}
           </p>
+          <div className="mt-2"><PageTour pageName="Prospecção" steps={PROSP_TOUR} /></div>
         </div>
         {/* Só admin/socio podem criar novos prospects */}
         {(isAdmin || isSocio) && (
           <button
+            data-tour-el="prosp-novo"
             className="btn-primary"
             onClick={() => setModal({ open: true, prospect: null })}
           >
@@ -261,7 +275,7 @@ export default function Prospeccao() {
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div data-tour-el="prosp-kpis" className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <MetricCard
           label="Prospects ativos"
           value={kpis.ativos}
@@ -307,7 +321,7 @@ export default function Prospeccao() {
           {/* Webhook API — só admin/socio */}
           {(isAdmin || isSocio) && (
             <TabPill
-              label="🤖 Webhook API"
+              label="Webhook API"
               active={tab === 'webhook'}
               onClick={() => setTab('webhook')}
             />
@@ -427,7 +441,7 @@ export default function Prospeccao() {
               onClick={() => handleAdquirir(adquirirModal.prospect)}
               disabled={adquirindo}
             >
-              {adquirindo ? 'Adquirindo…' : '✚ Adquirir'}
+              {adquirindo ? 'Adquirindo…' : <span className="inline-flex items-center gap-1"><IconPlus width={13} height={13} /> Adquirir</span>}
             </button>
           </div>
         </div>
@@ -447,8 +461,9 @@ function ProspectosPublicosTabela({ prospects, onAdquirir }) {
     )
   }
   return (
-    <div className="card overflow-hidden">
-      <table className="w-full text-[13px]">
+    <div className="card overflow-x-auto">
+      <p className="text-[11px] text-gray px-4 pt-3">Toque em um prospect para adquirir.</p>
+      <table className="w-full min-w-[760px] text-[13px]">
         <thead className="bg-surface-2 text-gray">
           <tr>
             <th className="text-left px-4 py-3 label-uppercase font-normal">Prospect</th>
@@ -462,7 +477,7 @@ function ProspectosPublicosTabela({ prospects, onAdquirir }) {
         </thead>
         <tbody>
           {prospects.map((p) => (
-            <tr key={p.id} className="border-t border-border hover:bg-surface-2/40">
+            <tr key={p.id} onClick={() => onAdquirir(p)} className="border-t border-border hover:bg-surface-2/40 cursor-pointer">
               <td className="px-4 py-3">
                 <div className="font-medium text-white">{p.nome}</div>
                 {p.cargo && <div className="text-[11px] text-gray">{p.cargo}</div>}
@@ -485,15 +500,15 @@ function ProspectosPublicosTabela({ prospects, onAdquirir }) {
                   {p.telefone && <div>{p.telefone}</div>}
                 </div>
               </td>
-              <td className="px-4 py-3">
+              <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
                 <LinksContato site={p.website} instagram={p.instagram} linkedin={p.linkedin} />
               </td>
               <td className="px-4 py-3 text-right">
                 <button
-                  onClick={() => onAdquirir(p)}
-                  className="badge bg-blue/20 text-blue-light border border-blue/30 hover:bg-blue hover:text-white transition-colors text-[11px]"
+                  onClick={(e) => { e.stopPropagation(); onAdquirir(p) }}
+                  className="badge bg-blue/20 text-blue-light border border-blue/30 hover:bg-blue hover:text-white transition-colors text-[11px] inline-flex items-center gap-1 whitespace-nowrap"
                 >
-                  ✚ Adquirir
+                  <IconPlus width={11} height={11} /> Adquirir
                 </button>
               </td>
             </tr>

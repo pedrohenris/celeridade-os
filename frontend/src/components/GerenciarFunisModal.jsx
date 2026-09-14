@@ -177,7 +177,7 @@ export default function GerenciarFunisModal({ open, onClose, onSaved }) {
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="⚙️ Gerenciar Pipelines" size="lg">
+    <Modal open={open} onClose={onClose} title="Gerenciar Pipelines" size="lg">
       <div className="space-y-4">
 
         {/* ── Seletor de pipeline ── */}

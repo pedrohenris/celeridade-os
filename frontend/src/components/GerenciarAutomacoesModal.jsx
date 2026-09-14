@@ -80,7 +80,7 @@ export default function GerenciarAutomacoesModal({ open, onClose }) {
   const acaoLabel = (v) => ACOES.find(a => a.v === v)?.l ?? v
 
   return (
-    <Modal open={open} onClose={onClose} title="⚙️ Automações do CRM" size="lg">
+    <Modal open={open} onClose={onClose} title="Automações do CRM" size="lg">
       {editando ? (
         <div className="space-y-4">
           <div>
@@ -90,7 +90,7 @@ export default function GerenciarAutomacoesModal({ open, onClose }) {
           </div>
 
           {/* GATILHO */}
-          <div className="rounded-card border border-border p-3 bg-surface-2">
+          <div className="card glass-azul p-3">
             <div className="text-[11px] font-bold uppercase tracking-wider text-blue mb-2">⚡ Quando (gatilho)</div>
             <select className="input mb-3" value={editando.gatilho} onChange={e => setEditando({ ...editando, gatilho: e.target.value })}>
               {GATILHOS.map(g => <option key={g.v} value={g.v}>{g.l}</option>)}
@@ -125,7 +125,7 @@ export default function GerenciarAutomacoesModal({ open, onClose }) {
           </div>
 
           {/* AÇÃO */}
-          <div className="rounded-card border border-border p-3 bg-surface-2">
+          <div className="card glass-roxo p-3">
             <div className="text-[11px] font-bold uppercase tracking-wider text-purple mb-2">🎯 Então (ação)</div>
             <select className="input mb-3" value={editando.acao} onChange={e => setEditando({ ...editando, acao: e.target.value })}>
               {ACOES.map(a => <option key={a.v} value={a.v}>{a.l}</option>)}
@@ -174,7 +174,7 @@ export default function GerenciarAutomacoesModal({ open, onClose }) {
           </button>
 
           {loading ? (
-            <div className="space-y-2">{[0,1].map(i => <div key={i} className="h-16 rounded-card bg-surface-2 animate-pulse" />)}</div>
+            <div className="space-y-2">{[0,1].map(i => <div key={i} className="h-16 rounded-card bg-[#F4F6FA] animate-pulse" />)}</div>
           ) : regras.length === 0 ? (
             <div className="text-center py-8 text-gray text-[13px]">
               <div className="text-2xl mb-2">🤖</div>
@@ -182,13 +182,13 @@ export default function GerenciarAutomacoesModal({ open, onClose }) {
             </div>
           ) : (
             regras.map(r => (
-              <div key={r.id} className="rounded-card border border-border p-3 flex items-center gap-3">
+              <div key={r.id} className="card hover-lift p-3 flex items-center gap-3">
                 <button
                   onClick={() => toggleAtivo(r)}
                   className={['w-9 h-5 rounded-full shrink-0 relative transition-colors', r.ativo ? 'bg-green' : 'bg-border'].join(' ')}
                   title={r.ativo ? 'Ativa' : 'Inativa'}
                 >
-                  <span className={['absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all', r.ativo ? 'left-[18px]' : 'left-0.5'].join(' ')} />
+                  <span className={['absolute top-0.5 w-4 h-4 rounded-full transition-all', r.ativo ? 'left-[18px]' : 'left-0.5'].join(' ')} style={{ backgroundColor: '#FFFFFF' }} />
                 </button>
                 <div className="flex-1 min-w-0">
                   <div className="text-[13px] font-medium text-[#11121A] truncate">{r.nome}</div>

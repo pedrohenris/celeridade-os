@@ -5,11 +5,19 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import PageTour from '../components/PageTour.jsx'
+
+const METAS_TOUR = [
+  { el: '[data-tour-el="metas-tv"]', title: 'Modo TV', desc: 'Abra o painel em tela cheia para exibir metas e ranking para o time.' },
+  { el: '[data-tour-el="metas-novo"]', title: 'Metas e incentivos', desc: 'Crie metas (empresa, setor, pessoa) e incentivos relâmpago premiados.' },
+]
 import { useAuth } from '../hooks/useAuth.jsx'
 import { toast } from '../lib/toast'
 import MetaModal from '../components/metas/MetaModal.jsx'
 import IncentivoModal from '../components/metas/IncentivoModal.jsx'
 import { calcularProgresso, pctMeta, corridaIncentivo, fmtValor, METRICA_LABEL } from '../lib/metas.js'
+import { IconMetas } from '../components/Icons.jsx'
+import KpiBoard from '../components/metas/KpiBoard.jsx'
 
 const TIPO_ALVO_LABEL = { empresa: 'Empresa', metrica: 'Empresa', setor: 'Setor', pessoa: 'Pessoa' }
 
@@ -42,24 +50,33 @@ export default function Metas() {
 
   async function load() {
     setLoading(true)
-    const [mQ, mpQ, iQ, ipQ, ivQ, parc, mov, deals, leads, profs, set] = await Promise.all([
+    const [mQ, mpQ, iQ, ipQ, ivQ, progQ, parc, mov, deals, leads, profs, set] = await Promise.all([
       supabase.from('metas').select('*').eq('ativo', true).order('ordem').order('created_at'),
       supabase.from('meta_premiacoes').select('*'),
       supabase.from('incentivos').select('*').order('created_at', { ascending: false }),
       supabase.from('incentivo_premios').select('*').order('posicao'),
       supabase.from('incentivo_vencedores').select('*'),
-      supabase.from('parcelas').select('valor, data_pagamento, status'),
-      supabase.from('movimentacoes').select('tipo, valor, data'),
-      supabase.from('deals').select('status, valor, lead_id, data_fechamento, created_at'),
-      supabase.from('leads').select('id, owner_id, created_at'),
+      supabase.from('incentivo_progresso').select('incentivo_id, profile_id, valor'),
+      // Estes selects alimentam lib/financeiro.js. Ele decide o que é receita e o
+      // que saiu do caixa lendo status/pago_por/forma_pagamento/reembolsado — e um
+      // campo AUSENTE chega como undefined, que passa nos testes de `== null`.
+      // Faltando `status`, TODA entrada virava recebida e TODA saída virava efetiva:
+      // o caixa aparecia como R$32.307 em vez de R$0. Não reduza esta lista.
+      supabase.from('parcelas').select('valor, data_pagamento, data_vencimento, status'),
+      supabase.from('movimentacoes')
+        .select('tipo, valor, data, status, pago_por, forma_pagamento, reembolsado, data_reembolso'),
+      supabase.from('deals').select('status, valor, lead_id, produto, data_fechamento, created_at'),
+      supabase.from('leads').select('id, owner_id, responsavel, temperatura, status, adquirido_em, created_at'),
       supabase.from('profiles').select('id, nome, avatar_url, role, ativo').eq('ativo', true),
       supabase.from('setores').select('id, nome'),
     ])
     setMetas(mQ.data ?? []); setPremiacoes(mpQ.data ?? [])
     setIncentivos(iQ.data ?? []); setPremios(ipQ.data ?? []); setVencedores(ivQ.data ?? [])
+    const progresso = {}
+    for (const r of (progQ.data ?? [])) progresso[`${r.incentivo_id}:${r.profile_id}`] = Number(r.valor || 0)
     setDados({
       parcelas: parc.data ?? [], movimentacoes: mov.data ?? [], deals: deals.data ?? [],
-      leads: leads.data ?? [], profiles: profs.data ?? [], setores: set.data ?? [],
+      leads: leads.data ?? [], profiles: profs.data ?? [], setores: set.data ?? [], progresso,
     })
     setLoading(false)
   }
@@ -82,6 +99,24 @@ export default function Metas() {
   }
   async function removerVencedor(id) { await supabase.from('incentivo_vencedores').delete().eq('id', id); load() }
 
+  // Lança/atualiza o valor manual de uma pessoa num incentivo de métrica 'manual'
+  async function salvarProgresso(incentivoId, profileId, valor) {
+    const v = Number(valor) || 0
+    setDados(d => ({ ...d, progresso: { ...d.progresso, [`${incentivoId}:${profileId}`]: v } }))
+    const { error } = await supabase.from('incentivo_progresso')
+      .upsert({ incentivo_id: incentivoId, profile_id: profileId, valor: v, updated_at: new Date().toISOString() },
+        { onConflict: 'incentivo_id,profile_id' })
+    if (error) toast.error('Falha ao salvar: ' + error.message)
+  }
+
+  // Atualiza rápido o valor atual de uma meta manual (sem abrir o modal)
+  async function atualizarMetaManual(metaId, valor) {
+    const v = Number(valor) || 0
+    setMetas(prev => prev.map(m => m.id === metaId ? { ...m, valor_atual_manual: v } : m))
+    const { error } = await supabase.from('metas').update({ valor_atual_manual: v }).eq('id', metaId)
+    if (error) toast.error('Falha ao salvar: ' + error.message)
+  }
+
   function alvoLabel(m) {
     if (m.tipo_alvo === 'pessoa') return profileById[m.alvo_id]?.nome ?? 'Pessoa'
     if (m.tipo_alvo === 'setor') return setorById[m.alvo_id]?.nome ?? 'Setor'
@@ -93,15 +128,19 @@ export default function Metas() {
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-display font-bold text-xl">🎯 Metas & KPIs</h2>
+          <h2 className="font-display font-bold text-xl flex items-center gap-2"><span className="text-blue"><IconMetas width={20} height={20} /></span> Metas & KPIs</h2>
           <p className="text-sm text-gray">Metas por empresa, setor e pessoa, premiações e incentivos relâmpago.</p>
+          <div className="mt-2"><PageTour pageName="Metas" steps={METAS_TOUR} /></div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <button className="btn-secondary" onClick={() => window.open('/metas-tv', '_blank')}>📺 Abrir Modo TV</button>
+          <button data-tour-el="metas-tv" className="btn-secondary flex items-center gap-1.5" onClick={() => window.open('/metas-tv', '_blank')}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" /><path d="M8 21h8M12 17v4" /></svg>
+            Abrir Modo TV
+          </button>
           {podeEditar && (
             <>
               <button className="btn-secondary" onClick={() => setIncModal({ open: true, incentivo: null })}>⚡ Novo incentivo</button>
-              <button className="btn-primary" onClick={() => setMetaModal({ open: true, meta: null })}>+ Nova meta</button>
+              <button data-tour-el="metas-novo" className="btn-primary" onClick={() => setMetaModal({ open: true, meta: null })}>+ Nova meta</button>
             </>
           )}
         </div>
@@ -111,63 +150,8 @@ export default function Metas() {
         <div className="card h-48 animate-pulse" />
       ) : (
         <>
-          {/* METAS */}
-          <section className="space-y-3">
-            <div className="label-uppercase">Metas ativas</div>
-            {metas.length === 0 ? (
-              <div className="card p-8 text-center text-gray text-sm">Nenhuma meta ainda.{podeEditar && ' Clique em "+ Nova meta".'}</div>
-            ) : (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                {metas.map(m => {
-                  const atual = calcularProgresso(m, dados)
-                  const pct = pctMeta(atual, m.valor_meta)
-                  const prem = premiacoes.filter(p => p.meta_id === m.id)
-                  return (
-                    <div key={m.id} className="card p-4 space-y-3" style={{ borderLeft: `4px solid ${m.cor}` }}>
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="text-lg">{m.icone}</span>
-                            <h3 className="font-display font-bold text-[15px] truncate">{m.titulo}</h3>
-                            {m.destaque && <span className="badge bg-yellow/20 text-yellow text-[10px]">TV</span>}
-                          </div>
-                          <div className="text-[11px] text-gray mt-0.5">{alvoLabel(m)} · {METRICA_LABEL[m.metrica] ?? m.metrica}</div>
-                        </div>
-                        {podeEditar && (
-                          <div className="flex gap-2 shrink-0">
-                            <button onClick={() => setMetaModal({ open: true, meta: m })} className="text-[12px] text-blue hover:underline">Editar</button>
-                            <button onClick={() => excluirMeta(m.id)} className="text-[12px] text-gray hover:text-red">✕</button>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Progresso */}
-                      <div>
-                        <div className="flex items-baseline justify-between mb-1">
-                          <span className="font-display font-bold text-lg" style={{ color: m.cor }}>{fmtValor(atual, m.unidade)}</span>
-                          <span className="text-[12px] text-gray">de {fmtValor(m.valor_meta, m.unidade)} · <strong style={{ color: m.cor }}>{pct}%</strong></span>
-                        </div>
-                        <div className="h-3 rounded-pill bg-surface-2 overflow-hidden">
-                          <div className="h-full rounded-pill transition-all duration-700" style={{ width: `${pct}%`, background: m.cor }} />
-                        </div>
-                      </div>
-
-                      {/* Premiações */}
-                      {prem.length > 0 && (
-                        <div className="flex flex-wrap gap-2 pt-1">
-                          {prem.map(p => (
-                            <span key={p.id} className="badge bg-surface-2 border border-border text-[11px]">
-                              🎁 {p.titulo}{p.valor ? ` · ${fmtValor(p.valor, 'R$')}` : ''}{p.beneficiario ? ` (${p.beneficiario})` : ''}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-          </section>
+          {/* QUADRO DE KPIs — editável, por categoria (substitui a antiga grade de cartões) */}
+          <KpiBoard dados={dados} podeEditar={podeEditar} />
 
           {/* INCENTIVOS */}
           <section className="space-y-3">
@@ -177,20 +161,22 @@ export default function Metas() {
             ) : (
               <div className="space-y-4">
                 {incentivos.map(inc => {
-                  const corrida = corridaIncentivo(inc, dados).slice(0, 6)
+                  const corridaFull = corridaIncentivo(inc, dados)
+                  // Manual: mostra todos (você lança o valor de cada um). Auto: top 6 (placar).
+                  const corrida = inc.metrica === 'manual' ? corridaFull : corridaFull.slice(0, 6)
                   const max = Math.max(inc.alvo_quantidade || 1, ...corrida.map(c => c.valor), 1)
                   const incPremios = premios.filter(p => p.incentivo_id === inc.id)
                   const incVenc = vencedores.filter(v => v.incentivo_id === inc.id)
                   const cd = countdown(inc.janela_fim)
                   const encerrado = inc.status === 'encerrado' || cd === 'Encerrado'
                   return (
-                    <div key={inc.id} className="card p-4 space-y-3" style={{ borderLeft: '4px solid #7C3CFF' }}>
+                    <div key={inc.id} className="card glass-roxo hover-lift p-4 space-y-3">
                       <div className="flex items-start justify-between gap-2 flex-wrap">
                         <div className="min-w-0">
-                          <h3 className="font-display font-bold text-[15px]">⚡ {inc.titulo}</h3>
+                          <h3 className="font-display font-bold text-[15px] flex items-center gap-1.5"><span className="text-yellow"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z" /></svg></span> {inc.titulo}</h3>
                           {inc.descricao && <p className="text-[12px] text-gray mt-0.5">{inc.descricao}</p>}
                           <div className="text-[11px] text-gray mt-1">
-                            Meta: {inc.alvo_quantidade} {METRICA_LABEL[inc.metrica] ?? inc.metrica} ·{' '}
+                            Meta: {inc.alvo_quantidade} {inc.metrica === 'manual' ? (inc.unidade || 'un.') : (METRICA_LABEL[inc.metrica] ?? inc.metrica)} ·{' '}
                             <span className={encerrado ? 'text-red font-semibold' : 'text-green font-semibold'}>{cd ?? 'sem prazo'}</span>
                           </div>
                         </div>
@@ -222,6 +208,15 @@ export default function Metas() {
                                   <span className="text-[10px] font-bold text-white">{c.valor}</span>
                                 </div>
                               </div>
+                              {inc.metrica === 'manual' && podeEditar && (
+                                <input
+                                  type="number"
+                                  defaultValue={c.valor}
+                                  onBlur={e => salvarProgresso(inc.id, c.profile.id, e.target.value)}
+                                  className="input w-16 py-1 text-[12px] text-center"
+                                  title={`Lançar ${inc.unidade || 'valor'} de ${c.profile.nome}`}
+                                />
+                              )}
                             </div>
                           )
                         })}

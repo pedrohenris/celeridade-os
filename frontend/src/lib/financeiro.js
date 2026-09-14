@@ -8,6 +8,7 @@
  *   DEPOIS de reembolsada, e na data do reembolso (não na data da despesa).
  */
 
+import { hojeISO } from './datas'
 function dia(v) { return v ? String(v).slice(0, 10) : null }
 function noPeriodo(d, ini, fim) {
   if (!d) return false
@@ -20,6 +21,38 @@ function noPeriodo(d, ini, fim) {
 /** Entrada (movimentação) considerada recebida? null/'pago' = legado recebido. */
 export function entradaRecebida(m) {
   return m.tipo === 'entrada' && (m.status == null || m.status === 'recebido' || m.status === 'pago')
+}
+
+/* ── CALOTE ──────────────────────────────────────────────────────────────
+   Dinheiro dado como perdido: o cliente não vai pagar. Diferente de
+   "pendente" (ainda esperamos) e de "não recebido" (atrasou, mas cobramos).
+   O ponto de existir esse status é sumir de "a receber" — projeção inflada
+   por dívida que ninguém vai honrar leva a decidir gasto com caixa que não
+   existe. Some do recebível, mas continua visível no total de calote.      */
+export const STATUS_CALOTE = 'calote'
+
+export function ehCalote(x) {
+  return x?.status === STATUS_CALOTE
+}
+
+/**
+ * Ainda esperamos esse dinheiro?
+ * Os cálculos de "a receber" eram filtros NEGATIVOS (tudo que não está pago),
+ * então qualquer status novo entrava como recebível por omissão — inclusive
+ * calote. Centralizar aqui evita que o próximo status repita o problema.
+ */
+export function aindaAReceber(p) {
+  if (!p || ehCalote(p)) return false
+  return !(p.status === 'pago' || p.data_pagamento)
+}
+
+/** Total dado como perdido, para o rombo não sumir da tela sem deixar rastro. */
+export function totalCalote(parcelas = [], movimentacoes = []) {
+  const p = parcelas.filter(ehCalote).reduce((s, x) => s + Number(x.valor || 0), 0)
+  const m = movimentacoes
+    .filter(x => x.tipo === 'entrada' && ehCalote(x))
+    .reduce((s, x) => s + Number(x.valor || 0), 0)
+  return p + m
 }
 
 /** Saída pessoal de sócio (gera reembolso). */
@@ -40,6 +73,7 @@ export function saidaEfetiva(m) {
     if (!m.reembolsado) return { conta: false }
     return { conta: true, data: m.data_reembolso || m.data }
   }
+  if (m.status === 'pendente' || m.status === 'nao_pago') return { conta: false } // conta a pagar: ainda não saiu do caixa
   return { conta: true, data: m.data }
 }
 
@@ -76,7 +110,7 @@ export function reembolsosPendentes(movimentacoes = []) {
 }
 
 /** Saídas futuras/programadas (data > hoje), ordenadas por data. */
-export function saidasProgramadas(movimentacoes = [], hoje = new Date().toISOString().slice(0, 10)) {
+export function saidasProgramadas(movimentacoes = [], hoje = hojeISO()) {
   return movimentacoes
     .filter(m => m.tipo === 'saida' && dia(m.data) > dia(hoje))
     .sort((a, b) => (a.data < b.data ? -1 : 1))

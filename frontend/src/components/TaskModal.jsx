@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { STATUS_TAREFA } from '../lib/statusTarefa.js'
 import Modal from './Modal.jsx'
 import { supabase } from '../lib/supabase'
 
@@ -125,10 +126,9 @@ export default function TaskModal({
           <div>
             <label className="label-uppercase block mb-2">Status</label>
             <select className="input" value={form.status} onChange={set('status')}>
-              <option value="backlog">Backlog</option>
-              <option value="fazendo">Fazendo</option>
-              <option value="revisao">Revisão</option>
-              <option value="concluido">Concluído</option>
+            {STATUS_TAREFA.map((s) => (
+              <option key={s.key} value={s.key}>{s.label}</option>
+            ))}
             </select>
           </div>
           <div>

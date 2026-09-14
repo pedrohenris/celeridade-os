@@ -14,6 +14,7 @@ import {
 } from 'chart.js'
 import { Line, Bar } from 'react-chartjs-2'
 import CanalIcon from './CanalIcon.jsx'
+import { CHART, gradienteBarra, opcoesBarra, BARRA } from '../lib/chartTheme.js'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, Title, Tooltip, Legend, Filler)
 
@@ -94,16 +95,12 @@ export default function PerformanceDashboard({ refreshKey }) {
   // Por canal — total de alcance
   const alcancePorCanal = CANAIS.map(canal => soma(postados.filter(c => c.canal === canal), 'kpi_alcance'))
 
+  const baseOpts = opcoesBarra()
   const chartOpts = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: { display: false },
-      tooltip: { backgroundColor: '#18181A', titleColor: '#e2e2e2', bodyColor: '#888', borderColor: '#2a2a2e', borderWidth: 1 },
-    },
+    ...baseOpts,
     scales: {
-      x: { ticks: { color: '#888', font: { size: 10 } }, grid: { color: '#2a2a2e' } },
-      y: { ticks: { color: '#888', font: { size: 10 } }, grid: { color: '#2a2a2e' }, beginAtZero: true },
+      ...baseOpts.scales,
+      y: { ...baseOpts.scales.y, beginAtZero: true },
     },
   }
 
@@ -112,11 +109,11 @@ export default function PerformanceDashboard({ refreshKey }) {
     datasets: [{
       label: 'Alcance',
       data: alcancePorMes,
-      borderColor: '#2222FF',
-      backgroundColor: '#2222FF15',
+      borderColor: CHART.azul,
+      backgroundColor: CHART.azul + '15',
       fill: true,
       tension: 0.4,
-      pointBackgroundColor: '#2222FF',
+      pointBackgroundColor: CHART.azul,
       pointRadius: 4,
     }]
   }
@@ -126,10 +123,8 @@ export default function PerformanceDashboard({ refreshKey }) {
     datasets: [{
       label: 'Alcance',
       data: alcancePorCanal,
-      backgroundColor: CANAIS.map(c => CANAL_COLOR[c] + '88'),
-      borderColor: CANAIS.map(c => CANAL_COLOR[c]),
-      borderWidth: 1,
-      borderRadius: 6,
+      backgroundColor: (ctx) => gradienteBarra(ctx, CANAL_COLOR[CANAIS[ctx.dataIndex]] || CHART.azul),
+      ...BARRA,
     }]
   }
 

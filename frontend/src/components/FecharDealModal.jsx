@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import Modal from './Modal.jsx'
+import { supabase } from '../lib/supabase'
 import { fecharDealEAutomatizar } from '../lib/dealAutomation'
 import { fmtBRL } from '../lib/formatters'
+import { hojeISO } from '../lib/datas'
 
-const PRODUTOS = ['GROWTH TECH', 'CELERIDADE OS', 'EDU']
+// Fallback caso a tabela `produtos` esteja vazia. Hoje só vendemos Growth Tech.
+const PRODUTOS = ['Growth Tech']
 
-const hoje = () => new Date().toISOString().slice(0, 10)
+const hoje = () => hojeISO()
 
 // Modal disparado ao arrastar lead para "Fechado"
 // Props: open, onClose, onSuccess, lead, deal (opcional)
@@ -14,7 +17,7 @@ export default function FecharDealModal({ open, onClose, onSuccess, lead, deal }
     cliente: '',
     titulo: '',
     valor: '',
-    produto: 'GROWTH TECH',
+    produto: 'Growth Tech',
     dataFechamento: hoje(),
     dataInicio: hoje(),
     numParcelas: 1,
@@ -24,11 +27,24 @@ export default function FecharDealModal({ open, onClose, onSuccess, lead, deal }
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
+  // Produtos do Portfólio (mesma tabela do CRM → espelhado). Cada produto traz
+  // seu template de etapas de onboarding e SLA.
+  const [produtosList, setProdutosList] = useState([])
+  useEffect(() => {
+    if (!open) return
+    supabase
+      .from('produtos')
+      .select('*')
+      .eq('ativo', true)
+      .order('created_at')
+      .then(({ data }) => setProdutosList(data ?? []))
+  }, [open])
+
   // Preenche defaults ao abrir
   useEffect(() => {
     if (!open || !lead) return
     const cliente = lead.empresa || lead.nome || ''
-    const produto = deal?.produto || 'GROWTH TECH'
+    const produto = deal?.produto || 'Growth Tech'
     setForm({
       cliente,
       titulo: `${produto} — ${cliente}`,
@@ -63,6 +79,7 @@ export default function FecharDealModal({ open, onClose, onSuccess, lead, deal }
     setLoading(true)
     setError('')
     try {
+      const prodSel = produtosList.find((p) => p.nome === form.produto)
       await fecharDealEAutomatizar({
         leadId: lead.id,
         dealId: deal?.id ?? null,
@@ -75,6 +92,7 @@ export default function FecharDealModal({ open, onClose, onSuccess, lead, deal }
         numParcelas: Math.max(1, Number(form.numParcelas) || 1),
         diaVencimento: Math.min(28, Math.max(1, Number(form.diaVencimento) || 10)),
         slaDias: Math.max(1, Number(form.slaDias) || 30),
+        etapasTemplate: prodSel?.onboarding_etapas,
       })
       onSuccess?.()
       onClose?.()
@@ -103,12 +121,29 @@ export default function FecharDealModal({ open, onClose, onSuccess, lead, deal }
           </div>
           <div>
             <label className="label-uppercase block mb-2">Produto*</label>
-            <select className="input" value={form.produto} onChange={set('produto')}>
-              {PRODUTOS.map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
+            <select
+              className="input"
+              value={form.produto}
+              onChange={(e) => {
+                const nome = e.target.value
+                const prod = produtosList.find((p) => p.nome === nome)
+                setForm((f) => ({
+                  ...f,
+                  produto: nome,
+                  titulo: `${nome} — ${f.cliente}`,
+                  slaDias: prod?.sla_onboarding_dias ?? f.slaDias,
+                }))
+              }}
+            >
+              {(() => {
+                const nomes = produtosList.length ? produtosList.map((p) => p.nome) : PRODUTOS
+                const opcoes = form.produto && !nomes.includes(form.produto) ? [form.produto, ...nomes] : nomes
+                return opcoes.map((p) => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))
+              })()}
             </select>
           </div>
         </div>

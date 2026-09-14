@@ -90,7 +90,7 @@ export default function AgendarFollowupModal({ open, onClose, onSaved, lead, pro
   if (!lead) return null
 
   return (
-    <Modal open={open} onClose={onClose} title="📞 Agendar follow-up" size="md">
+    <Modal open={open} onClose={onClose} title="Agendar follow-up" size="md">
       <form onSubmit={handleSubmit} className="space-y-4">
 
         {/* Banner do lead */}

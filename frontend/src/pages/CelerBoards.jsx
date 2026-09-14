@@ -9,7 +9,7 @@ import { supabase } from '../lib/supabase'
 import { fmtData } from '../lib/formatters'
 import { toast } from '../lib/toast'
 import Modal from '../components/Modal.jsx'
-import { IconPlus, IconSearch } from '../components/Icons.jsx'
+import { IconPlus, IconSearch, IconBoard } from '../components/Icons.jsx'
 import { useAuth } from '../hooks/useAuth.jsx'
 
 const TEMPLATES = [
@@ -94,7 +94,7 @@ export default function CelerBoards() {
       .insert({
         titulo: titulo || 'Quadro sem título',
         projeto_id: projetoId || null,
-        canvas_data: { objects, background: '#ffffff' },
+        canvas_data: { elements: [], appState: {}, files: {} },
         created_by: user?.id ?? null,
       })
       .select()
@@ -134,7 +134,7 @@ export default function CelerBoards() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h2 className="font-display font-bold text-xl">🎨 Celeridade Boards</h2>
+        <h2 className="font-display font-bold text-xl flex items-center gap-2"><span className="text-purple"><IconBoard width={20} height={20} /></span> Celeridade Boards</h2>
         <p className="text-sm text-gray mt-1">
           {isPrivileged
             ? 'Quadros visuais para brainstorm, planejamento e diagramas. Crie avulsos ou vincule a projetos.'
@@ -250,7 +250,7 @@ function FilterPill({ label, active, onClick }) {
 }
 
 function BoardCard({ board, projetoNome, onOpen, onDuplicate, onDelete }) {
-  const objCount = board.canvas_data?.objects?.length ?? 0
+  const objCount = board.canvas_data?.elements?.length ?? board.canvas_data?.objects?.length ?? 0
   const corHash = (board.id?.charCodeAt(0) ?? 0) % 6
   const bgs = ['#EFF6FF','#F5F3FF','#F0FDF4','#FFFBEB','#FEF2F2','#F0F9FF']
   const emojis = ['📋','💡','🧠','🗺️','🎨','✏️']

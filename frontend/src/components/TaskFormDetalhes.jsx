@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
+import { STATUS_TAREFA } from '../lib/statusTarefa.js'
 import { supabase } from '../lib/supabase'
+import { getProfiles } from '../lib/profilesCache'
 import { useAuth } from '../hooks/useAuth.jsx'
 import { gcalTaskUrl } from '../lib/gcalLink'
 
@@ -35,8 +37,9 @@ export default function TaskFormDetalhes({
   // Equipe para atribuição (só admin atribui — ITEM-04)
   useEffect(() => {
     if (!isAdmin) return
-    supabase.from('profiles').select('id, nome').eq('ativo', true).order('nome')
-      .then(({ data }) => setProfiles(data ?? []))
+    getProfiles()
+      .then((lista) => setProfiles(lista ?? []))
+      .catch(() => setProfiles([]))
   }, [isAdmin])
 
   useEffect(() => {
@@ -141,10 +144,9 @@ export default function TaskFormDetalhes({
         <div>
           <label className="label-uppercase block mb-2">Status</label>
           <select className="input" value={form.status} onChange={set('status')}>
-            <option value="backlog">Backlog</option>
-            <option value="fazendo">Fazendo</option>
-            <option value="revisao">Revisão</option>
-            <option value="concluido">Concluído</option>
+            {STATUS_TAREFA.map((s) => (
+              <option key={s.key} value={s.key}>{s.label}</option>
+            ))}
           </select>
         </div>
         <div>

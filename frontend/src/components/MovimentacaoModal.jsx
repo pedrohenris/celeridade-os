@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import Modal from './Modal.jsx'
 import { supabase } from '../lib/supabase'
+import { hojeISO } from '../lib/datas'
 
 const CATEGORIAS_ENTRADA = ['Receita', 'Pessoal', 'Impostos', 'Outros']
 
+// Alinhadas aos centros de custo (OPEX/CAPEX) do planejamento
 const CATEGORIAS_SAIDA = [
-  'Ferramentas', 'Marketing', 'Infraestrutura', 'Pessoal',
-  'Impostos', 'Outros', 'Pró-labore', 'Distribuição de Lucros',
+  'Pessoal', 'Pró-labore', 'Marketing', 'Plataformas/Assinaturas',
+  'Escritório/Utilidades', 'Contabilidade/Advocacia', 'Tecnologia',
+  'Infraestrutura', 'Impostos', 'Distribuição de Lucros', 'Outros',
 ]
 
 // Categorias que forçam AI Start + Caixa
@@ -18,7 +21,7 @@ const FORMAS_PAGAMENTO = [
   { v: 'caixa', l: 'Caixa' },
 ]
 
-const hoje = () => new Date().toISOString().slice(0, 10)
+const hoje = () => hojeISO()
 
 // CRUD de movimentação financeira (entrada ou saída)
 // Props: open, onClose, onSaved, movimentacao (opcional), tipoInicial ('entrada'|'saida'), socios[]
@@ -29,6 +32,7 @@ export default function MovimentacaoModal({
   movimentacao,
   tipoInicial = 'saida',
   socios = [],
+  categoriasSaida = [],
 }) {
   const isEdit = Boolean(movimentacao?.id)
 
@@ -65,6 +69,23 @@ export default function MovimentacaoModal({
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState('')
+  const [audit, setAudit] = useState([])
+
+  // Trilha de auditoria (alterações de valor/status desta movimentação)
+  useEffect(() => {
+    if (!open || !isEdit) {
+      setAudit([])
+      return
+    }
+    supabase
+      .from('financeiro_auditoria')
+      .select('campo, valor_anterior, valor_novo, created_at')
+      .eq('movimentacao_id', movimentacao.id)
+      .order('created_at', { ascending: false })
+      .limit(20)
+      .then(({ data }) => setAudit(data ?? []))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, movimentacao?.id])
 
   useEffect(() => {
     if (!open) return
@@ -78,7 +99,7 @@ export default function MovimentacaoModal({
         forma_pagamento: movimentacao.forma_pagamento ?? 'dinheiro_proprio',
         // AI Start = pago_por null + forma 'caixa'; reconstituímos o sentinel ao editar
         pago_por: movimentacao.pago_por ?? (movimentacao.forma_pagamento === 'caixa' ? 'aistart' : ''),
-        status: movimentacao.status ?? 'recebido',
+        status: movimentacao.status ?? (movimentacao.tipo === 'saida' ? 'pago' : 'recebido'),
       })
     } else {
       setForm({
@@ -89,7 +110,7 @@ export default function MovimentacaoModal({
         categoria: '',
         forma_pagamento: 'dinheiro_proprio',
         pago_por: socios[0]?.id ?? '',
-        status: 'recebido',
+        status: tipoInicial === 'saida' ? 'pago' : 'recebido',
       })
     }
     setError('')
@@ -115,7 +136,10 @@ export default function MovimentacaoModal({
   // Campos bloqueados quando categoria é Pró-labore/Distribuição ou pago por AI Start
   const pagoAiStart = form.pago_por === 'aistart'
   const catBloqueada = CATS_AISTART.includes(form.categoria)
-  const categorias = isSaida ? CATEGORIAS_SAIDA : CATEGORIAS_ENTRADA
+  // Saída: categorias vêm da aba Orçamento (centros de custo) + especiais, p/ linkar Orçado×Realizado
+  const categorias = isSaida
+    ? [...new Set([...(categoriasSaida.length ? categoriasSaida : CATEGORIAS_SAIDA), 'Pró-labore', 'Impostos', 'Distribuição de Lucros', 'Outros'])]
+    : CATEGORIAS_ENTRADA
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -141,8 +165,8 @@ export default function MovimentacaoModal({
         // 'aistart' é sentinel de UI — no banco vira null (pago_por é UUID de sócio).
         // AI Start fica identificado por forma_pagamento = 'caixa' + pago_por null.
         pago_por: isSaida && form.pago_por && form.pago_por !== 'aistart' ? form.pago_por : null,
-        // status só se aplica a entradas (recebido/pendente/não recebido)
-        status: isSaida ? null : (form.status || 'recebido'),
+        // entrada: recebido/pendente/nao_recebido · saída: pago/pendente (a pagar)
+        status: isSaida ? (form.status || 'pago') : (form.status || 'recebido'),
       }
 
       const q = isEdit
@@ -266,6 +290,7 @@ export default function MovimentacaoModal({
               <option value="recebido">Recebido</option>
               <option value="pendente">Pendente</option>
               <option value="nao_recebido">Não recebido</option>
+              <option value="calote">Calote (não entra em "a receber")</option>
             </select>
             <p className="text-[11px] text-gray mt-1">Só entradas <strong>recebidas</strong> contam na receita e no caixa.</p>
           </div>
@@ -274,6 +299,15 @@ export default function MovimentacaoModal({
         {/* Bloco de saída */}
         {isSaida && (
           <div className="border-t border-border pt-4 space-y-4">
+            <div>
+              <label className="label-uppercase block mb-2">Status do pagamento</label>
+              <select className="input" value={form.status} onChange={set('status')}>
+                <option value="pago">Pago</option>
+                <option value="pendente">Pendente</option>
+                <option value="nao_pago">Não pago</option>
+              </select>
+              <p className="text-[11px] text-gray mt-1">Saídas <strong>pendentes</strong> ou <strong>não pagas</strong> entram em "Contas a pagar" e não reduzem o caixa até serem pagas.</p>
+            </div>
             <div className="label-uppercase">Quem pagou</div>
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -302,7 +336,7 @@ export default function MovimentacaoModal({
                   style={catBloqueada ? { opacity: 0.6, cursor: 'not-allowed' } : {}}
                 >
                   <option value="">— selecione —</option>
-                  <option value="aistart">AI Start</option>
+                  <option value="aistart">Empresa (Caixa)</option>
                   {socios.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.nome}
@@ -314,7 +348,7 @@ export default function MovimentacaoModal({
 
             {pagoAiStart && (
               <div className="text-[12px] p-3 rounded-input bg-blue/10 border border-blue/30 text-blue-light">
-                ℹ Esta saída será registrada como despesa da AI Start (Caixa). Não gera reembolso.
+                ℹ Esta saída será registrada como despesa da empresa (Caixa). Não gera reembolso.
               </div>
             )}
 
@@ -331,6 +365,19 @@ export default function MovimentacaoModal({
         {error && (
           <div className="text-sm text-red border border-red/40 bg-red/10 rounded-input px-3 py-2">
             {error}
+          </div>
+        )}
+
+        {audit.length > 0 && (
+          <div className="border-t border-border pt-3">
+            <div className="label-uppercase mb-2">Histórico de alterações</div>
+            <div className="space-y-1 max-h-32 overflow-y-auto">
+              {audit.map((a, i) => (
+                <div key={i} className="text-[11px] text-gray">
+                  {new Date(a.created_at).toLocaleString('pt-BR')} · <strong className="text-text-primary">{a.campo}</strong>: {a.valor_anterior ?? '—'} → {a.valor_novo ?? '—'}
+                </div>
+              ))}
+            </div>
           </div>
         )}
 

@@ -61,7 +61,7 @@ export default function ContextMenu({ x, y, onAction, onClose, state }) {
   return (
     <div
       ref={ref}
-      className="fixed z-[9999] bg-white border border-gray-200 rounded-lg shadow-2xl py-1.5 select-none"
+      className="fixed z-[9999] glass-strong rounded-lg py-1.5 select-none"
       style={{ left: adjX, top: adjY, width: menuW, maxHeight: '80vh', overflowY: 'auto' }}
       onContextMenu={e => e.preventDefault()}
     >

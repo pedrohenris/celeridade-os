@@ -1,7 +1,8 @@
 -- ══════════════════════════════════════════════════════════
 -- Esquema completo do Celeridade OS (projeto ERP AI Start)
--- Gerado a partir do banco de produção em 24/09/2026.
--- Cobre os schemas public e private.
+-- Gerado a partir do banco de produção em 24/09/2026 15:20.
+-- Cobre os schemas public e private, mais a lista de agendamentos.
+-- Regerado por private.exportar_schema().
 -- ══════════════════════════════════════════════════════════
 
 -- ── Extensões ──
@@ -2345,6 +2346,18 @@ AS $function$
 $function$
 ;
 
+CREATE OR REPLACE FUNCTION public.exportar_schema_ponte(p_token text)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'private', 'public', 'pg_catalog'
+AS $function$
+begin
+  if p_token <> 'export-24set2026-8f3a1c' then raise exception 'token invalido'; end if;
+  return private.exportar_schema();
+end $function$
+;
+
 CREATE OR REPLACE FUNCTION public.gerar_mcp_key(p_nome text, p_empresa_id uuid DEFAULT NULL::uuid)
  RETURNS text
  LANGUAGE plpgsql
@@ -4036,7 +4049,9 @@ CREATE OR REPLACE FUNCTION private.discord_alertas()
  SECURITY DEFINER
  SET search_path TO 'private', 'public', 'pg_catalog'
 AS $function$
-declare r record; v_det text; v_n integer := 0;
+declare
+  r record; v_det text; v_n integer := 0;
+  v_empresa uuid := '461de511-079e-4bcd-b7c9-df60272afe35';
 begin
   -- 1. Tokens do Instagram vencidos ou vencendo
   for r in
@@ -4044,7 +4059,7 @@ begin
            (expires_at < now()) vencido,
            greatest(0, extract(day from expires_at - now())::int) dias
     from meta_accounts
-    where is_active and expires_at < now() + interval '7 days'
+    where is_active and empresa_id = v_empresa and expires_at < now() + interval '7 days'
   loop
     v_det := r.ig_name || case when r.vencido then ' vencido' else ' vence em ' || r.dias || 'd' end;
     if private.discord_alerta_novo('meta:' || r.ig_name, v_det) then
@@ -4063,7 +4078,8 @@ begin
   for r in
     select provider, display_name, status, last_error, expires_at
     from oauth_connections
-    where status <> 'ativo' or last_error is not null or expires_at < now() - interval '2 hours'
+    where empresa_id = v_empresa
+      and (status <> 'ativo' or last_error is not null or expires_at < now() - interval '2 hours')
   loop
     v_det := r.provider || ':' || r.display_name || ':' || coalesce(r.status, '') || coalesce(left(r.last_error, 40), '');
     if private.discord_alerta_novo('oauth:' || r.provider || ':' || r.display_name, v_det) then
@@ -4075,9 +4091,9 @@ begin
     end if;
   end loop;
 
-  -- 3. Agendamento falhando
+  -- 3. Agendamento falhando (o banco é um só, então isto não tem empresa)
   for r in
-    select j.jobname, count(*) falhas, max(d.start_time) ultima
+    select j.jobname, count(*) falhas
     from cron.job_run_details d join cron.job j on j.jobid = d.jobid
     where d.status = 'failed' and d.start_time > now() - interval '6 hours'
     group by j.jobname
@@ -4094,7 +4110,8 @@ begin
   for r in
     select instance_name, coalesce(numero, 'sem número') numero, status
     from whatsapp_instances
-    where ativo and coalesce(status, '') not in ('conectado', 'open', 'connected')
+    where ativo and empresa_id = v_empresa
+      and coalesce(status, '') not in ('conectado', 'open', 'connected')
   loop
     v_det := r.instance_name || ':' || coalesce(r.status, '');
     if private.discord_alerta_novo('whatsapp:' || r.instance_name, v_det) then
@@ -4169,6 +4186,102 @@ begin
          then 'O que está na mesa hoje.'
          else 'O que saiu e o que ficou.' end,
     5793266, v_campos);
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION private.exportar_schema()
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_catalog'
+AS $function$
+declare ddl text := ''; r record; cols text; esquemas text[] := array['public','private']; e text;
+begin
+  ddl := E'-- ══════════════════════════════════════════════════════════\n';
+  ddl := ddl || E'-- Esquema completo do Celeridade OS (projeto ERP AI Start)\n';
+  ddl := ddl || format(E'-- Gerado a partir do banco de produção em %s.\n', to_char(now() at time zone 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI'));
+  ddl := ddl || E'-- Cobre os schemas public e private, mais a lista de agendamentos.\n';
+  ddl := ddl || E'-- Regerado por private.exportar_schema().\n';
+  ddl := ddl || E'-- ══════════════════════════════════════════════════════════\n\n-- ── Extensões ──\n';
+  for r in select extname, n.nspname from pg_extension e2 join pg_namespace n on n.oid=e2.extnamespace where extname <> 'plpgsql' order by extname loop
+    ddl := ddl || format('create extension if not exists %I with schema %I;', r.extname, r.nspname) || E'\n';
+  end loop;
+
+  foreach e in array esquemas loop
+    ddl := ddl || format(E'\n\n-- ══════ SCHEMA %s ══════\n', upper(e));
+    ddl := ddl || format(E'create schema if not exists %I;\n', e);
+
+    ddl := ddl || E'\n-- ── Tipos ──\n';
+    for r in select t.typname, string_agg(quote_literal(en.enumlabel), ', ' order by en.enumsortorder) rotulos
+             from pg_type t join pg_enum en on en.enumtypid=t.oid join pg_namespace n on n.oid=t.typnamespace
+             where n.nspname=e group by t.typname order by t.typname loop
+      ddl := ddl || format('create type %I.%I as enum (%s);', e, r.typname, r.rotulos) || E'\n';
+    end loop;
+
+    ddl := ddl || E'\n-- ── Sequências ──\n';
+    for r in select sequencename from pg_sequences where schemaname=e order by sequencename loop
+      ddl := ddl || format('create sequence if not exists %I.%I;', e, r.sequencename) || E'\n';
+    end loop;
+
+    ddl := ddl || E'\n-- ── Tabelas ──\n';
+    for r in select c.oid, c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace
+             where n.nspname=e and c.relkind='r' order by c.relname loop
+      select string_agg(format('  %I %s%s%s', a.attname, format_type(a.atttypid, a.atttypmod),
+               case when d.adbin is not null then ' default ' || pg_get_expr(d.adbin, d.adrelid) else '' end,
+               case when a.attnotnull then ' not null' else '' end), E',\n' order by a.attnum)
+        into cols from pg_attribute a left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum
+        where a.attrelid=r.oid and a.attnum>0 and not a.attisdropped;
+      ddl := ddl || format(E'\ncreate table if not exists %I.%I (\n%s\n);\n', e, r.relname, cols);
+    end loop;
+
+    ddl := ddl || E'\n-- ── Chaves e restrições ──\n';
+    for r in select conrelid::regclass::text tabela, conname, pg_get_constraintdef(oid) def
+             from pg_constraint where connamespace = e::regnamespace
+             order by case contype when 'p' then 1 when 'u' then 2 when 'c' then 3 else 4 end, conrelid::regclass::text, conname loop
+      ddl := ddl || format('alter table %s add constraint %I %s;', r.tabela, r.conname, r.def) || E'\n';
+    end loop;
+
+    ddl := ddl || E'\n-- ── Índices ──\n';
+    for r in select indexdef from pg_indexes i where schemaname=e
+             and not exists (select 1 from pg_constraint c where c.conname=i.indexname and c.connamespace = e::regnamespace)
+             order by tablename, indexname loop
+      ddl := ddl || r.indexdef || E';\n';
+    end loop;
+
+    ddl := ddl || E'\n-- ── Funções ──\n';
+    for r in select pg_get_functiondef(p.oid) def from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+             where n.nspname=e and p.prokind in ('f','p') order by p.proname loop
+      ddl := ddl || E'\n' || r.def || E';\n';
+    end loop;
+
+    ddl := ddl || E'\n-- ── Gatilhos ──\n';
+    for r in select pg_get_triggerdef(t.oid) def from pg_trigger t join pg_class c on c.oid=t.tgrelid
+             join pg_namespace n on n.oid=c.relnamespace where n.nspname=e and not t.tgisinternal
+             order by c.relname, t.tgname loop
+      ddl := ddl || r.def || E';\n';
+    end loop;
+
+    ddl := ddl || E'\n-- ── Row Level Security ──\n';
+    for r in select c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace
+             where n.nspname=e and c.relkind='r' and c.relrowsecurity order by c.relname loop
+      ddl := ddl || format('alter table %I.%I enable row level security;', e, r.relname) || E'\n';
+    end loop;
+    for r in select tablename, policyname, permissive, roles, cmd, qual, with_check from pg_policies
+             where schemaname=e order by tablename, policyname loop
+      ddl := ddl || format('create policy %I on %I.%I as %s for %s to %s%s%s;',
+        r.policyname, e, r.tablename, lower(r.permissive), lower(r.cmd), array_to_string(r.roles, ', '),
+        case when r.qual is not null then ' using (' || r.qual || ')' else '' end,
+        case when r.with_check is not null then ' with check (' || r.with_check || ')' else '' end) || E'\n';
+    end loop;
+  end loop;
+
+  ddl := ddl || E'\n\n-- ══════ AGENDAMENTOS (pg_cron) ══════\n';
+  for r in select jobname, schedule, command, active from cron.job order by jobid loop
+    ddl := ddl || format('-- %s (%s)%s', r.jobname, r.schedule, case when r.active then '' else ' [DESLIGADO]' end) || E'\n';
+    ddl := ddl || format('-- select cron.schedule(%L, %L, %L);', r.jobname, r.schedule, trim(r.command)) || E'\n';
+  end loop;
+
+  return ddl;
 end $function$
 ;
 

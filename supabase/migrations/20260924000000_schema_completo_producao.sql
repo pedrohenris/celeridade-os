@@ -1,6 +1,7 @@
 -- ══════════════════════════════════════════════════════════
 -- Esquema completo do Celeridade OS (projeto ERP AI Start)
 -- Gerado a partir do banco de produção em 24/09/2026.
+-- Cobre os schemas public e private.
 -- ══════════════════════════════════════════════════════════
 
 -- ── Extensões ──
@@ -12,6 +13,10 @@ create extension if not exists pg_stat_statements with schema extensions;
 create extension if not exists pgcrypto with schema extensions;
 create extension if not exists supabase_vault with schema vault;
 create extension if not exists "uuid-ossp" with schema extensions;
+
+
+-- ══════ SCHEMA PUBLIC ══════
+create schema if not exists public;
 
 -- ── Tipos ──
 
@@ -2275,6 +2280,26 @@ CREATE OR REPLACE FUNCTION public.current_empresa_id()
 AS $function$ select coalesce(empresa_ativa_id, empresa_id) from public.profiles where id = auth.uid() $function$
 ;
 
+CREATE OR REPLACE FUNCTION public.discord_deal_mudou()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'private', 'public', 'pg_catalog'
+AS $function$
+declare v_lead text;
+begin
+  if new.status is distinct from old.status and new.status in ('ganho', 'perdido') then
+    select coalesce(l.empresa, l.nome, 'sem nome') into v_lead from leads l where l.id = new.lead_id;
+    perform private.discord_enviar('pipeline',
+      case when new.status = 'ganho' then '🏆 Deal ganho' else '❌ Deal perdido' end,
+      '**' || coalesce(v_lead, 'cliente') || '** · ' || coalesce(new.titulo, 'sem título') ||
+      case when new.valor is not null then E'\nValor: R$ ' || to_char(new.valor, 'FM999G999G990D00') else '' end,
+      case when new.status = 'ganho' then 3066993 else 10038562 end);
+  end if;
+  return new;
+end $function$
+;
+
 CREATE OR REPLACE FUNCTION public.e_da_ai_start()
  RETURNS boolean
  LANGUAGE sql
@@ -3458,6 +3483,7 @@ CREATE TRIGGER colaborador_historico_upd AFTER UPDATE ON public.colaboradores FO
 CREATE TRIGGER conc_updated_at BEFORE UPDATE ON public.concorrentes FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 CREATE TRIGGER trg_conteudo_aprovacao AFTER INSERT OR UPDATE OF status ON public.conteudos FOR EACH ROW EXECUTE FUNCTION notify_conteudo_aprovacao();
 CREATE TRIGGER update_cotacoes_updated_at BEFORE UPDATE ON public.cotacoes FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+CREATE TRIGGER trg_discord_deal AFTER UPDATE ON public.deals FOR EACH ROW EXECUTE FUNCTION discord_deal_mudou();
 CREATE TRIGGER trg_saas_conta_seed AFTER INSERT ON public.empresas FOR EACH ROW EXECUTE FUNCTION saas_conta_seed();
 CREATE TRIGGER notificar_followup_trigger AFTER INSERT ON public.followups FOR EACH ROW EXECUTE FUNCTION notificar_followup_whatsapp();
 CREATE TRIGGER sync_lead_to_pessoa_trigger AFTER INSERT OR UPDATE OF nome, email, telefone, empresa, status ON public.leads FOR EACH ROW EXECUTE FUNCTION sync_lead_to_pessoa();
@@ -3592,7 +3618,6 @@ alter table public.vagas enable row level security;
 alter table public.webhook_api_keys enable row level security;
 alter table public.whatsapp_instances enable row level security;
 alter table public.whatsapp_messages enable row level security;
-
 create policy tenant_isolation on public.academy_executive_leads as restrictive for all to public using ((empresa_id = current_empresa_id())) with check ((empresa_id = current_empresa_id()));
 create policy app_erros_insert_proprio on public.app_erros as permissive for insert to authenticated with check (((user_id IS NULL) OR (user_id = auth.uid())));
 create policy app_erros_select_super on public.app_erros as permissive for select to authenticated using (is_super_admin());
@@ -3931,3 +3956,287 @@ create policy tenant_isolation on public.whatsapp_instances as restrictive for a
 create policy wi_tenant on public.whatsapp_instances as permissive for all to authenticated using (((empresa_id = current_empresa_id()) OR is_super_admin())) with check (((empresa_id = current_empresa_id()) OR is_super_admin()));
 create policy tenant_isolation on public.whatsapp_messages as restrictive for all to public using ((empresa_id = current_empresa_id())) with check ((empresa_id = current_empresa_id()));
 create policy wam_tenant on public.whatsapp_messages as permissive for all to authenticated using (((empresa_id = current_empresa_id()) OR is_super_admin())) with check (((empresa_id = current_empresa_id()) OR is_super_admin()));
+
+
+-- ══════ SCHEMA PRIVATE ══════
+create schema if not exists private;
+
+-- ── Tipos ──
+
+-- ── Sequências ──
+
+-- ── Tabelas ──
+
+create table if not exists private.discord_alertas_estado (
+  chave text not null,
+  detalhe text,
+  enviado_em timestamp with time zone default now() not null
+);
+
+create table if not exists private.discord_canais (
+  chave text not null,
+  nome text not null,
+  webhook_url text not null,
+  ativo boolean default true not null,
+  criado_em timestamp with time zone default now() not null
+);
+
+create table if not exists private.oauth_tokens (
+  connection_id uuid not null,
+  access_token_enc text,
+  refresh_token_enc text,
+  updated_at timestamp with time zone default now() not null
+);
+
+create table if not exists private.secrets (
+  name text not null,
+  value text not null,
+  updated_at timestamp with time zone default now()
+);
+
+-- ── Chaves e restrições ──
+alter table private.discord_alertas_estado add constraint discord_alertas_estado_pkey PRIMARY KEY (chave);
+alter table private.discord_canais add constraint discord_canais_pkey PRIMARY KEY (chave);
+alter table private.oauth_tokens add constraint oauth_tokens_pkey PRIMARY KEY (connection_id);
+alter table private.secrets add constraint secrets_pkey PRIMARY KEY (name);
+alter table private.oauth_tokens add constraint oauth_tokens_connection_id_fkey FOREIGN KEY (connection_id) REFERENCES oauth_connections(id) ON DELETE CASCADE;
+
+-- ── Índices ──
+
+-- ── Funções ──
+
+CREATE OR REPLACE FUNCTION private.discord_alerta_novo(p_chave text, p_detalhe text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'private', 'pg_catalog'
+AS $function$
+declare v_anterior record;
+begin
+  if not exists (select 1 from private.discord_canais where chave = 'alertas' and ativo) then
+    return false;
+  end if;
+
+  select * into v_anterior from private.discord_alertas_estado where chave = p_chave;
+  if found and v_anterior.detalhe is not distinct from p_detalhe
+     and v_anterior.enviado_em > now() - interval '24 hours' then
+    return false;
+  end if;
+
+  insert into private.discord_alertas_estado (chave, detalhe, enviado_em)
+  values (p_chave, p_detalhe, now())
+  on conflict (chave) do update set detalhe = excluded.detalhe, enviado_em = now();
+  return true;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION private.discord_alertas()
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'private', 'public', 'pg_catalog'
+AS $function$
+declare r record; v_det text; v_n integer := 0;
+begin
+  -- 1. Tokens do Instagram vencidos ou vencendo
+  for r in
+    select ig_name, expires_at,
+           (expires_at < now()) vencido,
+           greatest(0, extract(day from expires_at - now())::int) dias
+    from meta_accounts
+    where is_active and expires_at < now() + interval '7 days'
+  loop
+    v_det := r.ig_name || case when r.vencido then ' vencido' else ' vence em ' || r.dias || 'd' end;
+    if private.discord_alerta_novo('meta:' || r.ig_name, v_det) then
+      perform private.discord_enviar('alertas',
+        case when r.vencido then '🔴 Token do Instagram vencido' else '🟡 Token do Instagram vencendo' end,
+        'A conta **' || r.ig_name || '** ' ||
+        case when r.vencido then 'está com o token vencido desde ' || to_char(r.expires_at at time zone 'America/Sao_Paulo', 'DD/MM')
+             else 'vence em ' || r.dias || ' dias' end ||
+        '. Sem reconectar em Integrações, nada publica e nenhuma métrica entra.',
+        case when r.vencido then 15158332 else 16766720 end);
+      v_n := v_n + 1;
+    end if;
+  end loop;
+
+  -- 2. Conexões Google com erro ou token parado
+  for r in
+    select provider, display_name, status, last_error, expires_at
+    from oauth_connections
+    where status <> 'ativo' or last_error is not null or expires_at < now() - interval '2 hours'
+  loop
+    v_det := r.provider || ':' || r.display_name || ':' || coalesce(r.status, '') || coalesce(left(r.last_error, 40), '');
+    if private.discord_alerta_novo('oauth:' || r.provider || ':' || r.display_name, v_det) then
+      perform private.discord_enviar('alertas', '🔴 Conexão ' || r.provider || ' com problema',
+        'A conta **' || r.display_name || '** está como *' || coalesce(r.status, 'sem status') || '*' ||
+        case when r.last_error is not null then E'\nÚltimo erro: ' || left(r.last_error, 300) else '' end,
+        15158332);
+      v_n := v_n + 1;
+    end if;
+  end loop;
+
+  -- 3. Agendamento falhando
+  for r in
+    select j.jobname, count(*) falhas, max(d.start_time) ultima
+    from cron.job_run_details d join cron.job j on j.jobid = d.jobid
+    where d.status = 'failed' and d.start_time > now() - interval '6 hours'
+    group by j.jobname
+  loop
+    v_det := r.jobname || ':' || r.falhas;
+    if private.discord_alerta_novo('cron:' || r.jobname, v_det) then
+      perform private.discord_enviar('alertas', '🔴 Agendamento falhando',
+        '**' || r.jobname || '** falhou ' || r.falhas || ' vez(es) nas últimas 6 horas.', 15158332);
+      v_n := v_n + 1;
+    end if;
+  end loop;
+
+  -- 4. WhatsApp fora do ar
+  for r in
+    select instance_name, coalesce(numero, 'sem número') numero, status
+    from whatsapp_instances
+    where ativo and coalesce(status, '') not in ('conectado', 'open', 'connected')
+  loop
+    v_det := r.instance_name || ':' || coalesce(r.status, '');
+    if private.discord_alerta_novo('whatsapp:' || r.instance_name, v_det) then
+      perform private.discord_enviar('alertas', '🟡 WhatsApp desconectado',
+        'A instância **' || r.numero || '** está em *' || coalesce(r.status, 'sem status') ||
+        '*. Enquanto isso, nenhuma mensagem de cliente entra no CRM.', 16766720);
+      v_n := v_n + 1;
+    end if;
+  end loop;
+
+  return v_n;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION private.discord_enviar(p_canal text, p_titulo text, p_texto text, p_cor integer DEFAULT 3447003, p_campos jsonb DEFAULT '[]'::jsonb)
+ RETURNS bigint
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'private', 'public', 'pg_catalog'
+AS $function$
+declare v_url text; v_id bigint;
+begin
+  select webhook_url into v_url from private.discord_canais where chave = p_canal and ativo;
+  if v_url is null then return null; end if;   -- canal não configurado ainda: não faz nada
+
+  select net.http_post(
+    url     := v_url,
+    headers := '{"Content-Type": "application/json"}'::jsonb,
+    body    := jsonb_build_object('embeds', jsonb_build_array(jsonb_build_object(
+                 'title', left(p_titulo, 250),
+                 'description', left(p_texto, 3800),
+                 'color', p_cor,
+                 'fields', p_campos,
+                 'timestamp', to_char(now() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+                 'footer', jsonb_build_object('text', 'Celeridade OS')
+               )))
+  ) into v_id;
+  return v_id;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION private.discord_resumo_dia(p_momento text DEFAULT 'manha'::text)
+ RETURNS bigint
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'private', 'public', 'pg_catalog'
+AS $function$
+declare
+  v_empresa uuid := '461de511-079e-4bcd-b7c9-df60272afe35';
+  v_hoje int; v_atraso int; v_feitas int; v_deals int; v_valor numeric; v_campos jsonb;
+begin
+  select count(*) into v_hoje from tasks
+   where empresa_id = v_empresa and status <> 'concluido' and data_vencimento = current_date;
+  select count(*) into v_atraso from tasks
+   where empresa_id = v_empresa and status <> 'concluido' and data_vencimento < current_date;
+  select count(*) into v_feitas from tasks
+   where empresa_id = v_empresa and status = 'concluido' and data_conclusao::date = current_date;
+  select count(*), coalesce(sum(valor), 0) into v_deals, v_valor from deals d
+   join leads l on l.id = d.lead_id
+   where d.empresa_id = v_empresa and d.status = 'aberto' and l.status in ('negociacao', 'proposta');
+
+  v_campos := jsonb_build_array(
+    jsonb_build_object('name', 'Para hoje',   'value', v_hoje::text,   'inline', true),
+    jsonb_build_object('name', 'Atrasadas',   'value', v_atraso::text, 'inline', true),
+    jsonb_build_object('name', 'Concluídas',  'value', v_feitas::text, 'inline', true),
+    jsonb_build_object('name', 'Em negociação', 'value', v_deals || ' deals · R$ ' ||
+       to_char(v_valor, 'FM999G999G990D00'), 'inline', false));
+
+  return private.discord_enviar('hoje',
+    case when p_momento = 'manha' then '☀️ Bom dia. O dia em números' else '🌙 Fechamento do dia' end,
+    case when p_momento = 'manha'
+         then 'O que está na mesa hoje.'
+         else 'O que saiu e o que ficou.' end,
+    5793266, v_campos);
+end $function$
+;
+
+-- ── Gatilhos ──
+
+-- ── Row Level Security ──
+
+
+-- ══════ AGENDAMENTOS (pg_cron) ══════
+-- discord-news-bot-daily (0 23 * * *) [DESLIGADO]
+-- select cron.schedule('discord-news-bot-daily', '0 23 * * *', '
+  select net.http_post(
+    url := ''https://ibtxxduwighraaqahagn.supabase.co/functions/v1/discord-news-bot'',
+    body := ''{}''::jsonb
+  ) as request_id;
+');
+-- publicar-agendados-job (*/15 * * * *)
+-- select cron.schedule('publicar-agendados-job', '*/15 * * * *', '
+  SELECT net.http_post(
+    url     := ''https://ibtxxduwighraaqahagn.supabase.co/functions/v1/publicar-agendados'',
+    headers := jsonb_build_object(
+      ''Content-Type'', ''application/json'',
+      ''X-Cron-Secret'', (SELECT value FROM private.secrets WHERE name = ''cron_publicar_secret'')
+    ),
+    body    := ''{}''::jsonb
+  );
+');
+-- oauth-token-refresh (*/30 * * * *)
+-- select cron.schedule('oauth-token-refresh', '*/30 * * * *', '
+  SELECT net.http_post(
+    url := ''https://ibtxxduwighraaqahagn.supabase.co/functions/v1/token-refresh-cron'',
+    headers := jsonb_build_object(
+      ''Content-Type'', ''application/json'',
+      ''X-Cron-Secret'', (SELECT value FROM private.secrets WHERE name = ''cron_oauth_refresh_secret'')
+    ),
+    body := ''{}''::jsonb
+  );
+');
+-- instagram-insights-job (0 */2 * * *)
+-- select cron.schedule('instagram-insights-job', '0 */2 * * *', '
+  SELECT net.http_post(
+    url     := ''https://ibtxxduwighraaqahagn.supabase.co/functions/v1/instagram-insights-cron'',
+    headers := jsonb_build_object(
+      ''Content-Type'', ''application/json'',
+      ''X-Cron-Secret'', (SELECT value FROM private.secrets WHERE name = ''cron_insights_secret'')
+    ),
+    body    := ''{}''::jsonb
+  );
+');
+-- followup-lembrete-job (0 11 * * *)
+-- select cron.schedule('followup-lembrete-job', '0 11 * * *', '
+  select net.http_post(
+    url     := ''https://ibtxxduwighraaqahagn.supabase.co/functions/v1/notificar-followup'',
+    headers := jsonb_build_object(''Content-Type'', ''application/json'', ''X-Cron-Secret'', (select value from private.secrets where name = ''cron_tarefa_secret'')),
+    body    := ''{"modo":"lembrete"}''::jsonb
+  );
+');
+-- followup-task-lembrete-job (0 11 * * *)
+-- select cron.schedule('followup-task-lembrete-job', '0 11 * * *', '
+  select net.http_post(
+    url     := ''https://ibtxxduwighraaqahagn.supabase.co/functions/v1/notificar-tarefa'',
+    headers := jsonb_build_object(''Content-Type'', ''application/json'', ''X-Cron-Secret'', (select value from private.secrets where name = ''cron_tarefa_secret'')),
+    body    := ''{"modo":"lembrete"}''::jsonb
+  );
+');
+-- discord-alertas (*/30 * * * *)
+-- select cron.schedule('discord-alertas', '*/30 * * * *', 'select private.discord_alertas();');
+-- discord-resumo-manha (30 11 * * 1-5)
+-- select cron.schedule('discord-resumo-manha', '30 11 * * 1-5', 'select private.discord_resumo_dia(''manha'');');
+-- discord-resumo-tarde (0 21 * * 1-5)
+-- select cron.schedule('discord-resumo-tarde', '0 21 * * 1-5', 'select private.discord_resumo_dia(''tarde'');');

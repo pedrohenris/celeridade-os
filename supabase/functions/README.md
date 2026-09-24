@@ -18,18 +18,6 @@ senão o gateway barra antes do código rodar.
 | `criar-colaborador` | Em uso. Admin cadastra pessoa sem senha |
 | `webhook-leads` | Em uso. Entrada de prospect por agente externo, autenticada por chave |
 | `gerar-senha-cliente` | Em uso pelo console. Só super-admin |
-| `memoria-ai` | **Quebrada e com pendência de segurança.** Ver abaixo |
-
-### memoria-ai: duas pendências
-
-1. A versão publicada trazia uma **chave da Groq escrita no código**, como fallback do
-   secret. O arquivo aqui está sem ela. **A chave publicada precisa ser rotacionada na
-   Groq** e configurada como secret `GROQ_API_KEY`.
-2. O `ALLOWED_ORIGIN` publicado aponta para `ai-start-erp.vercel.app`, domínio antigo.
-   O app hoje é `app.celeridadeos.com.br`, então o navegador bloqueia por CORS. É por isso
-   que a função não registra tráfego.
-
-Enquanto os dois pontos não forem resolvidos, **não republicar**.
 
 ## Publicadas e descartáveis
 
@@ -45,6 +33,7 @@ Sem fonte, sem uso registrado e sem dono. A recomendação é apagar pelo painel
 | `discord-news-bot` | Bot de notícias. Falhava em 34% das execuções; o agendamento foi desligado em 24/09 |
 | `discord-news-scheduler` | Par do anterior |
 | `discord-webhook` | Será substituída pelo novo desenho de integração com o Discord |
+| `memoria-ai` | **Groq encerrado por decisão de 24/09.** O chat da Memória saiu do app junto. A chave da Groq que estava escrita no código publicado precisa ser REVOGADA |
 
 ## Removidas em 24/09
 

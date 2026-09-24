@@ -21,7 +21,6 @@ import ConcorrentesGrid from '../components/memoria/ConcorrentesGrid.jsx'
 import ConcorrenteModal from '../components/memoria/ConcorrenteModal.jsx'
 import TimelineUnificada from '../components/memoria/TimelineUnificada.jsx'
 import SidebarFacetas from '../components/memoria/SidebarFacetas.jsx'
-import MemoriaAI from '../components/memoria/MemoriaAI.jsx'
 import { IconPlus, IconSearch, IconContexto } from '../components/Icons.jsx'
 
 // ─── KPI Card ─────────────────────────────────────────────────────────────────
@@ -460,7 +459,6 @@ export default function Memoria() {
       />
 
       {/* Assistente de IA — chat flutuante sobre o banco de memória */}
-      <MemoriaAI />
     </div>
   )
 }

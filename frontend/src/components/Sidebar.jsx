@@ -79,6 +79,7 @@ const ALL_NAV = [
   { to: '/canais',            label: 'Canais',       icon: IconCanais,     group: 'clientes', title: 'Canais de aquisição' },
   { to: '/onboarding',        label: 'Onboarding',   icon: IconOnboarding, group: 'clientes'  },
   { to: '/projetos',          label: 'Projetos',     icon: IconProjects,   group: 'operacoes' },
+  { to: '/servicos',          label: 'Serviços',     icon: IconOnboarding, group: 'operacoes' },
   { to: '/financeiro',        label: 'Financeiro',   icon: IconFinance,    group: 'operacoes' },
   { to: '/rh',                label: 'RH / Pessoas', icon: IconRH,         group: 'operacoes' },
   { to: '/notas',             label: 'Notas',        icon: IconNotas,      group: 'operacoes' },

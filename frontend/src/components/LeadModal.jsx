@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Modal from './Modal.jsx'
 import ConfirmModal from './ConfirmModal.jsx'
 import AgendarFollowupModal from './AgendarFollowupModal.jsx'
@@ -14,6 +14,7 @@ import IAVendasPanel from './IAVendasPanel.jsx'
 import CadenciaModal from './CadenciaModal.jsx'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth.jsx'
+import LinkInicioModal from './LinkInicioModal.jsx'
 import { calcLeadScore, scoreColor, scoreLabel, formatWhatsAppUrl, registrarAtividade } from '../lib/leadScore.js'
 import { hojeISO } from '../lib/datas'
 import { opcoesDeStatus } from '../lib/statusLead.js'
@@ -26,10 +27,33 @@ import { opcoesDeStatus } from '../lib/statusLead.js'
 const PRODUTOS = ['Growth Tech']
 
 // Modal de criação/edição de lead + upsert do deal associado
+// Campos do formulário que viram coluna do lead, e como cada um é gravado.
+// Existe para o save conseguir mandar SÓ o que mudou: enviar o cadastro
+// inteiro fazia o formulário regravar valores que já estavam velhos na tela.
+const CAMPOS_LEAD = {
+  nome:        (v) => v,
+  empresa:     (v) => v || null,
+  email:       (v) => v || null,
+  telefone:    (v) => v || null,
+  telefone2:   (v) => v || null,
+  whatsapp:    (v) => v || null,
+  website:     (v) => v || null,
+  instagram:   (v) => v || null,
+  linkedin:    (v) => v || null,
+  origem:      (v) => v || null,
+  canal_id:    (v) => v || null,
+  temperatura: (v) => v,
+  status:      (v) => v,
+}
+
+/** O título que o sistema geraria sozinho para um deal. */
+const tituloAutomatico = (produto, empresa, nome) => `${produto || 'Interesse'} — ${empresa || nome}`
+
 // Props: open, onClose, onSaved, lead (opcional), deal (opcional), initialOwner (UUID), pipeline (string)
 export default function LeadModal({ open, onClose, onSaved, lead, deal, initialOwner, initialTab, initialStatus, pipeline = 'Principal', colunas, vendedores = [], onFecharDeal, onPerderDeal, onLixeira }) {
   const isEdit = Boolean(lead?.id)
   const { user, isAdmin, isSocio, isDiretora } = useAuth()
+  const [linkInicioOpen, setLinkInicioOpen] = useState(false)
   const STATUS_OPCOES = opcoesDeStatus(colunas)
   // 'novo' só existe no pipeline Principal. Em Pós-perda a primeira etapa é
   // "Na geladeira", e um form nascendo com 'novo' salvava um status que nenhuma
@@ -42,6 +66,10 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
   // Score calculado a partir do lead atual
   const score = isEdit ? calcLeadScore(lead, deal) : null
   const scoreCol = score !== null ? scoreColor(score) : null
+
+  // Retrato do formulário como ele foi CARREGADO. O save compara contra isto
+  // para descobrir o que o usuário realmente mexeu.
+  const carregado = useRef(null)
 
   const [form, setForm] = useState({
     nome: '',
@@ -81,7 +109,7 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
 
   useEffect(() => {
     if (isEdit) {
-      setForm({
+      const inicial = {
         nome: lead.nome ?? '',
         empresa: lead.empresa ?? '',
         email: lead.email ?? '',
@@ -98,8 +126,11 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
         produto: deal?.produto ?? '',
         valor: deal?.valor != null ? String(deal.valor) : '',
         owner_id: lead.owner_id ?? '',
-      })
+      }
+      carregado.current = inicial
+      setForm(inicial)
     } else {
+      carregado.current = null
       setForm({
         nome: '',
         empresa: '',
@@ -183,40 +214,45 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
     setError('')
 
     try {
-      // 1. Upsert do lead
-      const leadPayload = {
-        nome: form.nome,
-        empresa: form.empresa || null,
-        email: form.email || null,
-        telefone: form.telefone || null,
-        telefone2: form.telefone2 || null,
-        whatsapp: form.whatsapp || null,
-        website: form.website || null,
-        instagram: form.instagram || null,
-        linkedin: form.linkedin || null,
-        origem: form.origem || null,
-        canal_id: form.canal_id || null,
-        temperatura: form.temperatura,
-        status: form.status,
-        updated_at: new Date().toISOString(),
-      }
+      // 1. Upsert do lead.
+      // Na EDIÇÃO só vai o que mudou. Mandar o cadastro inteiro fazia o
+      // formulário regravar o retrato velho da tela por cima de qualquer
+      // alteração feita depois que o modal abriu — foi assim que o valor de
+      // um deal voltou sozinho de R$ 7.500 para R$ 10.000 em 16/09.
+      const antes = carregado.current
+      const leadPayload = { updated_at: new Date().toISOString() }
 
-      // Atribuição de responsável (admin/sócio/diretora) → owner_id
-      if (podeAtribuir && form.owner_id) {
-        leadPayload.owner_id = form.owner_id
-      }
-      // Ao criar: pipeline + fallback de owner
-      if (!isEdit) {
+      if (isEdit && antes) {
+        for (const [campo, comoGravar] of Object.entries(CAMPOS_LEAD)) {
+          if (form[campo] !== antes[campo]) leadPayload[campo] = comoGravar(form[campo])
+        }
+        if (podeAtribuir && form.owner_id !== antes.owner_id) {
+          leadPayload.owner_id = form.owner_id || null
+        }
+      } else {
+        for (const [campo, comoGravar] of Object.entries(CAMPOS_LEAD)) {
+          leadPayload[campo] = comoGravar(form[campo])
+        }
+        if (podeAtribuir && form.owner_id) leadPayload.owner_id = form.owner_id
         if (!leadPayload.owner_id && initialOwner) leadPayload.owner_id = initialOwner
         leadPayload.pipeline = pipeline ?? 'Principal'
       }
 
-      const leadQuery = isEdit
-        ? supabase.from('leads').update(leadPayload).eq('id', lead.id).select().single()
-        : supabase.from('leads').insert(leadPayload).select().single()
+      // Só `updated_at` no payload significa que ninguém mexeu em nada do
+      // cadastro. Gravar aqui seria escrever ruído e disputar com quem estiver
+      // editando o mesmo lead noutra aba.
+      const mexeuNoLead = Object.keys(leadPayload).length > 1
 
-      const { data: leadSaved, error: leadErr } = await leadQuery
-      if (leadErr) throw new Error(leadErr.message)
+      let leadSaved = lead
+      if (!isEdit || mexeuNoLead) {
+        const leadQuery = isEdit
+          ? supabase.from('leads').update(leadPayload).eq('id', lead.id).select().single()
+          : supabase.from('leads').insert(leadPayload).select().single()
+
+        const { data, error: leadErr } = await leadQuery
+        if (leadErr) throw new Error(leadErr.message)
+        leadSaved = data
+      }
 
       // O kanban registra atividade ao arrastar, mas o modal não registrava nada.
       // Quem editava por aqui mudava o lead e não deixava rastro na timeline, e a
@@ -261,21 +297,42 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
       let dealSaved = deal ?? null
 
       if (temProduto || temValor) {
-        const dealPayload = {
-          lead_id: leadSaved.id,
-          titulo: `${form.produto || 'Interesse'} — ${form.empresa || form.nome}`,
-          produto: form.produto || null,
-          valor: temValor ? Number(form.valor) : null,
-          status: deal?.status ?? 'aberto',
+        if (deal?.id && antes) {
+          // Edição: só os campos tocados. E o STATUS não entra nunca — quem
+          // move deal para ganho/perdido é a automação de fechamento, não este
+          // formulário.
+          const dealPayload = {}
+          if (form.produto !== antes.produto) dealPayload.produto = form.produto || null
+          if (form.valor !== antes.valor) dealPayload.valor = temValor ? Number(form.valor) : null
+
+          // O título só é regerado quando ainda é o automático. Se alguém
+          // escreveu um título à mão, reescrevê-lo aqui apagaria o trabalho —
+          // era o que acontecia a cada save.
+          const eraAutomatico = deal.titulo === tituloAutomatico(antes.produto, antes.empresa, antes.nome)
+          const mudouABase = form.produto !== antes.produto ||
+                             form.empresa !== antes.empresa ||
+                             form.nome !== antes.nome
+          if (eraAutomatico && mudouABase) {
+            dealPayload.titulo = tituloAutomatico(form.produto, form.empresa, form.nome)
+          }
+
+          if (Object.keys(dealPayload).length > 0) {
+            const { data, error: dealErr } = await supabase.from('deals')
+              .update(dealPayload).eq('id', deal.id).select().single()
+            if (dealErr) throw new Error(dealErr.message)
+            dealSaved = data
+          }
+        } else if (!deal?.id) {
+          const { data, error: dealErr } = await supabase.from('deals').insert({
+            lead_id: leadSaved.id,
+            titulo: tituloAutomatico(form.produto, form.empresa, form.nome),
+            produto: form.produto || null,
+            valor: temValor ? Number(form.valor) : null,
+            status: 'aberto',
+          }).select().single()
+          if (dealErr) throw new Error(dealErr.message)
+          dealSaved = data
         }
-
-        const dealQuery = deal?.id
-          ? supabase.from('deals').update(dealPayload).eq('id', deal.id).select().single()
-          : supabase.from('deals').insert(dealPayload).select().single()
-
-        const { data, error: dealErr } = await dealQuery
-        if (dealErr) throw new Error(dealErr.message)
-        dealSaved = data
       }
 
       onSaved?.({ lead: leadSaved, deal: dealSaved })
@@ -684,6 +741,16 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
             )}
           </div>
           <div className="flex gap-2">
+            {isEdit && (
+              <button
+                type="button"
+                onClick={() => setLinkInicioOpen(true)}
+                className="btn-secondary whitespace-nowrap"
+                title="Gera o link que o cliente abre sem login para pagar, informar a equipe e marcar o kickoff"
+              >
+                🔗 Link de início
+              </button>
+            )}
             {isEdit && deal?.status !== 'ganho' && onFecharDeal && (
               <button
                 type="button"
@@ -705,6 +772,13 @@ export default function LeadModal({ open, onClose, onSaved, lead, deal, initialO
         </div>
       </form>
       )} {/* fim do condicional aba dados/atividades */}
+
+      <LinkInicioModal
+        open={linkInicioOpen}
+        onClose={() => setLinkInicioOpen(false)}
+        lead={lead}
+        deal={deal}
+      />
 
       {/* Modal aninhado de follow-up */}
       <AgendarFollowupModal

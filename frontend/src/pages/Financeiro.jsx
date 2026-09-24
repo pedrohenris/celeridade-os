@@ -7,7 +7,7 @@ import PageTour from '../components/PageTour.jsx'
 
 const FIN_TOUR = [
   { el: '[data-tour-el="fin-kpis"]', title: 'Saúde do período', desc: 'Receita, saídas, saldo e reembolsos pendentes — no período selecionado.' },
-  { el: '[data-tour-el="fin-abas"]', title: 'As áreas do Financeiro', desc: 'Entradas, Saídas, Reembolsos, Contratos, Orçamento, Aging, DRE, Stripe, Cakto e Simulador.' },
+  { el: '[data-tour-el="fin-abas"]', title: 'As áreas do Financeiro', desc: 'Entradas, Saídas, Reembolsos, Contratos, Orçamento, Aging, DRE, Stripe e Simulador.' },
   { el: '[data-tour-el="fin-export"]', title: 'Exportar', desc: 'Baixe as movimentações do período em CSV/Excel.' },
 ]
 import EntradasTabela from '../components/EntradasTabela.jsx'
@@ -16,7 +16,6 @@ import ReembolsosPainel from '../components/ReembolsosPainel.jsx'
 import ContratosTabela from '../components/ContratosTabela.jsx'
 import MovimentacaoModal from '../components/MovimentacaoModal.jsx'
 import DREView from '../components/DREView.jsx'
-import CaktoPanel from '../components/CaktoPanel.jsx'
 import StripePanel from '../components/StripePanel.jsx'
 import SimuladorInvestimento from '../components/SimuladorInvestimento.jsx'
 import OrcamentoView from '../components/OrcamentoView.jsx'
@@ -550,11 +549,10 @@ export default function Financeiro() {
           <TabPill label="Aging" active={tab === 'aging'} onClick={() => setTab('aging')} />
           <TabPill label="DRE" active={tab === 'dre'} onClick={() => setTab('dre')} />
           <TabPill label="Stripe" active={tab === 'stripe'} onClick={() => setTab('stripe')} />
-          <TabPill label="Cakto" active={tab === 'cakto'} onClick={() => setTab('cakto')} />
           <TabPill label="Simulador" active={tab === 'simulador'} onClick={() => setTab('simulador')} />
         </div>
 
-        {tab !== 'reembolsos' && tab !== 'dre' && tab !== 'stripe' && tab !== 'cakto' && tab !== 'simulador' && tab !== 'orcamento' && tab !== 'aging' && (
+        {tab !== 'reembolsos' && tab !== 'dre' && tab !== 'stripe' && tab !== 'simulador' && tab !== 'orcamento' && tab !== 'aging' && (
           <div className="glass-chip flex items-center gap-2 rounded-pill px-3.5 py-1.5 flex-1 min-w-[220px]">
             <IconSearch width={14} height={14} />
             <input
@@ -595,8 +593,6 @@ export default function Financeiro() {
         <DREView parcelas={parcelas} movimentacoes={movimentacoes} contratos={contratos} ini={start} fim={end} />
       ) : tab === 'stripe' ? (
         <StripePanel />
-      ) : tab === 'cakto' ? (
-        <CaktoPanel />
       ) : tab === 'simulador' ? (
         <SimuladorInvestimento
           caixa={kpis.caixa}

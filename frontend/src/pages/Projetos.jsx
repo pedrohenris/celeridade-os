@@ -1,6 +1,11 @@
 /**
  * Projetos.jsx
- * Página de projetos com 3 views:
+ * Serve DUAS abas com a mesma página: Projetos (iniciativa interna) e
+ * Serviços (entrega para cliente, Growth Tech). A diferença é só a coluna
+ * `categoria` da tabela `projetos` — tarefas, board, membros e página valem
+ * igual nas duas, e melhoria feita aqui chega nas duas sem cópia de código.
+ *
+ * Página com 3 views:
  *  - Cards (grid atual)
  *  - Kanban (projetos em colunas por status, drag-and-drop)
  *  - Scrum Unificado (todas as tasks de todos os projetos num board Kanban)
@@ -26,6 +31,20 @@ import ProjetoModal from '../components/ProjetoModal.jsx'
 import { STATUS_TAREFA, agruparPorStatus, statusInfo } from '../lib/statusTarefa.js'
 import { hojeISO } from '../lib/datas'
 
+// Tudo que muda entre as duas abas mora aqui. O resto da página é idêntico.
+export const CATEGORIAS = {
+  projeto: {
+    base: '/projetos', titulo: 'Projetos', singular: 'projeto', artigo: 'o',
+    descricao: 'Implantações ativas — acompanhe progresso e tasks.',
+    chaveFiltro: 'proj_filtro', chaveView: 'proj_view',
+  },
+  servico: {
+    base: '/servicos', titulo: 'Serviços', singular: 'serviço', artigo: 'o',
+    descricao: 'Growth Techs e serviços de cliente — acompanhe entrega e tasks.',
+    chaveFiltro: 'serv_filtro', chaveView: 'serv_view',
+  },
+}
+
 const STATUS_CONFIG = {
   ativo:     { label: 'Ativo',     cor: '#10B981' },
   pausado:   { label: 'Pausado',   cor: '#E6B800' },
@@ -43,13 +62,13 @@ const VIEWS = [
 ]
 
 // ─── View Cards ────────────────────────────────────────────────────────────────
-function ProjetoCard({ p, contagens }) {
+function ProjetoCard({ p, contagens, base }) {
   const c   = contagens[p.id] ?? { total: 0, abertas: 0, atrasadas: 0 }
   const cfg = STATUS_CONFIG[p.status] ?? STATUS_CONFIG.ativo
   const pct = c.total ? Math.round(((c.total - c.abertas) / c.total) * 100) : 0
 
   return (
-    <Link to={`/projetos/${p.id}`} className="pasta" style={{ '--cor-pasta': cfg.cor }}>
+    <Link to={`${base}/${p.id}`} className="pasta" style={{ '--cor-pasta': cfg.cor }}>
       {/* Cliente primeiro: é por ele que se procura um projeto. */}
       <div className="flex items-center justify-between gap-2 mb-2.5">
         <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[#7A88A6] truncate">
@@ -190,7 +209,7 @@ function KanbanProjetos({ projetos, contagens, onMover, onAbrir }) {
 }
 
 // ─── View Scrum Unificado ────────────────────────────────────────────────────
-function ScrumUnificado({ tasks, projetos, profiles }) {
+function ScrumUnificado({ tasks, projetos, profiles, base }) {
   const [filtroProj, setFiltroProj] = useState(null)
   const [busca, setBusca] = useState('')
 
@@ -271,7 +290,7 @@ function ScrumUnificado({ tasks, projetos, profiles }) {
                     return (
                       <Link
                         key={t.id}
-                        to={`/projetos/${t.projeto_id}`}
+                        to={`${base}/${t.projeto_id}`}
                         className="lead-glass block rounded-lg p-2.5 transition-all"
                       >
                         {proj && (
@@ -302,27 +321,28 @@ function ScrumUnificado({ tasks, projetos, profiles }) {
 }
 
 // ─── Página principal ────────────────────────────────────────────────────────
-export default function Projetos() {
+export default function Projetos({ categoria = 'projeto' }) {
+  const cat = CATEGORIAS[categoria] ?? CATEGORIAS.projeto
   const [projetos, setProjetos]   = useState([])
   const [contagens, setContagens] = useState({})
   const [tasks, setTasks]         = useState([])
   const [profiles, setProfiles]   = useState([])
   const [loading, setLoading]     = useState(true)
   const [error, setError]         = useState('')
-  const [filtro, setFiltro]       = useFiltroLembrado('proj_filtro', 'todos')
-  const [view, setView]           = useFiltroLembrado('proj_view', 'cards') // 'cards' | 'kanban' | 'scrum'
+  const [filtro, setFiltro]       = useFiltroLembrado(cat.chaveFiltro, 'todos')
+  const [view, setView]           = useFiltroLembrado(cat.chaveView, 'cards') // 'cards' | 'kanban' | 'scrum'
   const [modalOpen, setModalOpen] = useState(false)
   const { role, isSuperAdmin } = useAuth()
   const podeCriar = ['admin', 'socio', 'diretora_comercial'].includes(role) || isSuperAdmin
 
-  useEffect(() => { loadTudo() }, [])
+  useEffect(() => { loadTudo() }, [categoria])
 
   async function loadTudo() {
     setLoading(true)
     setError('')
     try {
       const [projs, tasksRes, profs] = await Promise.all([
-        supabase.from('projetos').select('*').order('created_at', { ascending: false }),
+        supabase.from('projetos').select('*').eq('categoria', categoria).order('created_at', { ascending: false }),
         supabase.from('tasks').select('*'),
         supabase.from('profiles').select('id, nome, email'),
       ])
@@ -330,7 +350,9 @@ export default function Projetos() {
 
       const hoje = hojeISO()
       const agg  = {}
-      for (const t of tasksRes.data ?? []) {
+      const idsDaAba = new Set((projs.data ?? []).map(p => p.id))
+      const tarefasDaAba = (tasksRes.data ?? []).filter(t => t.projeto_id && idsDaAba.has(t.projeto_id))
+      for (const t of tarefasDaAba) {
         if (!t.projeto_id) continue
         const a = (agg[t.projeto_id] ??= { total: 0, abertas: 0, atrasadas: 0 })
         a.total++
@@ -342,10 +364,10 @@ export default function Projetos() {
 
       setProjetos(projs.data ?? [])
       setContagens(agg)
-      setTasks(tasksRes.data ?? [])
+      setTasks(tarefasDaAba)
       setProfiles(profs.data ?? [])
     } catch (e) {
-      setError('Falha ao carregar projetos.')
+      setError(`Falha ao carregar ${cat.titulo.toLowerCase()}.`)
     } finally {
       setLoading(false)
     }
@@ -367,9 +389,9 @@ export default function Projetos() {
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-display font-bold text-xl">Projetos</h2>
-          <p className="text-sm text-gray">Implantações ativas — acompanhe progresso e tasks.</p>
-          <div className="mt-2"><PageTour pageName="Projetos" steps={PROJ_TOUR} /></div>
+          <h2 className="font-display font-bold text-xl">{cat.titulo}</h2>
+          <p className="text-sm text-gray">{cat.descricao}</p>
+          <div className="mt-2"><PageTour pageName={cat.titulo} steps={PROJ_TOUR} /></div>
         </div>
         <div className="flex items-center gap-2">
           {/* Toggle de view */}
@@ -390,7 +412,7 @@ export default function Projetos() {
           </div>
           {podeCriar && (
             <button data-tour-el="proj-novo" className="btn-primary" onClick={() => setModalOpen(true)}>
-              <IconPlus width={14} height={14} /> Novo projeto
+              <IconPlus width={14} height={14} /> Novo {cat.singular}
             </button>
           )}
         </div>
@@ -434,11 +456,11 @@ export default function Projetos() {
         projetosFiltrados.length === 0 ? (
           <div className="card p-10 text-center">
             <IconProjects width={28} height={28} />
-            <h3 className="font-display font-bold text-lg mt-3">Nenhum projeto</h3>
-            <p className="text-sm text-gray mt-1">{podeCriar ? 'Crie o primeiro projeto para começar.' : 'Você ainda não foi adicionado a nenhum projeto.'}</p>
+            <h3 className="font-display font-bold text-lg mt-3">Nenhum {cat.singular}</h3>
+            <p className="text-sm text-gray mt-1">{podeCriar ? `Crie o primeiro ${cat.singular} para começar.` : `Você ainda não foi adicionado a nenhum ${cat.singular}.`}</p>
             {podeCriar && (
               <button className="btn-primary mt-4" onClick={() => setModalOpen(true)}>
-                <IconPlus width={14} height={14} /> Novo projeto
+                <IconPlus width={14} height={14} /> Novo {cat.singular}
               </button>
             )}
           </div>
@@ -447,7 +469,7 @@ export default function Projetos() {
           // fileira de baixo com o espaçamento uniforme de antes.
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-4 gap-y-6">
             {projetosFiltrados.map(p => (
-              <ProjetoCard key={p.id} p={p} contagens={contagens} />
+              <ProjetoCard key={p.id} p={p} contagens={contagens} base={cat.base} />
             ))}
           </div>
         )
@@ -456,13 +478,14 @@ export default function Projetos() {
           projetos={projetosFiltrados}
           contagens={contagens}
           onMover={moverStatusProjeto}
-          onAbrir={p => window.location.href = `/projetos/${p.id}`}
+          onAbrir={p => window.location.href = `${cat.base}/${p.id}`}
         />
       ) : (
-        <ScrumUnificado tasks={tasks} projetos={projetos} profiles={profiles} />
+        <ScrumUnificado tasks={tasks} projetos={projetos} profiles={profiles} base={cat.base} />
       )}
 
       <ProjetoModal
+        categoria={categoria}
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         onSaved={loadTudo}

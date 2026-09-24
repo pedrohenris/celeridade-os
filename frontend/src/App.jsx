@@ -9,6 +9,7 @@ import Login from './pages/Login.jsx'
 // Lazy-loaded pages — reduz bundle inicial significativamente
 const Comecar         = lazy(() => import('./pages/Comecar.jsx'))
 const PrimeiroAcesso  = lazy(() => import('./pages/PrimeiroAcesso.jsx'))
+const InicioCliente   = lazy(() => import('./pages/InicioCliente.jsx'))
 const Dashboard       = lazy(() => import('./pages/Dashboard.jsx'))
 const CRM             = lazy(() => import('./pages/CRM.jsx'))
 const Projetos        = lazy(() => import('./pages/Projetos.jsx'))
@@ -70,6 +71,8 @@ export default function App() {
           {/* Públicas: quem chega aqui ainda não tem conta ou ainda não tem senha. */}
           <Route path="/comecar" element={<Comecar />} />
           <Route path="/primeiro-acesso" element={<PrimeiroAcesso />} />
+          {/* Página de início do cliente: ele abre pelo link, sem conta nenhuma. */}
+          <Route path="/inicio/:token" element={<InicioCliente />} />
 
           <Route
             element={
@@ -82,8 +85,11 @@ export default function App() {
             <Route path="/tarefas"         element={<RoleRoute path="/tarefas"><Tarefas /></RoleRoute>} />
             <Route path="/calendario"      element={<RoleRoute path="/calendario"><Calendario /></RoleRoute>} />
             <Route path="/crm"             element={<RoleRoute path="/crm"><CRM /></RoleRoute>} />
-            <Route path="/projetos"        element={<RoleRoute path="/projetos"><Projetos /></RoleRoute>} />
+            <Route path="/projetos"        element={<RoleRoute path="/projetos"><Projetos categoria="projeto" key="projeto" /></RoleRoute>} />
             <Route path="/projetos/:id"    element={<RoleRoute path="/projetos"><ProjetoDetalhe /></RoleRoute>} />
+            {/* Serviços é a mesma página de Projetos, recortada pela coluna categoria. */}
+            <Route path="/servicos"        element={<RoleRoute path="/servicos"><Projetos categoria="servico" key="servico" /></RoleRoute>} />
+            <Route path="/servicos/:id"    element={<RoleRoute path="/servicos"><ProjetoDetalhe /></RoleRoute>} />
             <Route path="/onboarding"      element={<RoleRoute path="/onboarding"><Onboarding /></RoleRoute>} />
             <Route path="/financeiro"      element={<RoleRoute path="/financeiro"><Financeiro /></RoleRoute>} />
             <Route path="/marketing" element={<RoleRoute path="/marketing"><Marketing /></RoleRoute>}>

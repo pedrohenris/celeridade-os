@@ -45,13 +45,18 @@ const MODULES = [
     Icon: IconProjects,
     color: '#7C3CFF',
     query: async (q) => {
-      const { data } = await supabase.from('projetos').select('id, nome, cliente, status')
+      const { data } = await supabase.from('projetos').select('id, nome, cliente, status, categoria')
         .or(`nome.ilike.%${q}%,cliente.ilike.%${q}%`).limit(5)
-      return (data ?? []).map(r => ({
-        id: r.id, title: r.nome,
-        sub: [r.cliente, r.status].filter(Boolean).join(' · '),
-        link: `/projetos/${r.id}`, module: 'Projetos',
-      }))
+      // A busca acha projetos e serviços juntos; o link leva para a aba certa.
+      return (data ?? []).map(r => {
+        const servico = r.categoria === 'servico'
+        return {
+          id: r.id, title: r.nome,
+          sub: [r.cliente, r.status].filter(Boolean).join(' · '),
+          link: `${servico ? '/servicos' : '/projetos'}/${r.id}`,
+          module: servico ? 'Serviços' : 'Projetos',
+        }
+      })
     },
   },
   {

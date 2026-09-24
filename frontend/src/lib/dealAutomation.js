@@ -96,6 +96,8 @@ export async function fecharDealEAutomatizar(params) {
       deal_id: deal.id,
       data_inicio: dataInicio,
       status: 'ativo',
+      // Deal ganho é entrega para cliente: nasce na aba Serviços, não em Projetos.
+      categoria: 'servico',
     })
     .select()
     .single()

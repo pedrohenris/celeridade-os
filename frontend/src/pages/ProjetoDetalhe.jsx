@@ -3,6 +3,7 @@ import { patchDeStatus } from '../lib/statusTarefa.js'
 import { Link, useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth.jsx'
+import { CATEGORIAS } from './Projetos.jsx'
 import { fmtDataCurta as fmtData } from '../lib/formatters'
 import { registrarProjetoVisitado } from '../lib/pins'
 import KanbanBoard from '../components/KanbanBoard.jsx'
@@ -171,12 +172,12 @@ export default function ProjetoDetalhe() {
 
   // Excluir projeto (ITEM-14) — admin
   async function excluirProjeto() {
-    if (!confirm(`Excluir o projeto "${projeto.nome}"? Tarefas e sprints também serão removidos. Esta ação é irreversível.`)) return
+    if (!confirm(`Excluir "${projeto.nome}"? Tarefas e sprints também serão removidos. Esta ação é irreversível.`)) return
     await supabase.from('tasks').delete().eq('projeto_id', id)
     await supabase.from('sprints').delete().eq('projeto_id', id)
     const { error } = await supabase.from('projetos').delete().eq('id', id)
     if (error) { alert(`Falha ao excluir: ${error.message}`); return }
-    navigate('/projetos')
+    navigate(CATEGORIAS[projeto?.categoria]?.base ?? '/projetos')
   }
 
   if (loading) {
@@ -198,6 +199,7 @@ export default function ProjetoDetalhe() {
     )
   }
 
+  const cat = CATEGORIAS[projeto.categoria] ?? CATEGORIAS.projeto
   const totalTasks = tasks.length
   const concluidas = tasks.filter((t) => t.status === 'concluido').length
   const progressoPct = totalTasks ? Math.round((concluidas / totalTasks) * 100) : 0
@@ -206,8 +208,8 @@ export default function ProjetoDetalhe() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <Link to="/projetos" className="text-[11px] text-gray hover:text-white uppercase tracking-widest">
-          ← Projetos
+        <Link to={cat.base} className="text-[11px] text-gray hover:text-white uppercase tracking-widest">
+          ← {cat.titulo}
         </Link>
         <div className="flex flex-wrap items-start justify-between gap-3 mt-2">
           <div className="min-w-0">
@@ -222,7 +224,7 @@ export default function ProjetoDetalhe() {
           </div>
           <div className="flex gap-2 flex-wrap">
             {projeto.arquivado && <span className="badge bg-gray/15 text-gray self-center">🗄️ Arquivado</span>}
-            <button className="btn-secondary" onClick={() => setProjetoModal(true)}>Editar projeto</button>
+            <button className="btn-secondary" onClick={() => setProjetoModal(true)}>Editar {cat.singular}</button>
             {isAdmin && (
               <>
                 <button className="btn-secondary" onClick={toggleArquivar}>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import MetricCard from '../components/MetricCard.jsx'
 import OnboardingModal from '../components/OnboardingModal.jsx'
+import FichaDoCliente from '../components/FichaDoCliente.jsx'
 import { toast } from '../lib/toast'
 import { hojeISO } from '../lib/datas'
 
@@ -25,6 +26,8 @@ export default function Onboarding() {
   const [loading, setLoading] = useState(true)
   const [expandido, setExpandido] = useState({})
   const [editModal, setEditModal] = useState({ open: false, onboarding: null })
+  const [links, setLinks] = useState([])
+  const [anexos, setAnexos] = useState([])
 
   async function excluirOnboarding(o) {
     if (!confirm(`Excluir o onboarding de "${o.cliente ?? 'cliente'}"? As etapas também serão removidas. O deal e o contrato não são afetados.`)) return
@@ -40,14 +43,30 @@ export default function Onboarding() {
 
   async function load() {
     setLoading(true)
-    const [oQ, eQ] = await Promise.all([
+    // Os links e anexos trazem o que o CLIENTE preencheu. Vêm junto porque
+    // são poucos por empresa e evitam uma consulta por cartão expandido.
+    const [oQ, eQ, lQ, aQ] = await Promise.all([
       supabase.from('onboardings').select('*').order('created_at', { ascending: false }),
       supabase.from('onboarding_etapas').select('*').order('ordem'),
+      supabase.from('onboarding_links').select('*').not('onboarding_id', 'is', null),
+      supabase.from('onboarding_anexos').select('id,nome,path,mime,tamanho,categoria,onboarding_id').order('created_at'),
     ])
     setOnboardings(oQ.data ?? [])
     setEtapas(eQ.data ?? [])
+    setLinks(lQ.data ?? [])
+    setAnexos(aQ.data ?? [])
     setLoading(false)
   }
+
+  const linkPorOnb = useMemo(
+    () => Object.fromEntries(links.map((l) => [l.onboarding_id, l])),
+    [links],
+  )
+  const anexosPorOnb = useMemo(() => {
+    const m = {}
+    for (const a of anexos) (m[a.onboarding_id] ??= []).push(a)
+    return m
+  }, [anexos])
 
   const etapasPorOnb = useMemo(() => {
     const m = {}
@@ -179,6 +198,8 @@ export default function Onboarding() {
                         {e.data_conclusao && <span className="text-[10px] text-gray">{new Date(`${e.data_conclusao}T00:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}</span>}
                       </button>
                     ))}
+
+                    <FichaDoCliente link={linkPorOnb[o.id]} anexos={anexosPorOnb[o.id] ?? []} />
                   </div>
                 )}
               </div>

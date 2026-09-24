@@ -24,7 +24,9 @@ const ABAS_DISPONIVEIS = [
 const ABAS_TODAS = ABAS_DISPONIVEIS.map((a) => a.key)
 
 // Modal de criação/edição de projeto com suporte a templates
-export default function ProjetoModal({ open, onClose, onSaved, projeto }) {
+export default function ProjetoModal({ open, onClose, onSaved, projeto, categoria = 'projeto' }) {
+  // Na edição vale a categoria do registro; na criação, a da aba que abriu o modal.
+  const nomeDoTipo = (projeto?.categoria ?? categoria) === 'servico' ? 'serviço' : 'projeto'
   const isEdit = Boolean(projeto?.id)
   const { user } = useAuth()
 
@@ -93,7 +95,11 @@ export default function ProjetoModal({ open, onClose, onSaved, projeto }) {
       data_inicio: form.data_inicio || null,
       data_fim: form.data_fim || null,
     }
-    if (!isEdit) payload.abas = abas
+    if (!isEdit) {
+      payload.abas = abas
+      // Na edição a categoria não muda: mover de aba não é o que este formulário faz.
+      payload.categoria = categoria
+    }
 
     const query = isEdit
       ? supabase.from('projetos').update(payload).eq('id', projeto.id).select().single()
@@ -163,7 +169,7 @@ export default function ProjetoModal({ open, onClose, onSaved, projeto }) {
     <Modal
       open={open}
       onClose={onClose}
-      title={isEdit ? 'Editar projeto' : 'Novo projeto'}
+      title={isEdit ? `Editar ${nomeDoTipo}` : `Novo ${nomeDoTipo}`}
       size="md"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -267,8 +273,8 @@ export default function ProjetoModal({ open, onClose, onSaved, projeto }) {
 
         {!isEdit && (
           <div className="border-t border-border pt-4">
-            <label className="label-uppercase block mb-2">Abas do projeto</label>
-            <p className="text-[11px] text-gray mb-2">Escolha o que este projeto terá. Depois, só o supervisor pode adicionar/remover abas.</p>
+            <label className="label-uppercase block mb-2">Abas do {nomeDoTipo}</label>
+            <p className="text-[11px] text-gray mb-2">Escolha o que este {nomeDoTipo} terá. Depois, só o supervisor pode adicionar/remover abas.</p>
             <div className="grid grid-cols-2 gap-2">
               {ABAS_DISPONIVEIS.map((a) => {
                 const on = a.fixa || abas.includes(a.key)
@@ -297,7 +303,7 @@ export default function ProjetoModal({ open, onClose, onSaved, projeto }) {
         {!isEdit && (
           <div className="border-t border-border pt-4">
             <div className="flex items-center justify-between mb-1">
-              <label className="label-uppercase">Equipe do projeto</label>
+              <label className="label-uppercase">Equipe do {nomeDoTipo}</label>
               <button type="button" className="text-[12px] text-blue-light hover:underline" onClick={addMembro}>+ adicionar pessoa</button>
             </div>
             <p className="text-[11px] text-gray mb-2">Você entra como <strong>Responsável</strong>. Adicione quem mais participa e escreva a função de cada um.</p>
@@ -337,7 +343,7 @@ export default function ProjetoModal({ open, onClose, onSaved, projeto }) {
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" className="btn-secondary" onClick={onClose}>Cancelar</button>
           <button type="submit" className="btn-primary" disabled={saving}>
-            {saving ? 'Criando…' : isEdit ? 'Salvar' : templateId ? '🔧 Criar com template' : 'Criar projeto'}
+            {saving ? 'Criando…' : isEdit ? 'Salvar' : templateId ? '🔧 Criar com template' : `Criar ${nomeDoTipo}`}
           </button>
         </div>
       </form>

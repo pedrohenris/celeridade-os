@@ -19,6 +19,7 @@ export const PAGINAS = [
   { path: '/onboarding',   label: 'Onboarding' },
   { path: '/ranking',      label: 'Ranking' },
   { path: '/projetos',     label: 'Projetos' },
+  { path: '/servicos',     label: 'Serviços' },
   { path: '/financeiro',   label: 'Financeiro' },
   { path: '/rh',           label: 'RH / Pessoas' },
   { path: '/marketing',    label: 'Marketing' },

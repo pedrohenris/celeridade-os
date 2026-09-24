@@ -3,11 +3,11 @@ import { useAuth } from '../hooks/useAuth.jsx'
 
 // '/estrategia-julho' é liberado para TODOS os papéis (documento interno, sem dados sigilosos).
 const MENU_PERMISSIONS = {
-  admin:               ['/notas','/canais','/dashboard','/tarefas','/calendario','/crm','/whatsapp','/projetos','/onboarding','/financeiro','/marketing','/celeridade-marketing','/memoria','/prospeccao','/estrategia-julho','/perfil','/config/usuarios','/ranking','/metas','/metas-tv','/rh'],
-  socio:               ['/notas','/canais','/dashboard','/tarefas','/calendario','/crm','/whatsapp','/projetos','/onboarding','/financeiro','/marketing','/celeridade-marketing','/memoria','/prospeccao','/estrategia-julho','/perfil','/ranking','/metas','/metas-tv'],
+  admin:               ['/notas','/canais','/dashboard','/tarefas','/calendario','/crm','/whatsapp','/projetos','/servicos','/onboarding','/financeiro','/marketing','/celeridade-marketing','/memoria','/prospeccao','/estrategia-julho','/perfil','/config/usuarios','/ranking','/metas','/metas-tv','/rh'],
+  socio:               ['/notas','/canais','/dashboard','/tarefas','/calendario','/crm','/whatsapp','/projetos','/servicos','/onboarding','/financeiro','/marketing','/celeridade-marketing','/memoria','/prospeccao','/estrategia-julho','/perfil','/ranking','/metas','/metas-tv'],
   rh:                  ['/dashboard','/tarefas','/calendario','/estrategia-julho','/perfil','/rh'],
-  diretora_comercial:  ['/notas','/canais','/tarefas','/calendario','/crm','/whatsapp','/prospeccao','/projetos','/estrategia-julho','/perfil','/ranking','/metas','/metas-tv'],
-  vendedor:            ['/notas','/canais','/tarefas','/calendario','/crm','/whatsapp','/prospeccao','/projetos','/estrategia-julho','/perfil','/metas','/metas-tv'],
+  diretora_comercial:  ['/notas','/canais','/tarefas','/calendario','/crm','/whatsapp','/prospeccao','/projetos','/servicos','/estrategia-julho','/perfil','/ranking','/metas','/metas-tv'],
+  vendedor:            ['/notas','/canais','/tarefas','/calendario','/crm','/whatsapp','/prospeccao','/projetos','/servicos','/estrategia-julho','/perfil','/metas','/metas-tv'],
   social_media:        ['/tarefas','/calendario','/celeridade-marketing','/marketing','/estrategia-julho','/perfil'],
 }
 
@@ -31,7 +31,7 @@ const PLANO_MODULOS = {
   // não a protege e ela precisa ficar fora pela rota.
   nd: [
     '/dashboard', '/tarefas', '/calendario', '/crm', '/prospeccao',
-    '/projetos', '/notas', '/memoria',
+    '/projetos','/servicos', '/notas', '/memoria',
     // Obrigatória: é em /perfil que se gera a chave do conector MCP.
     // Sem ela não existe "MCP com IA" para o cliente.
     '/perfil',

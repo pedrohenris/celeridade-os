@@ -651,7 +651,7 @@ Quadros estilo Miro com canvas infinito (powered by react-konva).
 **Configuração necessária:**
 1. Google Cloud Console → Criar projeto → Ativar Calendar API
 2. Criar OAuth 2.0 Client ID (tipo: Web Application)
-3. Adicionar origens autorizadas: `http://localhost:5173`, `https://ai-start-erp.vercel.app`
+3. Adicionar origens autorizadas: `http://localhost:5173`, `https://app.celeridadeos.com.br`
 4. Env var: `VITE_GOOGLE_CLIENT_ID=...`
 5. Conta `pedro.sk82.ph@gmail.com` adicionada como usuário de teste
 
